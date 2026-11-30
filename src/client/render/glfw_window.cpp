@@ -5,33 +5,33 @@
 #include "core/utility/exceptions.h"
 #include "client/client_runtime.h"
 
-namespace cvulkan::client::window {
-    std::unique_ptr<CVulkanWindow> GlfwWindow;
+namespace cgems::client::window {
+    std::unique_ptr<CGemsGlfwWindow> GlfwWindow;
 
-    CVulkanWindow::CVulkanWindow(const CVulkanClientRuntimeData& engineData) {
+    CGemsGlfwWindow::CGemsGlfwWindow(const api::CClientRuntimeSettings& engineData) {
         if (!glfwInit()) {
-            throw exc::CVulkanException("Failed to initialize GLFW");
+            throw exc::CGemsException("Failed to initialize GLFW");
         }
 
         if (!glfwVulkanSupported()) {
-            throw exc::CVulkanException("Vulkan is not supported by GLFW on this system");
+            throw exc::CGemsException("Vulkan is not supported by GLFW on this system");
         }
 
         if (const GLFWvidmode* videoMode = glfwGetVideoMode(glfwGetPrimaryMonitor()); videoMode == nullptr) {
-            throw exc::CVulkanException("Failed to get GLFW video mode");
+            throw exc::CGemsException("Failed to get GLFW video mode");
         }
 
         glfwDefaultWindowHints();
         glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
         glfwWindowHint(GLFW_MAXIMIZED, GLFW_FALSE);
 
-        this->_glfwWindowDescriptor = glfwCreateWindow(engineData._windowWidth, engineData._windowHeight, engineData._title.c_str(), nullptr, nullptr);
+        this->_glfwWindowDescriptor = glfwCreateWindow(static_cast<int>(engineData._windowWidth), static_cast<int>(engineData._windowHeight), engineData._title.c_str(), nullptr, nullptr);
         if (this->_glfwWindowDescriptor == nullptr) {
-            throw exc::CVulkanException("Failed to create GLFW window");
+            throw exc::CGemsException("Failed to create GLFW window");
         }
     }
 
-    CVulkanWindow::~CVulkanWindow() {
+    CGemsGlfwWindow::~CGemsGlfwWindow() {
         if (this->_glfwWindowDescriptor != nullptr) {
             glfwDestroyWindow(this->_glfwWindowDescriptor);
             this->_glfwWindowDescriptor = nullptr;
@@ -39,16 +39,16 @@ namespace cvulkan::client::window {
         glfwTerminate();
     }
 
-    void CVulkanWindow::closeWindow() const {
+    void CGemsGlfwWindow::closeWindow() const {
         glfwSetWindowShouldClose(this->_glfwWindowDescriptor, GLFW_TRUE);
     }
 
-    bool CVulkanWindow::shouldBeClosed() const {
+    bool CGemsGlfwWindow::shouldBeClosed() const {
         return glfwWindowShouldClose(this->_glfwWindowDescriptor) == GLFW_TRUE;
     }
 
-    void createWindow(const CVulkanClientRuntimeData& engineData) {
-        GlfwWindow = std::make_unique<CVulkanWindow>(engineData);
+    void createWindow(const api::CClientRuntimeSettings& engineData) {
+        GlfwWindow = std::make_unique<CGemsGlfwWindow>(engineData);
     }
 
     void destroyWindow() {

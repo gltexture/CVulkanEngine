@@ -5,49 +5,51 @@
 #pragma once
 #include "core/utility/system.h"
 #include <span>
+#include <string_view>
+#include <vulkan/vulkan_core.h>
 
-namespace cvulkan::client::render::vk {
-    class CVulkanDescriptorSet;
-    class CVulkanBuffer;
-    class CVulkanSampler;
-    class CVulkanImage2DView;
-    class CVulkanContext;
-    class CVulkanDescriptorsPool;
+namespace cgems::client::render::vk {
+    class CGemsVkDescriptorSet;
+    class CGemsVkBuffer;
+    class CGemsVkSampler;
+    class CGemsVkImage2DView;
+    class CGemsVkContext;
+    class CGemsVkDescriptorsPool;
 
-    struct CVulkanDescriptorTypeCount {
+    struct CGemsDescriptorTypeCount {
         VkDescriptorType _descType;
         uint32_t _descCount;
     };
 
-    struct CVulkanLayoutInfo {
+    struct CGemsLayoutInfo {
         VkDescriptorType _descType;
         uint32_t _binding;
         uint32_t _descCount;
         VkShaderStageFlags _stage;
     };
 
-    struct CVulkanDescriptorSetInfo {
-        std::vector<CVulkanDescriptorSet> _descriptorSets;
+    struct CGemsDescriptorSetInfo {
+        std::vector<CGemsVkDescriptorSet> _descriptorSets;
         uint32_t _poolPos;
     };
 
-    using CVulkanImage2DView_CRef = std::reference_wrapper<const CVulkanImage2DView>;
+    using CGemsImage2DView_CRef = std::reference_wrapper<const CGemsVkImage2DView>;
 
-    class CVulkanDescriptorsPool {
+    class CGemsVkDescriptorsPool {
     public:
-        CVulkanDescriptorsPool(const CVulkanContext& context, const std::vector<CVulkanDescriptorTypeCount>& descriptorTypeCounts);
+        CGemsVkDescriptorsPool(const CGemsVkContext& context, const std::vector<CGemsDescriptorTypeCount>& descriptorTypeCounts);
 
-        ~CVulkanDescriptorsPool();
+        ~CGemsVkDescriptorsPool();
 
-        CLASS_NO_COPY_NO_MOVEASSIGN(CVulkanDescriptorsPool)
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsVkDescriptorsPool)
 
-        CVulkanDescriptorsPool(CVulkanDescriptorsPool&& other) noexcept : _context(other._context), _descriptorTypeCounts(std::move(other._descriptorTypeCounts)), _vkDescriptorPool(other._vkDescriptorPool) {
+        CGemsVkDescriptorsPool(CGemsVkDescriptorsPool&& other) noexcept : _context(other._context), _descriptorTypeCounts(std::move(other._descriptorTypeCounts)), _vkDescriptorPool(other._vkDescriptorPool) {
             other._vkDescriptorPool = VK_NULL_HANDLE;
         };
 
         void freeDescriptorSet(const VkDescriptorSet& descriptorSet) const;
 
-        [[nodiscard]] const std::vector<CVulkanDescriptorTypeCount>& descriptorTypeCounts() const {
+        [[nodiscard]] const std::vector<CGemsDescriptorTypeCount>& descriptorTypeCounts() const {
             return _descriptorTypeCounts;
         }
 
@@ -56,42 +58,42 @@ namespace cvulkan::client::render::vk {
         }
 
     private:
-        const CVulkanContext& _context;
-        std::vector<CVulkanDescriptorTypeCount> _descriptorTypeCounts;
+        const CGemsVkContext& _context;
+        std::vector<CGemsDescriptorTypeCount> _descriptorTypeCounts;
         VkDescriptorPool _vkDescriptorPool{};
     };
 
 
-    struct CVulkanDescriptorPoolInfo {
+    struct CGemsVkDescriptorPoolInfo {
         std::unordered_map<VkDescriptorType, uint32_t> _descriptorCount;
-        CVulkanDescriptorsPool _descriptorsPool;
+        CGemsVkDescriptorsPool _descriptorsPool;
     };
 
 
-    class CVulkanDescriptorSetLayout {
+    class CGemsVkDescriptorSetLayout {
     public:
-        //CVulkanDescriptorSetLayout(const CVulkanContext& context, const std::initializer_list<CVulkanLayoutInfo> layoutInfoArray)
-        //    : CVulkanDescriptorSetLayout(context, std::vector(layoutInfoArray.begin(), layoutInfoArray.end())) {}
+        //CGemsDescriptorSetLayout(const CGemsContext& context, const std::initializer_list<CGemsLayoutInfo> layoutInfoArray)
+        //    : CGemsDescriptorSetLayout(context, std::vector(layoutInfoArray.begin(), layoutInfoArray.end())) {}
 
-        CVulkanDescriptorSetLayout(const CVulkanContext& context, const std::vector<CVulkanLayoutInfo>&& layoutInfoArray);
+        CGemsVkDescriptorSetLayout(const CGemsVkContext& context, const std::vector<CGemsLayoutInfo>&& layoutInfoArray);
 
-        CVulkanDescriptorSetLayout(const CVulkanContext& context, CVulkanLayoutInfo&& layoutInfo)
-            : CVulkanDescriptorSetLayout(context, std::vector{std::move(layoutInfo)}) {
+        CGemsVkDescriptorSetLayout(const CGemsVkContext& context, CGemsLayoutInfo&& layoutInfo)
+            : CGemsVkDescriptorSetLayout(context, std::vector{std::move(layoutInfo)}) {
         }
 
-        ~CVulkanDescriptorSetLayout();
+        ~CGemsVkDescriptorSetLayout();
 
-        CLASS_NO_COPY_NO_MOVEASSIGN(CVulkanDescriptorSetLayout)
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsVkDescriptorSetLayout)
 
-        CVulkanDescriptorSetLayout(CVulkanDescriptorSetLayout&& other) noexcept : _context(other._context), _layoutInfoArray(std::move(other._layoutInfoArray)), _vkDescriptorSetLayout(other._vkDescriptorSetLayout) {
+        CGemsVkDescriptorSetLayout(CGemsVkDescriptorSetLayout&& other) noexcept : _context(other._context), _layoutInfoArray(std::move(other._layoutInfoArray)), _vkDescriptorSetLayout(other._vkDescriptorSetLayout) {
             other._vkDescriptorSetLayout = VK_NULL_HANDLE;
         }
 
-        [[nodiscard]] const CVulkanLayoutInfo& layoutInfo() const {
+        [[nodiscard]] const CGemsLayoutInfo& layoutInfo() const {
             return _layoutInfoArray.at(0);
         }
 
-        [[nodiscard]] const std::vector<CVulkanLayoutInfo>& layoutInfoArray() const {
+        [[nodiscard]] const std::vector<CGemsLayoutInfo>& layoutInfoArray() const {
             return _layoutInfoArray;
         }
 
@@ -100,87 +102,87 @@ namespace cvulkan::client::render::vk {
         }
 
     private:
-        const CVulkanContext& _context;
-        std::vector<CVulkanLayoutInfo> _layoutInfoArray;
+        const CGemsVkContext& _context;
+        std::vector<CGemsLayoutInfo> _layoutInfoArray;
         VkDescriptorSetLayout _vkDescriptorSetLayout{};
     };
 
-    class CVulkanDescriptorSet {
+    class CGemsVkDescriptorSet {
     public:
-        CVulkanDescriptorSet(const CVulkanContext& context, const CVulkanDescriptorsPool& descriptorsPool, const CVulkanDescriptorSetLayout& vkDescriptorSetLayout);
+        CGemsVkDescriptorSet(const CGemsVkContext& context, const CGemsVkDescriptorsPool& descriptorsPool, const CGemsVkDescriptorSetLayout& vkDescriptorSetLayout);
 
-        ~CVulkanDescriptorSet();
+        ~CGemsVkDescriptorSet();
 
-        CLASS_NO_COPY_NO_MOVEASSIGN(CVulkanDescriptorSet)
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsVkDescriptorSet)
 
-        CVulkanDescriptorSet(CVulkanDescriptorSet&& other) noexcept : _context(other._context), _descriptorsPool(other._descriptorsPool), _vkDescriptorSet(other._vkDescriptorSet) {
+        CGemsVkDescriptorSet(CGemsVkDescriptorSet&& other) noexcept : _context(other._context), _descriptorsPool(other._descriptorsPool), _vkDescriptorSet(other._vkDescriptorSet) {
             other._vkDescriptorSet = VK_NULL_HANDLE;
         }
 
-        void setBuffer(const CVulkanBuffer& buffer, VkDeviceSize range, uint32_t binding, VkDescriptorType descriptorType) const;
+        void setBuffer(const CGemsVkBuffer& buffer, VkDeviceSize range, uint32_t binding, VkDescriptorType descriptorType) const;
 
-        void setImage(const CVulkanImage2DView& imageView, const CVulkanSampler& sampler) const {
+        void setImage(const CGemsVkImage2DView& imageView, const CGemsVkSampler& sampler) const {
             this->setImage(imageView, sampler, 0);
         }
 
-        void setImage(const CVulkanImage2DView& imageView, const CVulkanSampler& sampler, const uint32_t baseBinding) const {
+        void setImage(const CGemsVkImage2DView& imageView, const CGemsVkSampler& sampler, const uint32_t baseBinding) const {
             const std::array imageViews = {std::cref(imageView)};
             this->setImages(imageViews, sampler, baseBinding);
         }
 
-        void setImages(std::span<const CVulkanImage2DView_CRef> imageViews, const CVulkanSampler& sampler, uint32_t baseBinding) const;
+        void setImages(std::span<const CGemsImage2DView_CRef> imageViews, const CGemsVkSampler& sampler, uint32_t baseBinding) const;
 
-        void setImagesArray(std::span<const CVulkanImage2DView_CRef> imageViews, const CVulkanSampler& sampler, uint32_t baseBinding) const;
+        void setImagesArray(std::span<const CGemsImage2DView_CRef> imageViews, const CGemsVkSampler& sampler, uint32_t baseBinding) const;
 
         [[nodiscard]] VkDescriptorSet vkDescriptorSet() const {
             return _vkDescriptorSet;
         }
 
     private:
-        const CVulkanContext& _context;
-        const CVulkanDescriptorsPool& _descriptorsPool;
+        const CGemsVkContext& _context;
+        const CGemsVkDescriptorsPool& _descriptorsPool;
         VkDescriptorSet _vkDescriptorSet{};
     };
 
-    class CVulkanDescriptorAllocator {
+    class CGemsVkDescriptorAllocator {
     public:
-        explicit CVulkanDescriptorAllocator(const CVulkanContext& context);
+        explicit CGemsVkDescriptorAllocator(const CGemsVkContext& context);
 
-        ~CVulkanDescriptorAllocator();
+        ~CGemsVkDescriptorAllocator();
 
-        CLASS_NO_COPY_NO_MOVE(CVulkanDescriptorAllocator)
+        CLASS_NO_COPY_NO_MOVE(CGemsVkDescriptorAllocator)
 
-        const std::vector<CVulkanDescriptorSet>& allocateDescriptorSets(std::string_view id, uint32_t count, const CVulkanDescriptorSetLayout& layout);
+        const std::vector<CGemsVkDescriptorSet>& allocateDescriptorSets(std::string_view id, uint32_t count, const CGemsVkDescriptorSetLayout& layout);
 
-        const CVulkanDescriptorSet& allocateDescriptorSet(const std::string_view id, const CVulkanDescriptorSetLayout& layout) {
+        const CGemsVkDescriptorSet& allocateDescriptorSet(const std::string_view id, const CGemsVkDescriptorSetLayout& layout) {
             return this->allocateDescriptorSets(id, 1, layout).front();
         }
 
         void freeDescriptorSet(std::string_view id);
 
-        const CVulkanDescriptorSet& getDescriptorSet(std::string_view id, uint32_t pos) const;
+        const CGemsVkDescriptorSet& getDescriptorSet(std::string_view id, uint32_t pos) const;
 
         [[nodiscard]] const std::unordered_map<VkDescriptorType, uint32_t>& vkDescriptorLimits() const {
             return _vkDescriptorLimits;
         }
 
-        [[nodiscard]] const std::unordered_map<std::string, CVulkanDescriptorSetInfo>& descriptorSetInfoMap() const {
+        [[nodiscard]] const std::unordered_map<std::string, CGemsDescriptorSetInfo>& descriptorSetInfoMap() const {
             return _descriptorSetInfoMap;
         }
 
-        [[nodiscard]] const std::vector<CVulkanDescriptorPoolInfo>& descriptorPoolInfoList() const {
+        [[nodiscard]] const std::vector<CGemsVkDescriptorPoolInfo>& descriptorPoolInfoList() const {
             return _descriptorPoolInfoList;
         }
 
     protected:
         void createDescriptorLimits();
 
-        CVulkanDescriptorPoolInfo createDescriptorPoolInfo();
+        CGemsVkDescriptorPoolInfo createDescriptorPoolInfo();
 
     private:
-        const CVulkanContext& _context;
+        const CGemsVkContext& _context;
         std::unordered_map<VkDescriptorType, uint32_t> _vkDescriptorLimits{};
-        std::unordered_map<std::string, CVulkanDescriptorSetInfo> _descriptorSetInfoMap{};
-        std::vector<CVulkanDescriptorPoolInfo> _descriptorPoolInfoList{};
+        std::unordered_map<std::string, CGemsDescriptorSetInfo> _descriptorSetInfoMap{};
+        std::vector<CGemsVkDescriptorPoolInfo> _descriptorPoolInfoList{};
     };
 }

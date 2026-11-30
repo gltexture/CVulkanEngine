@@ -7,7 +7,7 @@
 
 #include "exceptions.h"
 
-namespace cvulkan::io {
+namespace cgems::io {
 #if defined(_WIN32)
     std::filesystem::path getExecutableDirectory() {
         static const std::filesystem::path cachedPath = [] {
@@ -15,7 +15,7 @@ namespace cvulkan::io {
             while (true) {
                 const DWORD length = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
                 if (length == 0) {
-                    throw exc::CVulkanException("Failed to get executable path");
+                    throw exc::CGemsException("Failed to get executable path");
                 }
                 if (length < buffer.size()) {
                     return std::filesystem::path(std::wstring(buffer.data(), length)).parent_path();
@@ -29,15 +29,14 @@ namespace cvulkan::io {
     //TODO
 #endif
 
-
-    std::filesystem::path CVulkanResourceResolver::resolve(const std::filesystem::path& resourcePath) const {
+    std::filesystem::path CGemsResourceResolver::resolve(const std::filesystem::path& resourcePath) const {
         const auto relativePath = resourcePath.lexically_normal();
         if (relativePath.empty() || relativePath.is_absolute()) {
-            throw exc::CVulkanException("Invalid resource path");
+            throw exc::CGemsException("Invalid resource path");
         }
         for (const auto& component: relativePath) {
             if (component == "..") {
-                throw exc::CVulkanException("Resource path escapes the root");
+                throw exc::CGemsException("Resource path escapes the root");
             }
         }
         return (this->_root / relativePath).lexically_normal();

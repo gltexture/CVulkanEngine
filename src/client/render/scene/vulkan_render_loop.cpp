@@ -7,25 +7,26 @@
 #include "client/render/vulkan_commands.h"
 #include "client/render/vulkan_config.hpp"
 #include "vulkan_render_scene__deferred.h"
+#include "client/client_runtime.h"
 #include "client/test_logic/test_logic.h"
 #include "client/render/scene/vulkan_render_scene__post.h"
 #include "client/render/scene/vulkan_render_scene__swapchain.h"
 #include "client/render/scene/vulkan_render_scene__deferred.h"
 #include "client/render/scene/vulkan_render_scene__imgui.h"
-#include "debug/vulkan_imgui_window_renderer.h"
+#include "debugging/vulkan_imgui_window_renderer.h"
 #include "core/utility/exceptions.h"
 
-namespace cvulkan::client::render::loop {
+namespace cgems::client::render::loop {
 
-    CVulkanRenderLoop::CVulkanRenderLoop(vk::CVulkanContext& context) : _context{context}, _caches{context}, _descriptorAllocator{context} {
-        this->_graphicsQueueFamilyIndex = vk::util::findQueueFamilyIndex(context, vk::CVulkanQueueFamilyBitMasks::GRAPHICS);
-        this->_presentationQueueFamilyIndex = vk::util::findQueueFamilyIndex(context, vk::CVulkanQueueFamilyBitMasks::PRESENT);
+    CGemsVkRenderLoop::CGemsVkRenderLoop(vk::CGemsVkContext& context) : _context{context}, _caches{context}, _descriptorAllocator{context} {
+        this->_graphicsQueueFamilyIndex = vk::util::findQueueFamilyIndex(context, vk::CGemsVkQueueFamilyBitMasks::GRAPHICS);
+        this->_presentationQueueFamilyIndex = vk::util::findQueueFamilyIndex(context, vk::CGemsVkQueueFamilyBitMasks::PRESENT);
 
         if (this->_graphicsQueueFamilyIndex == UINT32_MAX) {
-            throw exc::CVulkanException("Graphics queue family index not found in registry");
+            throw exc::CGemsException("Graphics queue family index not found in registry");
         }
         if (this->_presentationQueueFamilyIndex == UINT32_MAX) {
-            throw exc::CVulkanException("Presentation queue family index not found in registry");
+            throw exc::CGemsException("Presentation queue family index not found in registry");
         }
 
         {
@@ -47,16 +48,21 @@ namespace cvulkan::client::render::loop {
             }
         }
 
+
         {
-            this->_graphicsQueue = std::make_unique<vk::CVulkanQueue>(this->_context, this->_graphicsQueueFamilyIndex, 0);
-            this->_presentationQueue = std::make_unique<vk::CVulkanQueue>(this->_context, this->_presentationQueueFamilyIndex, 0);
+            ApiBridge->initializeAssetCache({this->_caches});
         }
 
         {
-            this->_deferredSceneRenderer = std::make_unique<scene::deferred::CVulkanSceneRenderer>(context, this->_descriptorAllocator, this->_caches);
-            this->_postSceneRenderer = std::make_unique<scene::post::CVulkanPostFXRenderer>(context, this->_descriptorAllocator, this->_deferredSceneRenderer->lightPassRendering().colorAttachment());
-            this->_swapchainSceneRenderer = std::make_unique<scene::swapchain::CVulkanSwapchainRenderer>(context, this->_descriptorAllocator, this->_postSceneRenderer->colorAttachment());
-            this->_imguiSceneRenderer = std::make_unique<scene::imgui::CVulkanImGuiRenderer>(context, this->_descriptorAllocator, this->_postSceneRenderer->colorAttachment(), this->_caches);
+            this->_graphicsQueue = std::make_unique<vk::CGemsVkQueue>(this->_context, this->_graphicsQueueFamilyIndex, 0);
+            this->_presentationQueue = std::make_unique<vk::CGemsVkQueue>(this->_context, this->_presentationQueueFamilyIndex, 0);
+        }
+
+        {
+            this->_deferredSceneRenderer = std::make_unique<scene::deferred::CGemsVkSceneRenderer>(context, this->_descriptorAllocator, this->_caches);
+            this->_postSceneRenderer = std::make_unique<scene::post::CGemsVkPostFXRenderer>(context, this->_descriptorAllocator, this->_deferredSceneRenderer->lightPassRendering().colorAttachment());
+            this->_swapchainSceneRenderer = std::make_unique<scene::swapchain::CGemsVkSwapchainRenderer>(context, this->_descriptorAllocator, this->_postSceneRenderer->colorAttachment());
+            this->_imguiSceneRenderer = std::make_unique<scene::imgui::CGemsVkImGuiRenderer>(context, this->_descriptorAllocator, this->_postSceneRenderer->colorAttachment(), this->_caches);
         }
 
         {
@@ -66,20 +72,20 @@ namespace cvulkan::client::render::loop {
         }
     }
 
-    CVulkanRenderLoop::~CVulkanRenderLoop() {
+    CGemsVkRenderLoop::~CGemsVkRenderLoop() {
         if constexpr (system::debug_mode) {
             debug::imgui::destroyDebugImguiRenderer();
         }
     }
 
-    void CVulkanRenderLoop::runRenderLoop() {
+    void CGemsVkRenderLoop::runRenderLoop() {
         static double LastTime = glfwGetTime();
         const double Time = glfwGetTime();
         const double DeltaTime = Time - LastTime;
         LastTime = Time;
 
-        const vk::CVulkanCommandPool& commandPool = this->_commandPools[this->_currentFrame];
-        const vk::CVulkanCommandBuffer& commandBuffer = this->_commandBuffers[this->_currentFrame];
+        const vk::CGemsVkCommandPool& commandPool = this->_commandPools[this->_currentFrame];
+        const vk::CGemsVkCommandBuffer& commandBuffer = this->_commandBuffers[this->_currentFrame];
 
         this->waitForFence();
         recordingStart(commandPool, commandBuffer);
@@ -108,7 +114,7 @@ namespace cvulkan::client::render::loop {
         this->_currentFrame = (this->_currentFrame + 1) % renderConfig::MAX_FRAMES_IN_FLIGHT;
     }
 
-    void CVulkanRenderLoop::resize() {
+    void CGemsVkRenderLoop::resize() {
         if (const glm::vec2 windowSize = this->_context.glfwWindow().size(); windowSize.x * windowSize.y <= 0) {
             return;
         }
@@ -134,21 +140,21 @@ namespace cvulkan::client::render::loop {
         this->_shouldBeResized = false;
     }
 
-    void CVulkanRenderLoop::recordingStart(const vk::CVulkanCommandPool& commandPool, const vk::CVulkanCommandBuffer& commandBuffer) {
+    void CGemsVkRenderLoop::recordingStart(const vk::CGemsVkCommandPool& commandPool, const vk::CGemsVkCommandBuffer& commandBuffer) {
         commandPool.reset();
         commandBuffer.beginRecording();
     }
 
-    void CVulkanRenderLoop::recordingStop(const vk::CVulkanCommandBuffer& commandBuffer) {
+    void CGemsVkRenderLoop::recordingStop(const vk::CGemsVkCommandBuffer& commandBuffer) {
         commandBuffer.endRecording();
     }
 
-    void CVulkanRenderLoop::waitForFence() const {
+    void CGemsVkRenderLoop::waitForFence() const {
         this->_fences[this->_currentFrame].wait();
     }
 
-    void CVulkanRenderLoop::submit(const vk::CVulkanCommandBuffer& commandBuffer, const uint32_t& imageIndex) const {
-        const sync::CVulkanFence& fence = this->_fences[this->_currentFrame];
+    void CGemsVkRenderLoop::submit(const vk::CGemsVkCommandBuffer& commandBuffer, const uint32_t& imageIndex) const {
+        const sync::CGemsVkFence& fence = this->_fences[this->_currentFrame];
         fence.reset();
         const VkCommandBufferSubmitInfo commands{
             .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,
@@ -170,10 +176,10 @@ namespace cvulkan::client::render::loop {
         this->_graphicsQueue->submitQueue(v_commandSubmitInfos, &v_waitSemaphores, &v_signalSemaphores, &fence);
     }
 
-    std::unique_ptr<CVulkanRenderLoop> RenderLoop;
+    std::unique_ptr<CGemsVkRenderLoop> RenderLoop;
 
-    void createRendering(vk::CVulkanContext& context) {
-        RenderLoop = std::make_unique<CVulkanRenderLoop> (context);
+    void createRendering(vk::CGemsVkContext& context) {
+        RenderLoop = std::make_unique<CGemsVkRenderLoop> (context);
     }
 
     void runRendering() {

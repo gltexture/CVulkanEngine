@@ -9,12 +9,12 @@
 #include "scene/vulkan_render_loop.h"
 #include "core/utility/exceptions.h"
 
-namespace cvulkan::client::render::vk {
-    void CVulkanQueueFamiliesRegistry::registerQueueFamily(const QueueFamilyBitMask bitMask, const uint32_t queueCount, const uint32_t queueFamilyIndex) {
+namespace cgems::client::render::vk {
+    void CGemsVkQueueFamiliesRegistry::registerQueueFamily(const QueueFamilyBitMask bitMask, const uint32_t queueCount, const uint32_t queueFamilyIndex) {
         this->_registeredData.emplace_back(bitMask, queueCount, queueFamilyIndex);
     }
 
-    CVulkanInstance::CVulkanInstance(const CVulkanContextBuildData& contextBuildData, const CVulkanInstanceBuildData& instanceBuildData) {
+    CGemsVkInstance::CGemsVkInstance(const CGemsVkContextBuildData& contextBuildData, const CGemsVkInstanceBuildData& instanceBuildData) {
         bool USE_PORTABILITY_MODE = false;
         const std::unordered_set<std::string> setOfExtensions = availableInstanceExtensions();
         const std::unordered_set<std::string> setOfLayers = availableInstanceLayers();
@@ -58,8 +58,8 @@ namespace cvulkan::client::render::vk {
             VkApplicationInfo appInfo{};
             VkInstanceCreateInfo instanceCreateInfo{};
             appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-            appInfo.pApplicationName = "CVulkan";
-            appInfo.apiVersion = CVULKAN_VK_API_VER;
+            appInfo.pApplicationName = "CGems";
+            appInfo.apiVersion = CGEMS_VK_API_VER;
             appInfo.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
             instanceCreateInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
             instanceCreateInfo.pApplicationInfo = &appInfo;
@@ -81,7 +81,7 @@ namespace cvulkan::client::render::vk {
             if (contextBuildData._debugMode && this->_vkInstanceLrExtData.hasVkInstanceRequiredExtension(EXT_VK_EXT_DEBUG_UTILS_EXTENSION_NAME())) {
                 const auto func = reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(vkGetInstanceProcAddr(this->_vkInstance, "vkCreateDebugUtilsMessengerEXT"));
                 if (func == nullptr) {
-                    throw exc::CVulkanException{"Failed to load vkCreateDebugUtilsMessengerEXT"};
+                    throw exc::CGemsException{"Failed to load vkCreateDebugUtilsMessengerEXT"};
                 }
                 vk::util::vkCheck(func(this->_vkInstance, &vk_debug_utils_messenger_create_info_ext, nullptr, &this->_vkDebugMessenger));
                 log::debug("Created Vulkan debug messenger");
@@ -89,7 +89,7 @@ namespace cvulkan::client::render::vk {
         }
     }
 
-    CVulkanInstance::~CVulkanInstance() {
+    CGemsVkInstance::~CGemsVkInstance() {
         if (this->_vkDebugMessenger != VK_NULL_HANDLE) {
             const auto func = reinterpret_cast<PFN_vkDestroyDebugUtilsMessengerEXT>(vkGetInstanceProcAddr(this->_vkInstance, "vkDestroyDebugUtilsMessengerEXT"));
             if (func == nullptr) {
@@ -107,7 +107,7 @@ namespace cvulkan::client::render::vk {
         }
     }
 
-    void CVulkanInstance::tryIncludeInstanceLayer(const std::unordered_set<std::string>& available, const std::string& layer) {
+    void CGemsVkInstance::tryIncludeInstanceLayer(const std::unordered_set<std::string>& available, const std::string& layer) {
         if (available.contains(layer)) {
             this->_vkInstanceLrExtData._enabledLayers.insert(layer);
             log::info("Enabled instance layer '{}'", layer);
@@ -116,7 +116,7 @@ namespace cvulkan::client::render::vk {
         }
     }
 
-    void CVulkanInstance::tryIncludeInstanceExtension(const std::unordered_set<std::string>& available, const std::string& ext) {
+    void CGemsVkInstance::tryIncludeInstanceExtension(const std::unordered_set<std::string>& available, const std::string& ext) {
         if (available.contains(ext)) {
             this->_vkInstanceLrExtData._enabledExtensions.insert(ext);
             log::info("Enabled instance extension '{}'", ext);
@@ -125,13 +125,13 @@ namespace cvulkan::client::render::vk {
         }
     }
 
-    CVulkanPhysicalDevice::~CVulkanPhysicalDevice() {
+    CGemsVkPhysicalDevice::~CGemsVkPhysicalDevice() {
     }
 
-    CVulkanPhysicalDevice::CVulkanPhysicalDevice(
-        const CVulkanContextBuildData& contextBuildData,
-        const CVulkanInstance& instance,
-        const CVulkanPhysicalDeviceBuildData& physicalDeviceBuildData) {
+    CGemsVkPhysicalDevice::CGemsVkPhysicalDevice(
+        const CGemsVkContextBuildData& contextBuildData,
+        const CGemsVkInstance& instance,
+        const CGemsVkPhysicalDeviceBuildData& physicalDeviceBuildData) {
         uint32_t physicalDeviceCount = 0;
         vk::util::vkCheck(vkEnumeratePhysicalDevices(instance.vkInstance(), &physicalDeviceCount, nullptr), "Failed to get physical devices");
         if (physicalDeviceCount > 0) {
@@ -235,15 +235,15 @@ namespace cvulkan::client::render::vk {
                         this->tryIncludeDeviceExtension(availableExtensions, EXT_VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME());
                     }
                 } else {
-                    throw exc::CVulkanException{"Failed to find a suitable physical device"};
+                    throw exc::CGemsException{"Failed to find a suitable physical device"};
                 }
             }
         } else {
-            throw exc::CVulkanException("No suitable Vulkan physical device found");
+            throw exc::CGemsException("No suitable Vulkan physical device found");
         }
     }
 
-    void CVulkanPhysicalDevice::tryIncludeDeviceLayer(const std::unordered_set<std::string>& available, const std::string& layer) {
+    void CGemsVkPhysicalDevice::tryIncludeDeviceLayer(const std::unordered_set<std::string>& available, const std::string& layer) {
         if (available.contains(layer)) {
             this->_vkDeviceLrExtData._enabledLayers.insert(layer);
             log::info("Enabled device layer '{}'", layer);
@@ -252,7 +252,7 @@ namespace cvulkan::client::render::vk {
         }
     }
 
-    void CVulkanPhysicalDevice::tryIncludeDeviceExtension(const std::unordered_set<std::string>& available, const std::string& ext) {
+    void CGemsVkPhysicalDevice::tryIncludeDeviceExtension(const std::unordered_set<std::string>& available, const std::string& ext) {
         if (available.contains(ext)) {
             this->_vkDeviceLrExtData._enabledExtensions.insert(ext);
             log::info("Enabled device extension '{}'", ext);
@@ -261,18 +261,18 @@ namespace cvulkan::client::render::vk {
         }
     }
 
-    CVulkanDevice::CVulkanDevice(
-        const CVulkanInstance& instance,
-        const CVulkanContextBuildData& contextBuildData,
-        const CVulkanPhysicalDevice& physicalDevice,
+    CGemsVkDevice::CGemsVkDevice(
+        const CGemsVkInstance& instance,
+        const CGemsVkContextBuildData& contextBuildData,
+        const CGemsVkPhysicalDevice& physicalDevice,
         VkSurfaceKHR surface,
-        const CVulkanLogicalDeviceBuildData& logicalDeviceBuildData) {
-        std::unordered_map<uint32_t, CVulkanQueueFamilyCreationRequest> queueFamilies{};
+        const CGemsVkLogicalDeviceBuildData& logicalDeviceBuildData) {
+        std::unordered_map<uint32_t, CGemsQueueFamilyCreationRequest> queueFamilies{};
         std::vector<VkDeviceQueueCreateInfo> queueCreateInfos{};
         for (const auto& t: logicalDeviceBuildData._queueFamilyCreationRequests) {
             const uint32_t queueFamilyIndex = findVulkanQueueFamily(t._bitMask, physicalDevice, surface);
             if (queueFamilyIndex == UINT32_MAX) {
-                throw exc::CVulkanException("Graphics queue family not found (queue flags: {})", t._bitMask);
+                throw exc::CGemsException("Graphics queue family not found (queue flags: {})", t._bitMask);
             }
             queueFamilies.emplace(queueFamilyIndex, t);
             this->_queueFamiliesRegistry.registerQueueFamily(t._bitMask, t._queueCount, queueFamilyIndex);
@@ -341,11 +341,11 @@ namespace cvulkan::client::render::vk {
         log::info("Created Vulkan device");
 
         {
-            this->_vkMemoryAllocator = std::make_unique<memalloc::CVulkan_VkMemoryAllocator>(instance.vkInstance(), this->_vkDevice, physicalDevice.vkPhysicalDevice());
+            this->_vkMemoryAllocator = std::make_unique<memalloc::CGemsVmaMemoryAllocator>(instance.vkInstance(), this->_vkDevice, physicalDevice.vkPhysicalDevice());
         }
     }
 
-    CVulkanDevice::~CVulkanDevice() {
+    CGemsVkDevice::~CGemsVkDevice() {
         if (this->_vkDevice != VK_NULL_HANDLE) {
             this->deviceWaitIdle();
             this->_vkMemoryAllocator.reset();
@@ -356,34 +356,34 @@ namespace cvulkan::client::render::vk {
     }
 
 
-    CVulkanContext::CVulkanContext(
-        const window::CVulkanWindow& window,
-        const CVulkanContextBuildData& contextBuildData,
-        const CVulkanInstanceBuildData& instanceBuildData,
-        const CVulkanPhysicalDeviceBuildData& physicalDeviceBuildData,
-        const CVulkanLogicalDeviceBuildData& logicalDeviceBuildData) : _glfwWindow{window},
+    CGemsVkContext::CGemsVkContext(
+        const window::CGemsGlfwWindow& window,
+        const CGemsVkContextBuildData& contextBuildData,
+        const CGemsVkInstanceBuildData& instanceBuildData,
+        const CGemsVkPhysicalDeviceBuildData& physicalDeviceBuildData,
+        const CGemsVkLogicalDeviceBuildData& logicalDeviceBuildData) : _glfwWindow{window},
                                                                        _instance{contextBuildData, instanceBuildData},
                                                                        _physicalDevice(contextBuildData, this->_instance, physicalDeviceBuildData),
-                                                                       _surface{std::make_unique<CVulkanSurface>(*this)},
+                                                                       _surface{std::make_unique<CGemsVkSurface>(*this)},
                                                                        _device{this->_instance, contextBuildData, this->_physicalDevice, this->_surface->vkSurface(), logicalDeviceBuildData},
                                                                        _swapChain{
-                                                                           std::make_unique<CVulkanSwapChain>(*this, this->_surface->vkSurface(), this->_surface->vkSurfaceCapabilities(), this->_surface->vkFormat(), this->_surface->vkColorSpace())
+                                                                           std::make_unique<CGemsVkSwapChain>(*this, this->_surface->vkSurface(), this->_surface->vkSurfaceCapabilities(), this->_surface->vkFormat(), this->_surface->vkColorSpace())
                                                                        },
                                                                        _pipelineCache{*this} {
     }
 
-    void CVulkanContext::resize() {
+    void CGemsVkContext::resize() {
         {
             this->_swapChain.reset();
             this->_surface.reset();
         }
         {
-            this->_surface = std::make_unique<CVulkanSurface>(*this);
-            this->_swapChain = std::make_unique<CVulkanSwapChain>(*this, this->_surface->vkSurface(), this->_surface->vkSurfaceCapabilities(), this->_surface->vkFormat(), this->_surface->vkColorSpace());
+            this->_surface = std::make_unique<CGemsVkSurface>(*this);
+            this->_swapChain = std::make_unique<CGemsVkSwapChain>(*this, this->_surface->vkSurface(), this->_surface->vkSurfaceCapabilities(), this->_surface->vkFormat(), this->_surface->vkColorSpace());
         }
     }
 
-    std::unique_ptr<CVulkanContext> VulkanContext;
+    std::unique_ptr<CGemsVkContext> VulkanContext;
 
     std::unordered_set<std::string> availableInstanceExtensions() {
         std::unordered_set<std::string> set{};
@@ -481,9 +481,9 @@ namespace cvulkan::client::render::vk {
         return set;
     }
 
-    uint32_t findVulkanQueueFamily(QueueFamilyBitMask bitmask, const CVulkanPhysicalDevice& device, const VkSurfaceKHR surface) {
-        const bool checkPresentation = bitmask & CVulkanQueueFamilyBitMasks::PRESENT;
-        bitmask &= ~CVulkanQueueFamilyBitMasks::PRESENT;
+    uint32_t findVulkanQueueFamily(QueueFamilyBitMask bitmask, const CGemsVkPhysicalDevice& device, const VkSurfaceKHR surface) {
+        const bool checkPresentation = bitmask & CGemsVkQueueFamilyBitMasks::PRESENT;
+        bitmask &= ~CGemsVkQueueFamilyBitMasks::PRESENT;
         for (uint32_t i = 0; i < device.vkQueueFamilyProps().size(); ++i) {
             const auto& queueFamily = device.vkQueueFamilyProps()[i];
             if (checkPresentation) {
@@ -494,13 +494,13 @@ namespace cvulkan::client::render::vk {
                 }
             }
             VkQueueFlags requiredQueueFlags = 0;
-            if (bitmask & CVulkanQueueFamilyBitMasks::GRAPHICS) {
+            if (bitmask & CGemsVkQueueFamilyBitMasks::GRAPHICS) {
                 requiredQueueFlags |= VK_QUEUE_GRAPHICS_BIT;
             }
-            if (bitmask & CVulkanQueueFamilyBitMasks::COMPUTE) {
+            if (bitmask & CGemsVkQueueFamilyBitMasks::COMPUTE) {
                 requiredQueueFlags |= VK_QUEUE_COMPUTE_BIT;
             }
-            if (bitmask & CVulkanQueueFamilyBitMasks::TRANSFER) {
+            if (bitmask & CGemsVkQueueFamilyBitMasks::TRANSFER) {
                 requiredQueueFlags |= VK_QUEUE_TRANSFER_BIT;
             }
             if ((queueFamily.queueFlags & requiredQueueFlags) == requiredQueueFlags) {
@@ -510,42 +510,42 @@ namespace cvulkan::client::render::vk {
         return UINT32_MAX;
     }
 
-    void createRenderCore(const window::CVulkanWindow& window) {
-        constexpr CVulkanContextBuildData contextBuildData{
+    void createRenderCore(const window::CGemsGlfwWindow& window) {
+        constexpr CGemsVkContextBuildData contextBuildData{
             system::debug_mode
         };
 
-        constexpr CVulkanInstanceBuildData instanceBuildData{
+        constexpr CGemsVkInstanceBuildData instanceBuildData{
             {},
             {}
         };
 
-        const CVulkanPhysicalDeviceBuildData physicalDeviceBuildData{
+        const CGemsVkPhysicalDeviceBuildData physicalDeviceBuildData{
             {},
             {EXT_VK_KHR_SWAPCHAIN_EXTENSION_NAME()}
         };
 
-        const CVulkanLogicalDeviceBuildData logicalDeviceBuildData{
-            std::vector<CVulkanQueueFamilyCreationRequest>{
+        const CGemsVkLogicalDeviceBuildData logicalDeviceBuildData{
+            std::vector<CGemsQueueFamilyCreationRequest>{
                 {
-                    ._bitMask = CVulkanQueueFamilyBitMasks::GRAPHICS,
+                    ._bitMask = CGemsVkQueueFamilyBitMasks::GRAPHICS,
                     ._queueCount = 1,
                     ._priorities = {1.0f}
                 },
                 {
-                    ._bitMask = CVulkanQueueFamilyBitMasks::PRESENT,
+                    ._bitMask = CGemsVkQueueFamilyBitMasks::PRESENT,
                     ._queueCount = 1,
                     ._priorities = {1.0f}
                 },
                 {
-                    ._bitMask = CVulkanQueueFamilyBitMasks::TRANSFER,
+                    ._bitMask = CGemsVkQueueFamilyBitMasks::TRANSFER,
                     ._queueCount = 1,
                     ._priorities = {1.0f}
                 },
             }
         };
 
-        VulkanContext = std::make_unique<CVulkanContext>(
+        VulkanContext = std::make_unique<CGemsVkContext>(
             window,
             contextBuildData,
             instanceBuildData,
@@ -578,12 +578,12 @@ namespace cvulkan::client::render::vk {
             typeBits >>= 1;
         }
         if (result == UINT32_MAX) {
-            throw exc::CVulkanException("Failed to find suitable Vulkan memory type");
+            throw exc::CGemsException("Failed to find suitable Vulkan memory type");
         }
         return result;
     }
 
-    uint32_t util::findQueueFamilyIndex(const CVulkanContext& context, QueueFamilyBitMask bitMask) {
+    uint32_t util::findQueueFamilyIndex(const CGemsVkContext& context, QueueFamilyBitMask bitMask) {
         for (const auto& queue: context.device().queueFamiliesRegistry().registeredData()) {
             if (queue._bitMask & bitMask) {
                 return queue._queueFamilyIndex;

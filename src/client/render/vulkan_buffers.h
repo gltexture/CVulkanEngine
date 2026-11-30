@@ -5,25 +5,25 @@
 #pragma once
 #include <filesystem>
 #include <vk_mem_alloc.h>
-
+#include <glm/glm.hpp>
 #include "vulkan_render_core.h"
 #include "core/utility/system.h"
 
-namespace cvulkan::client::render::asset::modelGen {
-    struct CVulkanMeshData;
+namespace cgems::client::render::asset::modelGen {
+    struct CGemsAssetMeshData;
 }
 
-namespace cvulkan::client::render::vk {
-    class CVulkanCommandBuffer;
+namespace cgems::client::render::vk {
+    class CGemsVkCommandBuffer;
 
-    class CVulkanBuffer {
+    class CGemsVkBuffer {
     public:
-        CVulkanBuffer(const CVulkanContext& context, VkDeviceSize size, VkBufferUsageFlags bufferUsage, VmaMemoryUsage vmaMemoryUsage, VmaAllocationCreateFlags vmaFlags, VkMemoryPropertyFlags reqFlags);
-        ~CVulkanBuffer();
+        CGemsVkBuffer(const CGemsVkContext& context, VkDeviceSize size, VkBufferUsageFlags bufferUsage, VmaMemoryUsage vmaMemoryUsage, VmaAllocationCreateFlags vmaFlags, VkMemoryPropertyFlags reqFlags);
+        ~CGemsVkBuffer();
 
-        CLASS_NO_COPY_NO_MOVEASSIGN(CVulkanBuffer);
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsVkBuffer);
 
-        CVulkanBuffer(CVulkanBuffer&& other) noexcept
+        CGemsVkBuffer(CGemsVkBuffer&& other) noexcept
                 : _context{other._context}, _vkBuffer{other._vkBuffer}, _vkRequestedSize{other._vkRequestedSize}, _vmaAllocation{other._vmaAllocation}, _mappedMemory{other._mappedMemory} {
             other._vkBuffer = VK_NULL_HANDLE;
             other._vmaAllocation = VK_NULL_HANDLE;
@@ -55,7 +55,7 @@ namespace cvulkan::client::render::vk {
         }
 
     private:
-        const CVulkanContext& _context;
+        const CGemsVkContext& _context;
         VkDeviceAddress _vkDeviceAddress {0};
         VkBuffer _vkBuffer{};
         VkDeviceSize _vkRequestedSize{};
@@ -63,42 +63,42 @@ namespace cvulkan::client::render::vk {
         void* _mappedMemory{};
     };
 
-    class CVulkanBufferMapped {
+    class CGemsVkBufferMapped {
     public:
-        explicit CVulkanBufferMapped(CVulkanBuffer& buffer) : _buffer(buffer), _data(buffer.mapMem()) {
+        explicit CGemsVkBufferMapped(CGemsVkBuffer& buffer) : _buffer(buffer), _data(buffer.mapMem()) {
         }
 
-        ~CVulkanBufferMapped() {
+        ~CGemsVkBufferMapped() {
             _buffer.unMapMem();
         }
 
-        CLASS_NO_COPY_NO_MOVEASSIGN(CVulkanBufferMapped)
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsVkBufferMapped)
 
         [[nodiscard]] void* data() const {
             return _data;
         }
 
     private:
-        CVulkanBuffer& _buffer;
+        CGemsVkBuffer& _buffer;
         void* _data;
     };
 
-    struct CVulkanTransferBufferData {
-        CVulkanBuffer _src;
-        CVulkanBuffer _dst;
+    struct CGemsVkTransferBufferData {
+        CGemsVkBuffer _src;
+        CGemsVkBuffer _dst;
 
-        void recordTransferCommand(const CVulkanCommandBuffer& commandBuffer) const;
+        void recordTransferCommand(const CGemsVkCommandBuffer& commandBuffer) const;
     };
 
-    CVulkanTransferBufferData createVerticesBuffer(const CVulkanContext& context, const asset::modelGen::CVulkanMeshData& rawMeshData, const std::filesystem::path& vtxPath);
+    CGemsVkTransferBufferData createVerticesBuffer(const CGemsVkContext& context, const asset::modelGen::CGemsAssetMeshData& rawMeshData, const std::filesystem::path& vtxPath);
 
-    CVulkanTransferBufferData createIndicesBuffers(const CVulkanContext& context, const asset::modelGen::CVulkanMeshData& rawMeshData, const std::filesystem::path& idxPath);
+    CGemsVkTransferBufferData createIndicesBuffers(const CGemsVkContext& context, const asset::modelGen::CGemsAssetMeshData& rawMeshData, const std::filesystem::path& idxPath);
 
     namespace buff_util {
-        CVulkanBuffer allocateHostVisibleBuffer(const CVulkanContext& context, CVulkanDescriptorAllocator& allocator, VkDeviceSize size, VkBufferUsageFlags usage, std::string_view id, const CVulkanDescriptorSetLayout& layout);
+        CGemsVkBuffer allocateHostVisibleBuffer(const CGemsVkContext& context, CGemsVkDescriptorAllocator& allocator, VkDeviceSize size, VkBufferUsageFlags usage, std::string_view id, const CGemsVkDescriptorSetLayout& layout);
 
-        std::vector<CVulkanBuffer> allocateHostVisibleBuffers(const CVulkanContext& context, CVulkanDescriptorAllocator& allocator, VkDeviceSize size, VkBufferUsageFlags usage, uint32_t buffersCount, std::string_view id,
-                                                              const CVulkanDescriptorSetLayout& layout);
+        std::vector<CGemsVkBuffer> allocateHostVisibleBuffers(const CGemsVkContext& context, CGemsVkDescriptorAllocator& allocator, VkDeviceSize size, VkBufferUsageFlags usage, uint32_t buffersCount, std::string_view id,
+                                                              const CGemsVkDescriptorSetLayout& layout);
 
         inline VkPipelineVertexInputStateCreateInfo emptyVertexStruct() {
             return {
@@ -108,8 +108,8 @@ namespace cvulkan::client::render::vk {
               };
         };
 
-        void copyMatrixToBuffer(CVulkanBuffer& buffer, const glm::mat4& matrix, uint32_t offset);
+        void copyMatrixToBuffer(CGemsVkBuffer& buffer, const glm::mat4& matrix, uint32_t offset);
 
-        //VkDeviceAddress getBufferAddress(const CVulkanContext& context, const CVulkanBuffer& buffer);
+        //VkDeviceAddress getBufferAddress(const CGemsContext& context, const CGemsBuffer& buffer);
     }
 }

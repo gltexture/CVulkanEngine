@@ -12,8 +12,8 @@
 #include "core/utility/debug.h"
 #include "core/utility/exceptions.h"
 
-namespace cvulkan::client::render::asset {
-    CVulkanImageSrc::~CVulkanImageSrc() {
+namespace cgems::client::render::asset {
+    CGemsAssetImageSrc::~CGemsAssetImageSrc() {
         if (this->_dataHandle && this->_data != nullptr) {
             log::trace("Freeing stbi image data: addr={:p}, size={}", static_cast<void *>(_data), _dataSize);
             stbi_image_free(this->_data);
@@ -21,7 +21,7 @@ namespace cvulkan::client::render::asset {
         }
     }
 
-    CVulkanImageSrc imageLoad::loadImage(const std::filesystem::path& imagePath) {
+    CGemsAssetImageSrc imageLoad::loadImage(const std::filesystem::path& imagePath) {
         int x{};
         int y{};
         int channels{};
@@ -38,13 +38,13 @@ namespace cvulkan::client::render::asset {
         };
     }
 
-    CVulkanTexture2D::CVulkanTexture2D(const vk::CVulkanContext& context, std::string id, const CVulkanImageSrc& imageSrc, const VkFormat& format) : _id(id), _size(imageSrc._size), _genMipMaps(imageSrc._genMipMaps) {
+    CGemsAssetTexture2D::CGemsAssetTexture2D(const vk::CGemsVkContext& context, std::string id, const CGemsAssetImageSrc& imageSrc, const VkFormat& format) : _id(id), _size(imageSrc._size), _genMipMaps(imageSrc._genMipMaps) {
         DEBUG::ASSERT(std::source_location::current(), imageSrc._data != nullptr && imageSrc._dataSize > 0, "Invalid image data for texture '{}'", id);
         log::debug("Creating texture '{}': data={:p}, size={}", id, static_cast<const void*>(imageSrc._data), imageSrc._dataSize);
 
         this->createStgBuffer(context, imageSrc._data, imageSrc._dataSize);
         const uint32_t mipLevels = imageSrc._genMipMaps ? (static_cast<uint32_t>(std::floor(std::log2(std::max(imageSrc._size.x, imageSrc._size.y)))) + 1) : 1;
-        const vk::CVulkanImage2DData image2DData{
+        const vk::CGemsVkImage2DData image2DData{
             ._format = format,
             ._mipLevels = mipLevels,
             ._memUsage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
@@ -55,20 +55,20 @@ namespace cvulkan::client::render::asset {
             }
         };
 
-        this->_image = std::make_unique<vk::CVulkanImage2D>(context, image2DData);
-        const vk::CVulkanImage2DViewData imageViewData{
+        this->_image = std::make_unique<vk::CGemsVkImage2D>(context, image2DData);
+        const vk::CGemsVkImage2DViewData imageViewData{
             ._aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
             ._format = format,
             ._mipLevels = mipLevels
         };
 
-        this->_imageView = std::make_unique<vk::CVulkanImage2DView>(context, imageViewData, this->_image->vkImage(), false);
+        this->_imageView = std::make_unique<vk::CGemsVkImage2DView>(context, imageViewData, this->_image->vkImage(), false);
         this->transparencyCheck(imageSrc);
     }
 
-    CVulkanTexture2D::~CVulkanTexture2D() = default;
+    CGemsAssetTexture2D::~CGemsAssetTexture2D() = default;
 
-    CVulkanTexture2D::CVulkanTexture2D(CVulkanTexture2D&& other) noexcept
+    CGemsAssetTexture2D::CGemsAssetTexture2D(CGemsAssetTexture2D&& other) noexcept
         : _id(std::move(other._id)),
         _size(other._size),
         _recordedTransition(other._recordedTransition),
@@ -78,7 +78,7 @@ namespace cvulkan::client::render::asset {
         _genMipMaps(other._genMipMaps) {
     }
 
-    CVulkanTexture2D& CVulkanTexture2D::operator=(CVulkanTexture2D&& other) noexcept {
+    CGemsAssetTexture2D& CGemsAssetTexture2D::operator=(CGemsAssetTexture2D&& other) noexcept {
         if (this == &other) {
             return *this;
         }
@@ -92,7 +92,7 @@ namespace cvulkan::client::render::asset {
         return *this;
     }
 
-    void CVulkanTexture2D::recordTextureTransition(const vk::CVulkanCommandBuffer& commandBuffer) {
+    void CGemsAssetTexture2D::recordTextureTransition(const vk::CGemsVkCommandBuffer& commandBuffer) {
         if (this->_stgBuffer != nullptr && !this->recordedTransitionFlag()) {
             this->_recordedTransition = true;
             vk::img_util::imageBarrier(commandBuffer.vkCommandBuffer(), _image->vkImage(),
@@ -118,7 +118,7 @@ namespace cvulkan::client::render::asset {
         }
     }
 
-    void CVulkanTexture2D::recordMipMapGeneration(const vk::CVulkanCommandBuffer& commandBuffer) const {
+    void CGemsAssetTexture2D::recordMipMapGeneration(const vk::CGemsVkCommandBuffer& commandBuffer) const {
         VkImageSubresourceRange imageSubresourceRange{
             .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
             .levelCount = 1,
@@ -211,7 +211,7 @@ namespace cvulkan::client::render::asset {
         }
     }
 
-    void CVulkanTexture2D::recordCopyBuffer(const vk::CVulkanCommandBuffer& commandBuffer, const vk::CVulkanBuffer& bufferData) const {
+    void CGemsAssetTexture2D::recordCopyBuffer(const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkBuffer& bufferData) const {
         const VkBufferImageCopy bufferImageCopy{
             .bufferOffset = 0,
             .bufferRowLength = 0,
@@ -228,18 +228,18 @@ namespace cvulkan::client::render::asset {
         vkCmdCopyBufferToImage(commandBuffer.vkCommandBuffer(), bufferData.vkBuffer(), this->_image->vkImage(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &bufferImageCopy);
     }
 
-    void CVulkanTexture2D::destroyStgBuffer() {
+    void CGemsAssetTexture2D::destroyStgBuffer() {
         if (this->_stgBuffer != nullptr) {
             this->_stgBuffer.reset();
         }
     }
 
-    void CVulkanTexture2D::createStgBuffer(const vk::CVulkanContext& context, const unsigned char* _data, const size_t& _dataSize) {
+    void CGemsAssetTexture2D::createStgBuffer(const vk::CGemsVkContext& context, const unsigned char* _data, const size_t& _dataSize) {
         DEBUG::ASSERT(_data != nullptr && _dataSize > 0, "Texture '{}' has invalid image data", this->_id);
 
         log::debug("Creating staging buffer for texture '{}': {} bytes", this->_id, _dataSize);
 
-        this->_stgBuffer = std::make_unique<vk::CVulkanBuffer>(context, static_cast<VkDeviceSize>(_dataSize), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_AUTO, VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
+        this->_stgBuffer = std::make_unique<vk::CGemsVkBuffer>(context, static_cast<VkDeviceSize>(_dataSize), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_AUTO, VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
             VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
         this->_stgBuffer->mapMem();
 
@@ -252,7 +252,7 @@ namespace cvulkan::client::render::asset {
         this->_stgBuffer->unMapMem();
     }
 
-    void CVulkanTexture2D::transparencyCheck(const CVulkanImageSrc& imageSrc) {
+    void CGemsAssetTexture2D::transparencyCheck(const CGemsAssetImageSrc& imageSrc) {
         if (imageSrc._channels != 4) {
             return;
         }

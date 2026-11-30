@@ -9,8 +9,8 @@
 #include "core/utility/debug.h"
 #include "core/utility/exceptions.h"
 
-namespace cvulkan::client::render::structs {
-    CVulkanMeshVertexBufferStruct::CVulkanMeshVertexBufferStruct(const vk::CVulkanContext& context) : CVulkanVertexBufferStruct(context) {
+namespace cgems::client::render::structs {
+    CGemsVkMeshVertexBufferStruct::CGemsVkMeshVertexBufferStruct(const vk::CGemsVkContext& context) : CGemsVkVertexBufferStruct(context) {
         static_assert(NUMBER_OF_ATTRIBUTES == 2);
         static_assert(POSITION_COMPONENTS == 3);
         static_assert(UV_COMPONENTS == 2);
@@ -68,7 +68,7 @@ namespace cvulkan::client::render::structs {
     }
 
 
-    CVulkanImGuiVertexBufferStruct::CVulkanImGuiVertexBufferStruct(const vk::CVulkanContext& context) : CVulkanVertexBufferStruct(context) {
+    CGemsVkImGuiVertexBufferStruct::CGemsVkImGuiVertexBufferStruct(const vk::CGemsVkContext& context) : CGemsVkVertexBufferStruct(context) {
         static_assert(NUMBER_OF_ATTRIBUTES == 3);
 
         log::debug("Creating Vulkan ImGui-vertex input structure: attributes={}, bindings={}", NUMBER_OF_ATTRIBUTES, 1);
@@ -135,20 +135,20 @@ namespace cvulkan::client::render::structs {
             this->_vkPipelineVertexInputStateCreateInfo.vertexAttributeDescriptionCount, this->_vkPipelineVertexInputStateCreateInfo.vertexBindingDescriptionCount, this->_vkVertexInputBindingDescriptions[0].stride);
     }
 
-    CVulkanVertexBufferStruct::~CVulkanVertexBufferStruct() = default;
+    CGemsVkVertexBufferStruct::~CGemsVkVertexBufferStruct() = default;
 
-    CVulkanMeshVertexBufferStruct::~CVulkanMeshVertexBufferStruct() = default;
+    CGemsVkMeshVertexBufferStruct::~CGemsVkMeshVertexBufferStruct() = default;
 
-    CVulkanImGuiVertexBufferStruct::~CVulkanImGuiVertexBufferStruct() = default;
+    CGemsVkImGuiVertexBufferStruct::~CGemsVkImGuiVertexBufferStruct() = default;
 
-    CVulkanMesh::CVulkanMesh(std::string id, vk::CVulkanBuffer&& verticesBuffer, vk::CVulkanBuffer&& indicesBuffer, const uint32_t& numIndices, std::string materialId)
+    CGemsMesh::CGemsMesh(std::string id, vk::CGemsVkBuffer&& verticesBuffer, vk::CGemsVkBuffer&& indicesBuffer, const uint32_t& numIndices, std::string materialId)
         : _id(std::move(id)), _verticesBuffer(std::move(verticesBuffer)), _indicesBuffer(std::move(indicesBuffer)), _numIndices(numIndices), _materialId(std::move(materialId)) {
     }
 
-    CVulkanMesh::~CVulkanMesh() = default;
+    CGemsMesh::~CGemsMesh() = default;
 
-    CVulkanModel::CVulkanModel(std::string  id) : _id(std::move(id)) {
+    CGemsModel::CGemsModel(std::string  id) : _id(std::move(id)) {
     }
 
-    CVulkanModel::~CVulkanModel() = default;
+    CGemsModel::~CGemsModel() = default;
 }

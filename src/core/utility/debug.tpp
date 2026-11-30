@@ -8,12 +8,12 @@
 #include <source_location>
 
 #ifdef NDEBUG
-    #define CVULKAN_ASSERT(expression) ((void)0)
+    #define CGEMS_ASSERT(expression) ((void)0)
 #else
-    #define CVULKAN_ASSERT(expression) assert(expression)
+    #define CGEMS_ASSERT(expression) assert(expression)
 #endif
 
-namespace cvulkan::DEBUG {
+namespace cgems::DEBUG {
     template <typename... Args>
     bool CHECK(const std::source_location location, const bool condition, const fmt::format_string<Args...> message, Args&&... args) {
         if (condition) {
@@ -26,11 +26,11 @@ namespace cvulkan::DEBUG {
 
     template <typename... Args>
     void ASSERT(const std::source_location location, const bool condition, const fmt::format_string<Args...> message, Args&&... args) {
-        CVULKAN_ASSERT(condition);
+        CGEMS_ASSERT(condition);
         if (condition) {
             return;
         }
         log::error("[File: {}, Line: {}, Function: {}]", location.file_name(), location.line(), location.function_name());
-        throw exc::CVulkanException(fmt::format(message, std::forward<Args>(args)...));
+        throw exc::CGemsException(fmt::format(message, std::forward<Args>(args)...));
     }
 }

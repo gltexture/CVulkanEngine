@@ -8,7 +8,7 @@
 #include "exceptions.h"
 #include "system.h"
 
-namespace cvulkan::io {
+namespace cgems::io {
     inline const std::filesystem::path SOURCE{"source"};
     inline const std::filesystem::path COMPILED{"compiled"};
     inline const std::filesystem::path SHADERS{"shaders"};
@@ -16,7 +16,8 @@ namespace cvulkan::io {
     inline const std::filesystem::path MODELS{"models"};
     inline const std::filesystem::path RESOURCES{"resources"};
 
-    inline const std::filesystem::path OUTPUT{"output"};
+    inline const std::filesystem::path OUTPUT_CLIENT{"output_client"};
+    inline const std::filesystem::path OUTPUT_SERVER{"output_server"};
     inline const std::filesystem::path LOGS{"logs"};
     inline const std::filesystem::path CRASH_LOGS{"crash_logs"};
 
@@ -34,26 +35,25 @@ namespace cvulkan::io {
     inline constexpr std::string_view MODEL_JSON{"model.json"};
     inline constexpr std::string_view MATERIAL_JSON{"material.json"};
 
-    class CVulkanResourcePath {
+    class CGemsResourcePath {
     public:
-        explicit CVulkanResourcePath() {
-        };
+        explicit CGemsResourcePath() = default;
 
-        explicit CVulkanResourcePath(std::filesystem::path path) : _path(std::move(path)) {
+        explicit CGemsResourcePath(std::filesystem::path path) : _path(std::move(path)) {
             //if (this->_path.empty()) {
-            //    throw exc::CVulkanException("Resource path is empty");
+            //    throw exc::CGemsException("Resource path is empty");
             //}
             if (this->_path.is_absolute()) {
-                throw exc::CVulkanException("ResourcePath must be relative");
+                throw exc::CGemsException("ResourcePath must be relative");
             }
         }
 
-        [[nodiscard]] CVulkanResourcePath operator/(const CVulkanResourcePath& other) const {
-            return CVulkanResourcePath{_path / other._path};
+        [[nodiscard]] CGemsResourcePath operator/(const CGemsResourcePath& other) const {
+            return CGemsResourcePath{_path / other._path};
         }
 
-        [[nodiscard]] CVulkanResourcePath operator/(const std::filesystem::path& other) const {
-            return CVulkanResourcePath{_path / other};
+        [[nodiscard]] CGemsResourcePath operator/(const std::filesystem::path& other) const {
+            return CGemsResourcePath{_path / other};
         }
 
         explicit operator std::filesystem::path() const {
@@ -64,13 +64,13 @@ namespace cvulkan::io {
             return _path.empty();
         }
 
-        CVulkanResourcePath(const CVulkanResourcePath&) = default;
+        CGemsResourcePath(const CGemsResourcePath&) = default;
 
-        CVulkanResourcePath& operator=(const CVulkanResourcePath&) = default;
+        CGemsResourcePath& operator=(const CGemsResourcePath&) = default;
 
-        CVulkanResourcePath(CVulkanResourcePath&&) = default;
+        CGemsResourcePath(CGemsResourcePath&&) = default;
 
-        CVulkanResourcePath& operator=(CVulkanResourcePath&&) = default;
+        CGemsResourcePath& operator=(CGemsResourcePath&&) = default;
 
         [[nodiscard]] const std::filesystem::path& path() const noexcept {
             return _path;
@@ -80,20 +80,20 @@ namespace cvulkan::io {
         std::filesystem::path _path;
     };
 
-    class CVulkanResourceResolver {
+    class CGemsResourceResolver {
     public:
-        explicit CVulkanResourceResolver(std::filesystem::path&& root) : _root(std::filesystem::absolute(std::move(root)).lexically_normal()) {
+        explicit CGemsResourceResolver(std::filesystem::path&& root) : _root(std::filesystem::absolute(std::move(root)).lexically_normal()) {
         }
 
         [[nodiscard]] std::filesystem::path operator/(const std::filesystem::path& resourcePath) const {
             return resolve(resourcePath);
         }
 
-        [[nodiscard]] std::filesystem::path operator/(const CVulkanResourcePath& resourcePath) const {
+        [[nodiscard]] std::filesystem::path operator/(const CGemsResourcePath& resourcePath) const {
             return resolve(resourcePath.path());
         }
 
-        CLASS_NO_COPY_NO_MOVE(CVulkanResourceResolver)
+        CLASS_NO_COPY_NO_MOVE(CGemsResourceResolver)
 
         [[nodiscard]] std::filesystem::path resolve(const std::filesystem::path& resourcePath) const;
 
@@ -107,15 +107,15 @@ namespace cvulkan::io {
 
     std::filesystem::path getExecutableDirectory();
 
-#ifdef CVULKAN_DEV_MODE
-    inline CVulkanResourceResolver _RS_RESOLVER{getExecutableDirectory().parent_path() / RESOURCES};
+#ifdef CGEMS_DEV_MODE
+    inline CGemsResourceResolver RS_RESOLVER{getExecutableDirectory().parent_path() / RESOURCES};
 #else
-    inline CVulkanResourceResolver _PATH_RESOLVER{getExecutableDirectory() / RESOURCES};
+    inline CGemsResourceResolver RS_RESOLVER{getExecutableDirectory() / RESOURCES};
 #endif
 
-#ifdef CVULKAN_DEV_MODE
-    inline CVulkanResourceResolver _OUT_RESOLVER{getExecutableDirectory().parent_path() / OUTPUT};
+#ifdef CGEMS_DEV_MODE
+    inline CGemsResourceResolver ROOT_RESOLVER{getExecutableDirectory().parent_path()};
 #else
-    inline CVulkanResourceResolver _OUT_RESOLVER{getExecutableDirectory() / OUTPUT};
+    inline CGemsResourceResolver ROOT_RESOLVER{getExecutableDirectory()};
 #endif
 }

@@ -11,8 +11,11 @@
 #include <Jolt/Physics/Collision/ObjectLayer.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Core/JobSystemThreadPool.h>
+#include <Jolt/Physics/Body/BodyCreationSettings.h>
 
-namespace cvulkan::physics::core {
+#include "jolt_bodies.h"
+
+namespace cgems::physics::core {
     namespace layers {
         namespace object {
             static constexpr JPH::ObjectLayer NON_MOVING = 0;
@@ -26,58 +29,97 @@ namespace cvulkan::physics::core {
         }
     }
 
-    class CVulkanJoltSystem {
+    class CGemsJoltSystem {
     public:
-        CVulkanJoltSystem();
-        ~CVulkanJoltSystem();
+        CGemsJoltSystem();
+        ~CGemsJoltSystem();
 
-        CLASS_NO_COPY_NO_MOVE(CVulkanJoltSystem);
+        CLASS_NO_COPY_NO_MOVE(CGemsJoltSystem);
     };
 
-    class CVulkanBroadPhaseLayerInterface final : public JPH::BroadPhaseLayerInterface {
+    class CGemsBroadPhaseLayerInterface final : public JPH::BroadPhaseLayerInterface {
     public:
-        CVulkanBroadPhaseLayerInterface() = default;
-        ~CVulkanBroadPhaseLayerInterface() override = default;
+        CGemsBroadPhaseLayerInterface() = default;
+        ~CGemsBroadPhaseLayerInterface() override = default;
 
-        CLASS_NO_COPY_NO_MOVE(CVulkanBroadPhaseLayerInterface)
+        CLASS_NO_COPY_NO_MOVE(CGemsBroadPhaseLayerInterface)
 
-        JPH::uint GetNumBroadPhaseLayers() const override;
-        JPH::BroadPhaseLayer GetBroadPhaseLayer(JPH::ObjectLayer layer) const override;
+        [[nodiscard]] JPH::uint GetNumBroadPhaseLayers() const override;
+        [[nodiscard]] JPH::BroadPhaseLayer GetBroadPhaseLayer(JPH::ObjectLayer layer) const override;
     };
 
-    class CVulkanObjectVsBroadPhaseFilter final : public JPH::ObjectVsBroadPhaseLayerFilter {
+    class CGemsObjectVsBroadPhaseFilter final : public JPH::ObjectVsBroadPhaseLayerFilter {
     public:
-        CVulkanObjectVsBroadPhaseFilter() = default;
-        ~CVulkanObjectVsBroadPhaseFilter() override = default;
+        CGemsObjectVsBroadPhaseFilter() = default;
+        ~CGemsObjectVsBroadPhaseFilter() override = default;
 
-        CLASS_NO_COPY_NO_MOVE(CVulkanObjectVsBroadPhaseFilter)
+        CLASS_NO_COPY_NO_MOVE(CGemsObjectVsBroadPhaseFilter)
 
-        bool ShouldCollide(JPH::ObjectLayer objectLayer,JPH::BroadPhaseLayer broadPhaseLayer) const override;
+        [[nodiscard]] bool ShouldCollide(JPH::ObjectLayer objectLayer,JPH::BroadPhaseLayer broadPhaseLayer) const override;
     };
 
-    class CVulkanObjectLayerPairFilter final : public JPH::ObjectLayerPairFilter {
+    class CGemsObjectLayerPairFilter final : public JPH::ObjectLayerPairFilter {
     public:
-        CVulkanObjectLayerPairFilter() = default;
-        ~CVulkanObjectLayerPairFilter() override = default;
+        CGemsObjectLayerPairFilter() = default;
+        ~CGemsObjectLayerPairFilter() override = default;
 
-        CLASS_NO_COPY_NO_MOVE(CVulkanObjectLayerPairFilter)
+        CLASS_NO_COPY_NO_MOVE(CGemsObjectLayerPairFilter)
 
-        bool ShouldCollide(JPH::ObjectLayer layer1, JPH::ObjectLayer layer2) const override;
+        [[nodiscard]] bool ShouldCollide(JPH::ObjectLayer layer1, JPH::ObjectLayer layer2) const override;
     };
 
-    class CVulkanPhysicsWorld {
+    class CGemsPhysicsWorld {
     public:
-        CVulkanPhysicsWorld();
-        ~CVulkanPhysicsWorld() = default;
+        CGemsPhysicsWorld();
+        ~CGemsPhysicsWorld() = default;
 
-        CLASS_NO_COPY_NO_MOVE(CVulkanPhysicsWorld)
+        CLASS_NO_COPY_NO_MOVE(CGemsPhysicsWorld)
 
         void update(float deltaTime);
 
+        [[nodiscard]] body::CGemsPhysicsBody createBody(const body::settings::CGemsPhysicsBodyCreationSettings &settings, const body::CGemsPhysicsShape &shape, JPH::EMotionType
+                                                          motionType = JPH::EMotionType::Dynamic);
+
+        [[nodiscard]] body::CGemsPhysicsBody createBox(const glm::vec3& halfExtent, const glm::vec3& position, JPH::EMotionType motionType = JPH::EMotionType::Dynamic);
+
+        void destroyBody(JPH::BodyID bodyID);
+
+        [[nodiscard]] JPH::BodyInterface& bodyInterface() {
+            return _physicsSystem.GetBodyInterface();
+        }
+
+        [[nodiscard]] const JPH::BodyInterface& bodyInterface() const {
+            return _physicsSystem.GetBodyInterface();
+        }
+
+        [[nodiscard]] const CGemsBroadPhaseLayerInterface& broadPhaseLayerInterface() const {
+            return _broadPhaseLayerInterface;
+        }
+
+        [[nodiscard]] const CGemsObjectVsBroadPhaseFilter& objectVsBroadPhaseFilter() const {
+            return _objectVsBroadPhaseFilter;
+        }
+
+        [[nodiscard]] const CGemsObjectLayerPairFilter& objectLayerPairFilter() const {
+            return _objectLayerPairFilter;
+        }
+
+        [[nodiscard]] const JPH::TempAllocatorImpl& tempAllocator() const {
+            return _tempAllocator;
+        }
+
+        [[nodiscard]] const JPH::JobSystemThreadPool& jobSystem() const {
+            return _jobSystem;
+        }
+
+        [[nodiscard]] const JPH::PhysicsSystem& physicsSystem() const {
+            return _physicsSystem;
+        }
+
     private:
-        CVulkanBroadPhaseLayerInterface _broadPhaseLayerInterface;
-        CVulkanObjectVsBroadPhaseFilter _objectVsBroadPhaseFilter;
-        CVulkanObjectLayerPairFilter _objectLayerPairFilter;
+        CGemsBroadPhaseLayerInterface _broadPhaseLayerInterface;
+        CGemsObjectVsBroadPhaseFilter _objectVsBroadPhaseFilter;
+        CGemsObjectLayerPairFilter _objectLayerPairFilter;
         JPH::TempAllocatorImpl _tempAllocator;
         JPH::JobSystemThreadPool _jobSystem;
         JPH::PhysicsSystem _physicsSystem;

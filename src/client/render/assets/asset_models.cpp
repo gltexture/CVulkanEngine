@@ -16,10 +16,10 @@
 #include "core/utility/exceptions.h"
 #include "core/utility/io.h"
 
-namespace cvulkan::client::render::asset {
+namespace cgems::client::render::asset {
     constexpr uint32_t IMPORT_FLAGS = aiProcess_GenSmoothNormals | aiProcess_JoinIdenticalVertices | aiProcess_Triangulate | aiProcess_FixInfacingNormals | aiProcess_CalcTangentSpace | aiProcess_PreTransformVertices;
 
-    void modelGen::to_json(nlohmann::json& json, const CVulkanModelData& model) {
+    void modelGen::to_json(nlohmann::json& json, const CGemsAssetModelData& model) {
         json = nlohmann::json{
                     {"id", model._id},
                     {"meshes", model._meshes},
@@ -30,16 +30,16 @@ namespace cvulkan::client::render::asset {
         };
     }
 
-    void modelGen::from_json(const nlohmann::json& json, CVulkanModelData& model) {
+    void modelGen::from_json(const nlohmann::json& json, CGemsAssetModelData& model) {
         json.at("id").get_to(model._id);
         json.at("meshes").get_to(model._meshes);
-        model._materialsPath = io::CVulkanResourcePath{json.at("materials_path").get<std::string>()};
-        model._cachePath = io::CVulkanResourcePath{json.at("cache_path").get<std::string>()};
-        model._idxPath = io::CVulkanResourcePath{json.at("idx_path").get<std::string>()};
-        model._vtxPath = io::CVulkanResourcePath{json.at("vtx_path").get<std::string>()};
+        model._materialsPath = io::CGemsResourcePath{json.at("materials_path").get<std::string>()};
+        model._cachePath = io::CGemsResourcePath{json.at("cache_path").get<std::string>()};
+        model._idxPath = io::CGemsResourcePath{json.at("idx_path").get<std::string>()};
+        model._vtxPath = io::CGemsResourcePath{json.at("vtx_path").get<std::string>()};
     }
 
-    void modelGen::to_json(nlohmann::json& json, const CVulkanMaterialData& material) {
+    void modelGen::to_json(nlohmann::json& json, const CGemsAssetMaterialData& material) {
         json = nlohmann::json{
                     {"id", material._id},
                     {"texturePath", material._texturePath.path()},
@@ -54,9 +54,9 @@ namespace cvulkan::client::render::asset {
         };
     }
 
-    void modelGen::from_json(const nlohmann::json& json, CVulkanMaterialData& material) {
+    void modelGen::from_json(const nlohmann::json& json, CGemsAssetMaterialData& material) {
         json.at("id").get_to(material._id);
-        material._texturePath = io::CVulkanResourcePath{json.at("texturePath").get<std::string>()};
+        material._texturePath = io::CGemsResourcePath{json.at("texturePath").get<std::string>()};
         const auto& color = json.at("diffuseColor");
         material._diffuseColor = glm::vec4{
             color.at(0).get<float>(),
@@ -66,7 +66,7 @@ namespace cvulkan::client::render::asset {
         };
     }
 
-    void modelGen::to_json(nlohmann::json& json, const CVulkanMeshData& mesh) {
+    void modelGen::to_json(nlohmann::json& json, const CGemsAssetMeshData& mesh) {
         json = nlohmann::json{
                     {"id", mesh._id},
                     {"material_id", mesh._materialId},
@@ -77,7 +77,7 @@ namespace cvulkan::client::render::asset {
         };
     }
 
-    void modelGen::from_json(const nlohmann::json& json, CVulkanMeshData& mesh) {
+    void modelGen::from_json(const nlohmann::json& json, CGemsAssetMeshData& mesh) {
         json.at("id").get_to(mesh._id);
         json.at("material_id").get_to(mesh._materialId);
         json.at("vertex_offset").get_to(mesh._vtxOffset);
@@ -86,11 +86,11 @@ namespace cvulkan::client::render::asset {
         json.at("index_size").get_to(mesh._idxSize);
     }
 
-    modelGen::CVulkanProcessedModelOutputData modelGen::processRawModelAndGetOutputJSON(const io::CVulkanResourcePath& rawModelRelativeFile) {
+    modelGen::CGemsAssetProcessedModelOutputData modelGen::processRawModelAndGetOutputJSON(const io::CGemsResourcePath& rawModelRelativeFile) {
         const auto& relativePath = rawModelRelativeFile.path();
 
-        const io::CVulkanResourcePath rawModelResourcePath{io::MODELS_SOURCE / relativePath};
-        const auto rawModelFullPath = io::_RS_RESOLVER / rawModelResourcePath;
+        const io::CGemsResourcePath rawModelResourcePath{io::MODELS_SOURCE / relativePath};
+        const auto rawModelFullPath = io::RS_RESOLVER / rawModelResourcePath;
 
         const auto normalizedRelativePath = relativePath.lexically_normal();
         DEBUG::ASSERT(!normalizedRelativePath.empty() && !normalizedRelativePath.is_absolute(), "Invalid source model path '{}'", relativePath.string());
@@ -99,9 +99,9 @@ namespace cvulkan::client::render::asset {
             DEBUG::ASSERT(component != "..", "Model path '{}' is outside the source models directory", relativePath.string());
         }
 
-        const auto rawModelFullPathDir = io::_RS_RESOLVER / io::CVulkanResourcePath{io::MODELS_SOURCE / normalizedRelativePath.parent_path()};
-        const io::CVulkanResourcePath outputResourceDir{io::MODELS_COMPILED / normalizedRelativePath.parent_path()};
-        const auto outputFullPathDir = io::_RS_RESOLVER / outputResourceDir;
+        const auto rawModelFullPathDir = io::RS_RESOLVER / io::CGemsResourcePath{io::MODELS_SOURCE / normalizedRelativePath.parent_path()};
+        const io::CGemsResourcePath outputResourceDir{io::MODELS_COMPILED / normalizedRelativePath.parent_path()};
+        const auto outputFullPathDir = io::RS_RESOLVER / outputResourceDir;
 
         std::filesystem::remove_all(outputFullPathDir);
         std::filesystem::create_directories(outputFullPathDir);
@@ -130,7 +130,7 @@ namespace cvulkan::client::render::asset {
         const std::filesystem::path cacheFile = normalizedRelativePath.filename().replace_extension(io::CACHE_BIN);
         const std::filesystem::path outCacheFile = outputFullPathDir / cacheFile;
 
-        CVulkanModelBinData modelBinData{
+        CGemsAssetModelBinData modelBinData{
             ._idxOutput = std::ofstream{outIdxPath, std::ios::out | std::ios::binary | std::ios::trunc},
             ._vtxOutput = std::ofstream{outVtxPath, std::ios::out | std::ios::binary | std::ios::trunc}
         };
@@ -139,7 +139,7 @@ namespace cvulkan::client::render::asset {
         DEBUG::ASSERT(modelBinData._vtxOutput.is_open(), "Failed to open output vertex file '{}'", outVtxPath.string());
 
         const uint32_t numMaterials = assimpScene->mNumMaterials;
-        std::vector<CVulkanMaterialData> materials{};
+        std::vector<CGemsAssetMaterialData> materials{};
         materials.reserve(numMaterials);
         for (uint32_t i = 0; i < numMaterials; ++i) {
             const aiMaterial* material = assimpScene->mMaterials[i];
@@ -148,7 +148,7 @@ namespace cvulkan::client::render::asset {
         }
 
         const uint32_t numMeshes = assimpScene->mNumMeshes;
-        std::vector<CVulkanMeshData> meshes{};
+        std::vector<CGemsAssetMeshData> meshes{};
         meshes.reserve(numMeshes);
         for (uint32_t i = 0; i < numMeshes; ++i) {
             const aiMesh* mesh = assimpScene->mMeshes[i];
@@ -157,13 +157,13 @@ namespace cvulkan::client::render::asset {
         }
 
         {
-            const CVulkanModelData modelData{
+            const CGemsAssetModelData modelData{
                 ._id = modelId,
                 ._meshes = meshes,
-                ._materialsPath = io::CVulkanResourcePath{materialFile},
-                ._cachePath = io::CVulkanResourcePath{cacheFile},
-                ._idxPath = io::CVulkanResourcePath{idxFile},
-                ._vtxPath = io::CVulkanResourcePath{vtxFile}
+                ._materialsPath = io::CGemsResourcePath{materialFile},
+                ._cachePath = io::CGemsResourcePath{cacheFile},
+                ._idxPath = io::CGemsResourcePath{idxFile},
+                ._vtxPath = io::CGemsResourcePath{vtxFile}
             };
             std::ofstream writer{outModelFile, std::ios::out | std::ios::trunc};
             DEBUG::ASSERT(writer.is_open(), "Failed to open output model file '{}'", outModelFile.string());
@@ -190,7 +190,7 @@ namespace cvulkan::client::render::asset {
         log::debug("Generated index file '{}'", outIdxPath.string());
 
         {
-            const CVulkanModelCache vulkanModelCache = genModelCache(io::CVulkanResourcePath{normalizedRelativePath.parent_path()});
+            const CGemsAssetModelCache vulkanModelCache = genModelCache(io::CGemsResourcePath{normalizedRelativePath.parent_path()});
             std::ofstream writer{outCacheFile, std::ios::out | std::ios::trunc};
             DEBUG::ASSERT(writer.is_open(), "Failed to open output cache file '{}'", outCacheFile.string());
 
@@ -201,12 +201,12 @@ namespace cvulkan::client::render::asset {
         }
 
         return {
-            io::CVulkanResourcePath{io::MODELS_COMPILED} / normalizedRelativePath.parent_path() / modelFile,
-            io::CVulkanResourcePath{io::MODELS_COMPILED} / normalizedRelativePath.parent_path() / materialFile
+            io::CGemsResourcePath{io::MODELS_COMPILED} / normalizedRelativePath.parent_path() / modelFile,
+            io::CGemsResourcePath{io::MODELS_COMPILED} / normalizedRelativePath.parent_path() / materialFile
         };
     }
 
-    modelGen::CVulkanMeshData modelGen::processMesh(const aiScene& assimpScene, const aiMesh& assimpMesh, const std::vector<CVulkanMaterialData>& materials, CVulkanModelBinData& modelBinData, uint32_t pos) {
+    modelGen::CGemsAssetMeshData modelGen::processMesh(const aiScene& assimpScene, const aiMesh& assimpMesh, const std::vector<CGemsAssetMaterialData>& materials, CGemsAssetModelBinData& modelBinData, uint32_t pos) {
         const std::vector<float> vertices = processVertices(assimpMesh);
         std::vector<float> uv = processUV(assimpMesh);
         const std::vector<uint32_t> indices = processIndices(assimpMesh);
@@ -242,7 +242,7 @@ namespace cvulkan::client::render::asset {
             materialId = materials[materialIdx]._id;
         }
 
-        CVulkanMeshData meshData{
+        CGemsAssetMeshData meshData{
             ._id = id,
             ._materialId = materialId,
             ._idxOffset = modelBinData._idxOffset,
@@ -257,12 +257,12 @@ namespace cvulkan::client::render::asset {
         return meshData;
     }
 
-    modelGen::CVulkanModelCache modelGen::genModelCache(const io::CVulkanResourcePath& rawModelRootDirectory) {
-        CVulkanModelCache cache{};
+    modelGen::CGemsAssetModelCache modelGen::genModelCache(const io::CGemsResourcePath& rawModelRootDirectory) {
+        CGemsAssetModelCache cache{};
         cache._version = _GEN_VER;
 
-        const io::CVulkanResourcePath rawModelResourcePath = io::CVulkanResourcePath{io::MODELS_SOURCE} / rawModelRootDirectory;
-        const std::filesystem::path modelRootFullPath = io::_RS_RESOLVER / rawModelResourcePath;
+        const io::CGemsResourcePath rawModelResourcePath = io::CGemsResourcePath{io::MODELS_SOURCE} / rawModelRootDirectory;
+        const std::filesystem::path modelRootFullPath = io::RS_RESOLVER / rawModelResourcePath;
 
         DEBUG::ASSERT(std::filesystem::is_directory(modelRootFullPath), "Model root directory '{}' does not exist or is not a directory", modelRootFullPath.string());
 
@@ -273,7 +273,7 @@ namespace cvulkan::client::render::asset {
 
             const auto& path = entry.path();
 
-            CVulkanFileCacheInfo fileCache{};
+            CGemsAssetFileCacheInfo fileCache{};
             fileCache._size = std::filesystem::file_size(path);
 
             const auto modifiedTime = std::filesystem::last_write_time(path);
@@ -288,9 +288,9 @@ namespace cvulkan::client::render::asset {
         return cache;
     }
 
-    bool modelGen::isInvalidCache(const io::CVulkanResourcePath& cacheFile, const io::CVulkanResourcePath& modelRootDirectory) {
-        const std::filesystem::path cacheFullPath = io::_RS_RESOLVER / cacheFile;
-        const std::filesystem::path modelRootFullPath = io::_RS_RESOLVER / modelRootDirectory;
+    bool modelGen::isInvalidCache(const io::CGemsResourcePath& cacheFile, const io::CGemsResourcePath& modelRootDirectory) {
+        const std::filesystem::path cacheFullPath = io::RS_RESOLVER / cacheFile;
+        const std::filesystem::path modelRootFullPath = io::RS_RESOLVER / modelRootDirectory;
 
         log::debug("Checking model cache: '{}', 'model root: '{}'", cacheFullPath.string(), modelRootFullPath.string());
 
@@ -298,7 +298,7 @@ namespace cvulkan::client::render::asset {
             return INVALID;
         }
 
-        CVulkanModelCache cache{};
+        CGemsAssetModelCache cache{};
         {
             std::ifstream reader{cacheFullPath, std::ios::binary};
             if (!DEBUG::CHECK(reader.is_open(), "Failed to open model cache '{}'", cacheFullPath.string())) {
@@ -401,7 +401,7 @@ namespace cvulkan::client::render::asset {
         return vertices;
     }
 
-    modelGen::CVulkanMaterialData modelGen::processMaterial(const aiScene& assimpScene, const aiMaterial& assimpMaterial, const std::filesystem::path& currentPath, const std::filesystem::path& directoryToCopyTextures,
+    modelGen::CGemsAssetMaterialData modelGen::processMaterial(const aiScene& assimpScene, const aiMaterial& assimpMaterial, const std::filesystem::path& currentPath, const std::filesystem::path& directoryToCopyTextures,
                                                             const std::string& modelId, uint32_t pos) {
         log::info("Processing material (model id: '{}'), (material pos: '{}')", modelId, pos);
         aiColor4D color{};
@@ -415,18 +415,18 @@ namespace cvulkan::client::render::asset {
             colorVec.w = color.a;
         }
 
-        const io::CVulkanResourcePath texturePath = processTextureAndGetRelativePath(assimpScene, assimpMaterial, currentPath, directoryToCopyTextures, aiTextureType_DIFFUSE);
+        const io::CGemsResourcePath texturePath = processTextureAndGetRelativePath(assimpScene, assimpMaterial, currentPath, directoryToCopyTextures, aiTextureType_DIFFUSE);
         return {fmt::format("{}-mat-{}", modelId, pos), texturePath, colorVec};
     }
 
-    io::CVulkanResourcePath modelGen::processTextureAndGetRelativePath(const aiScene& assimpScene, const aiMaterial& assimpMaterial, const std::filesystem::path& currentPath, const std::filesystem::path& directoryToCopyTextures, const aiTextureType textureType) {
+    io::CGemsResourcePath modelGen::processTextureAndGetRelativePath(const aiScene& assimpScene, const aiMaterial& assimpMaterial, const std::filesystem::path& currentPath, const std::filesystem::path& directoryToCopyTextures, const aiTextureType textureType) {
         const uint32_t numEmbedded = assimpScene.mNumTextures;
 
         aiString assimpTexturePath{};
         const aiReturn result = aiGetMaterialTexture(&assimpMaterial, textureType, 0, &assimpTexturePath);
 
         if (result != aiReturn_SUCCESS || assimpTexturePath.Empty()) {
-            return io::CVulkanResourcePath{};
+            return io::CGemsResourcePath{};
         }
 
         const std::string texturePath = assimpTexturePath.C_Str();
@@ -436,7 +436,7 @@ namespace cvulkan::client::render::asset {
             try {
                 embeddedTextureIndex = static_cast<uint32_t>(std::stoul(texturePath.substr(1)));
             } catch (const std::exception& e) {
-                throw exc::CVulkanException("Invalid embedded texture reference '{}': {}", texturePath, e.what());
+                throw exc::CGemsException("Invalid embedded texture reference '{}': {}", texturePath, e.what());
             }
 
             DEBUG::ASSERT(embeddedTextureIndex < numEmbedded, "Invalid embedded texture index {} (embedded textures count: {})", embeddedTextureIndex, numEmbedded);
@@ -468,7 +468,7 @@ namespace cvulkan::client::render::asset {
 
             log::debug("Dumped texture '{}'", textureFullPath.string());
 
-            return io::CVulkanResourcePath{io::TEXTURES / unpackedTexturePath};
+            return io::CGemsResourcePath{io::TEXTURES / unpackedTexturePath};
         }
 
         const std::filesystem::path source = currentPath / texturePath;
@@ -479,12 +479,12 @@ namespace cvulkan::client::render::asset {
         std::filesystem::create_directories(destination.parent_path());
         std::filesystem::copy_file(source, destination, std::filesystem::copy_options::overwrite_existing);
 
-        return io::CVulkanResourcePath{io::TEXTURES / texturePath};
+        return io::CGemsResourcePath{io::TEXTURES / texturePath};
     }
 
 
-    std::vector<modelGen::CVulkanMaterialData> modelLoad::loadMaterialsJSON(const io::CVulkanResourcePath& materialsFile) {
-        const auto fullPath = io::_RS_RESOLVER / materialsFile;
+    std::vector<modelGen::CGemsAssetMaterialData> modelLoad::loadMaterialsJSON(const io::CGemsResourcePath& materialsFile) {
+        const auto fullPath = io::RS_RESOLVER / materialsFile;
         std::ifstream reader{fullPath, std::ios::in | std::ios::binary};
         DEBUG::ASSERT(reader.is_open(), "Failed to open materials file '{}'", fullPath.string());
 
@@ -492,17 +492,17 @@ namespace cvulkan::client::render::asset {
         reader >> json;
         DEBUG::ASSERT(reader.good() || reader.eof(), "Failed to read materials file '{}'", fullPath.string());
 
-        auto materialData = json.get<std::vector<modelGen::CVulkanMaterialData>>();
+        auto materialData = json.get<std::vector<modelGen::CGemsAssetMaterialData>>();
         for (auto& material : materialData) {
-            material._texturePath = material._texturePath.isEmpty() ? io::CVulkanResourcePath{} : io::CVulkanResourcePath{materialsFile.path().parent_path()} / material._texturePath;
+            material._texturePath = material._texturePath.isEmpty() ? io::CGemsResourcePath{} : io::CGemsResourcePath{materialsFile.path().parent_path()} / material._texturePath;
         }
 
         return materialData;
     }
 
 
-    modelGen::CVulkanModelData modelLoad::loadModelJSON(const io::CVulkanResourcePath& modelFile) {
-        const auto fullPath = io::_RS_RESOLVER / modelFile;
+    modelGen::CGemsAssetModelData modelLoad::loadModelJSON(const io::CGemsResourcePath& modelFile) {
+        const auto fullPath = io::RS_RESOLVER / modelFile;
         std::ifstream reader{fullPath, std::ios::in | std::ios::binary};
         DEBUG::ASSERT(reader.is_open(), "Failed to open model file '{}'", fullPath.string());
 
@@ -510,33 +510,33 @@ namespace cvulkan::client::render::asset {
         reader >> json;
         DEBUG::ASSERT(reader.good() || reader.eof(), "Failed to read model file '{}'", fullPath.string());
 
-        auto modelData = json.get<modelGen::CVulkanModelData>();
+        auto modelData = json.get<modelGen::CGemsAssetModelData>();
         const auto parentPath = modelFile.path().parent_path();
-        modelData._idxPath = io::CVulkanResourcePath{parentPath / modelData._idxPath.path()};
-        modelData._vtxPath = io::CVulkanResourcePath{parentPath / modelData._vtxPath.path()};
-        modelData._cachePath = io::CVulkanResourcePath{parentPath / modelData._cachePath.path()};
-        modelData._materialsPath = io::CVulkanResourcePath{parentPath / modelData._materialsPath.path()};
+        modelData._idxPath = io::CGemsResourcePath{parentPath / modelData._idxPath.path()};
+        modelData._vtxPath = io::CGemsResourcePath{parentPath / modelData._vtxPath.path()};
+        modelData._cachePath = io::CGemsResourcePath{parentPath / modelData._cachePath.path()};
+        modelData._materialsPath = io::CGemsResourcePath{parentPath / modelData._materialsPath.path()};
 
         return modelData;
     }
 
 
-    modelLoad::CVulkanLoadedModelData modelLoad::loadModelWithMaterials(const io::CVulkanResourcePath& modelFile) {
+    modelLoad::CGemsAssetLoadedModelData modelLoad::loadModelWithMaterials(const io::CGemsResourcePath& modelFile) {
         const auto& relativePath = modelFile.path();
         const bool isModelJSON = relativePath.filename().string().ends_with(io::MODEL_JSON);
-        io::CVulkanResourcePath pathToModelJSON = modelFile;
+        io::CGemsResourcePath pathToModelJSON = modelFile;
 
         if (!isModelJSON) {
             auto modelJSONRelativePath = relativePath;
             modelJSONRelativePath.replace_extension(io::MODEL_JSON);
-            pathToModelJSON = io::CVulkanResourcePath{io::MODELS_COMPILED / modelJSONRelativePath};
+            pathToModelJSON = io::CGemsResourcePath{io::MODELS_COMPILED / modelJSONRelativePath};
 
-            const auto modelJSONFullPath = io::_RS_RESOLVER / pathToModelJSON;
+            const auto modelJSONFullPath = io::RS_RESOLVER / pathToModelJSON;
             bool gen = true;
 
             if (std::filesystem::is_regular_file(modelJSONFullPath)) {
                 if (const auto modelData = loadModelJSON(pathToModelJSON); !modelData._cachePath.path().empty()) {
-                    const io::CVulkanResourcePath rawModelRoot{io::MODELS_SOURCE / relativePath.parent_path()};
+                    const io::CGemsResourcePath rawModelRoot{io::MODELS_SOURCE / relativePath.parent_path()};
                     gen = modelGen::isInvalidCache(modelData._cachePath, rawModelRoot);
                 }
             }

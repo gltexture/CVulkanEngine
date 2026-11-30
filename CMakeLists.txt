@@ -113,6 +113,7 @@ FetchContent_Declare(
         JoltPhysics
         GIT_REPOSITORY https://github.com/jrouwe/JoltPhysics
         GIT_TAG v5.7.0
+        SOURCE_SUBDIR Build
         GIT_SHALLOW TRUE
 )
 
@@ -146,17 +147,31 @@ target_include_directories(imgui PUBLIC
 
 find_package(Vulkan REQUIRED)
 
+option(ENABLE_SANITIZERS
+        "Enable AddressSanitizer and UndefinedBehaviorSanitizer"
+        ON
+)
+if(ENABLE_SANITIZERS AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    add_compile_options(
+            $<$<CONFIG:Debug>:-fsanitize=address,undefined>
+            $<$<CONFIG:Debug>:-fno-omit-frame-pointer>
+    )
+    add_link_options(
+            $<$<CONFIG:Debug>:-fsanitize=address,undefined>
+    )
+endif()
+
 function(configure_engine_target target)
     target_compile_features(${target} PUBLIC cxx_std_23)
 
     target_compile_definitions(${target} PUBLIC
             GLM_FORCE_DEPTH_ZERO_TO_ONE
 
-            $<$<CONFIG:Debug>:CVULKAN_DEV_MODE>
-            $<$<CONFIG:Debug>:CVULKAN_DEBUG_MODE>
+            $<$<CONFIG:Debug>:CGEMS_DEV_MODE>
+            $<$<CONFIG:Debug>:CGEMS_DEBUG_MODE>
 
-            $<$<CONFIG:RelWithDebInfo>:CVULKAN_DEV_MODE>
-            $<$<CONFIG:RelWithDebInfo>:CVULKAN_DEBUG_MODE>
+            $<$<CONFIG:RelWithDebInfo>:CGEMS_DEV_MODE>
+            $<$<CONFIG:RelWithDebInfo>:CGEMS_DEBUG_MODE>
     )
 
     target_compile_options(${target} PRIVATE
@@ -169,27 +184,25 @@ endfunction()
 
 # Core
 
-add_library(engine_core STATIC
+add_library(cgems_common STATIC
         src/core/utility/system.cpp
         src/core/utility/io.cpp
         src/core/utility/functionality.cpp
         src/core/utility/exceptions.cpp
         src/core/physics/jolt_core.cpp
         src/core/physics/jolt_core.h
+        src/core/physics/jolt_context.cpp
+        src/core/physics/jolt_context.h
+        src/core/physics/jolt_bodies.cpp
+        src/core/physics/jolt_bodies.h
 )
 
-FetchContent_GetProperties(
-        Jolt
-        SOURCE_DIR _jolt_source_dir
-)
-
-target_include_directories(engine_core PUBLIC
+target_include_directories(cgems_common PUBLIC
         ${PROJECT_SOURCE_DIR}/src
         ${PROJECT_SOURCE_DIR}/libs
-        ${CMAKE_BINARY_DIR}/_deps/joltphysics-src
 )
 
-target_link_libraries(engine_core PUBLIC
+target_link_libraries(cgems_common PUBLIC
         glm::glm
         spdlog::spdlog
         nlohmann_json::nlohmann_json
@@ -197,13 +210,13 @@ target_link_libraries(engine_core PUBLIC
         Jolt
 )
 
-target_link_libraries(engine_core PRIVATE
+target_link_libraries(cgems_common PRIVATE
         stdc++exp
 )
 
-configure_engine_target(engine_core)
+configure_engine_target(cgems_common)
 
-target_precompile_headers(engine_core PRIVATE
+target_precompile_headers(cgems_common PRIVATE
         <glm/glm.hpp>
         <glm/gtc/matrix_transform.hpp>
         <glm/gtc/quaternion.hpp>
@@ -238,7 +251,7 @@ target_precompile_headers(engine_core PRIVATE
 
 # Client
 
-add_library(engine_client STATIC
+add_library(cgems_client STATIC
         src/client/client_runtime.cpp
 
         src/client/render/glfw_window.cpp
@@ -264,13 +277,13 @@ add_library(engine_client STATIC
 
         src/client/render/scene/vulkan_render_loop.cpp
         src/client/render/scene/vulkan_render_structs.cpp
-        src/client/render/scene/vulkan_render_cache.cpp
+        src/client/cache/client_cache.cpp
         src/client/render/scene/vulkan_scene_objects.cpp
         src/client/render/scene/vulkan_render_scene__deferred_context.cpp
         src/client/render/scene/vulkan_render_scene__post.cpp
         src/client/render/scene/vulkan_render_scene__swapchain.cpp
         src/client/render/scene/vulkan_render_scene__imgui.cpp
-        src/client/render/scene/cvulkan_render_mrt.cpp
+        src/client/render/scene/vulkan_render_mrt.cpp
         src/client/render/scene/vulkan_render_scene__deferred_lpass.cpp
         src/client/render/scene/vulkan_render_scene__deferred_gpass.cpp
 
@@ -280,82 +293,123 @@ add_library(engine_client STATIC
         src/client/render/assets/asset_models.cpp
         src/client/render/assets/asset_textures.cpp
 
-        src/client/render/scene/debug/vulkan_imgui_window_renderer.cpp
+        src/client/render/scene/debugging/vulkan_imgui_window_renderer.cpp
         src/client/test_logic/test_logic.cpp
+        src/client/cache/client_cache.h
 )
 
-target_include_directories(engine_client PUBLIC
+target_include_directories(cgems_client PUBLIC
         ${PROJECT_SOURCE_DIR}/src
         ${PROJECT_SOURCE_DIR}/libs
 )
 
-target_link_libraries(engine_client
+target_link_libraries(cgems_client
         PUBLIC
-        engine_core
+        cgems_common
         Vulkan::Vulkan
         glfw
-        glm::glm
 
         PRIVATE
-        spdlog::spdlog
         shaderc_combined
         assimp
-        nlohmann_json::nlohmann_json
         GPUOpen::VulkanMemoryAllocator
         imgui
-        CrashCatch
 )
 
-configure_engine_target(engine_client)
-
-target_precompile_headers(engine_client PRIVATE
-        <vulkan/vulkan.hpp>
-        <vulkan/vulkan_core.h>
-        <GLFW/glfw3.h>
-        <glm/glm.hpp>
-        <glm/gtc/matrix_transform.hpp>
-        <glm/gtc/type_ptr.hpp>
-        <glm/gtc/quaternion.hpp>
-        <spdlog/spdlog.h>
-        <shaderc/shaderc.h>
-        <vk_mem_alloc.h>
-        <vector>
-        <array>
-        <memory>
-        <string>
-        <string_view>
-        <optional>
-        <variant>
-        <functional>
-        <algorithm>
-        <unordered_map>
-        <unordered_set>
-        <cstdint>
-        <cstring>
-)
+configure_engine_target(cgems_client)
 
 # Server
 
-add_library(engine_server STATIC
+add_library(cgems_server STATIC
         src/server/server_runtime.cpp
         src/server/server_runtime.h
 )
 
-target_link_libraries(engine_server INTERFACE
-        engine_core
+target_link_libraries(cgems_server PUBLIC
+        cgems_common
 )
 
-target_include_directories(engine_server PUBLIC
+target_include_directories(cgems_server PUBLIC
         ${PROJECT_SOURCE_DIR}/src
         ${PROJECT_SOURCE_DIR}/libs
 )
 
-# Client
+configure_engine_target(cgems_server)
+
+
+# Common API
+
+add_library(cgems_common_api INTERFACE)
+
+target_include_directories(cgems_common_api INTERFACE
+        ${PROJECT_SOURCE_DIR}/src/common/api
+)
+
+# Client API
+
+add_library(cgems_client_api INTERFACE
+        src/client/api/client_api.h
+        src/client/api/client_api.cpp
+        src/client/api/handlers/client_api_handlers.cpp
+        src/client/api/handlers/client_api_handlers.h
+        src/client/api/handlers/client_api_handlers.h
+        src/client/api/input/client_api_input.cpp
+        src/client/api/input/client_api_input.h
+        src/client/api/input/client_api_input.cpp
+        src/client/api/client_api_context.cpp
+        src/client/api/client_api_context.h
+        src/client/api/assets/client_api_assets.cpp
+        src/client/api/assets/client_api_assets.h
+        src/client/api/cache/client_api_cache.cpp
+        src/client/api/cache/client_api_cache.h
+        src/client/api/cache/client_api_cache.h
+        src/client/api/cache/client_api_cache.cpp
+        src/client/api/utility/client_api_io.h
+        src/client/api/utility/client_api_io.cpp
+        src/client/api/entities/client_api_entities.cpp
+        src/client/api/entities/client_api_entities.h
+        src/client/api/entities/client_api_entities.cpp
+        src/client/api/cache/client_api_cache__impl.hpp
+        src/client/api/cache/client_api_cache__impl.hpp
+        src/client/api/input/client_api_input__impl.hpp
+        src/client/api/input/client_api_input__impl.hpp
+        src/client/api/assets/client_api_assets__impl.hpp
+)
+
+target_include_directories(cgems_client_api INTERFACE
+        ${PROJECT_SOURCE_DIR}/src/client/api
+)
+
+target_link_libraries(cgems_client_api INTERFACE
+        cgems_common_api
+        cgems_client
+)
+
+# Server API
+
+add_library(cgems_server_api INTERFACE)
+
+target_include_directories(cgems_server_api INTERFACE
+        ${PROJECT_SOURCE_DIR}/src/server/api
+)
+
+target_link_libraries(cgems_server_api INTERFACE
+        cgems_common_api
+        cgems_server
+)
+
+
+
+
+
+
+# ClientAPP
 
 add_executable(client_app
-        src/main.cpp
+        test_client_app/main.cpp
 )
 
 target_link_libraries(client_app PRIVATE
-        engine_client
+        cgems_client
 )
+

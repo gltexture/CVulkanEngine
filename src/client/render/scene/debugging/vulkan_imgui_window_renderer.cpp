@@ -6,24 +6,24 @@
 
 #include "imgui.h"
 #include "client/render/vulkan_images.h"
-#include "client/render/scene/cvulkan_render_mrt.h"
+#include "client/render/scene/vulkan_render_mrt.h"
 
-namespace cvulkan::client::render::debug::imgui {
-    CVulkanImguiDebugWindowRenderer::CVulkanImguiDebugWindowRenderer(const vk::CVulkanContext& context, vk::CVulkanDescriptorAllocator& descriptorAllocator, const scene::mrt::CVulkanMultipleRenderTargets& multipleRenderTargets)
+namespace cgems::client::render::debug::imgui {
+    CGemsImguiDebugWindowRenderer::CGemsImguiDebugWindowRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const scene::mrt::CGemsMultipleRenderTargets& multipleRenderTargets)
         : _context(context), _descriptorAllocator(descriptorAllocator), _multipleRenderTargets(multipleRenderTargets) {
-        this->_textureLayout = std::make_unique<vk::CVulkanDescriptorSetLayout>(this->_context, vk::CVulkanLayoutInfo {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 0, 1, VK_SHADER_STAGE_FRAGMENT_BIT});
+        this->_textureLayout = std::make_unique<vk::CGemsVkDescriptorSetLayout>(this->_context, vk::CGemsLayoutInfo {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 0, 1, VK_SHADER_STAGE_FRAGMENT_BIT});
 
-        const std::vector<vk::CVulkanDescriptorSet>& descriptorSets = descriptorAllocator.allocateDescriptorSets(DESC_ID_ALBEDO_TEXTURE_IMGUI, 2, *this->_textureLayout);
-        const vk::CVulkanDescriptorSet& _albedoTextureDescriptorSet = descriptorSets.at(0);
-        const vk::CVulkanDescriptorSet& _depthTextureDescriptorSet = descriptorSets.at(1);
+        const std::vector<vk::CGemsVkDescriptorSet>& descriptorSets = descriptorAllocator.allocateDescriptorSets(DESC_ID_ALBEDO_TEXTURE_IMGUI, 2, *this->_textureLayout);
+        const vk::CGemsVkDescriptorSet& _albedoTextureDescriptorSet = descriptorSets.at(0);
+        const vk::CGemsVkDescriptorSet& _depthTextureDescriptorSet = descriptorSets.at(1);
 
-        constexpr vk::CVulkanSamplerInfo samplerInfo{
+        constexpr vk::CGemsVkSamplerInfo samplerInfo{
             ._addressMode = VK_SAMPLER_ADDRESS_MODE_REPEAT,
             ._borderColor = VK_BORDER_COLOR_INT_OPAQUE_BLACK,
             ._mipLevels = 1,
             ._anisotropy = true
         };
-        this->_textureSampler = std::make_unique<vk::CVulkanSampler>(this->_context, samplerInfo);
+        this->_textureSampler = std::make_unique<vk::CGemsVkSampler>(this->_context, samplerInfo);
 
         {
             _albedoTextureDescriptorSet.setImage(multipleRenderTargets.colorAlbedoAttachment().view(), *this->_textureSampler);
@@ -31,12 +31,12 @@ namespace cvulkan::client::render::debug::imgui {
         }
     }
 
-    CVulkanImguiDebugWindowRenderer::~CVulkanImguiDebugWindowRenderer() {
+    CGemsImguiDebugWindowRenderer::~CGemsImguiDebugWindowRenderer() {
     }
 
-    void CVulkanImguiDebugWindowRenderer::renderDebugWindow() {
-        const vk::CVulkanDescriptorSet& _albedoTextureDescriptorSet = this->_descriptorAllocator.getDescriptorSet(DESC_ID_ALBEDO_TEXTURE_IMGUI, 0);
-        const vk::CVulkanDescriptorSet& _depthTextureDescriptorSet = this->_descriptorAllocator.getDescriptorSet(DESC_ID_ALBEDO_TEXTURE_IMGUI, 1);
+    void CGemsImguiDebugWindowRenderer::renderDebugWindow() {
+        const vk::CGemsVkDescriptorSet& _albedoTextureDescriptorSet = this->_descriptorAllocator.getDescriptorSet(DESC_ID_ALBEDO_TEXTURE_IMGUI, 0);
+        const vk::CGemsVkDescriptorSet& _depthTextureDescriptorSet = this->_descriptorAllocator.getDescriptorSet(DESC_ID_ALBEDO_TEXTURE_IMGUI, 1);
 
         ImGui::Begin("MRT Debug");
         constexpr ImVec2 imageSize{400.0f, 300.0f};
@@ -47,17 +47,17 @@ namespace cvulkan::client::render::debug::imgui {
         ImGui::End();
     }
 
-    void CVulkanImguiDebugWindowRenderer::onResize() {
+    void CGemsImguiDebugWindowRenderer::onResize() {
         {
-            const vk::CVulkanDescriptorSet& _albedoTextureDescriptorSet = this->_descriptorAllocator.getDescriptorSet(DESC_ID_ALBEDO_TEXTURE_IMGUI, 0);
-            const vk::CVulkanDescriptorSet& _depthTextureDescriptorSet = this->_descriptorAllocator.getDescriptorSet(DESC_ID_ALBEDO_TEXTURE_IMGUI, 1);
+            const vk::CGemsVkDescriptorSet& _albedoTextureDescriptorSet = this->_descriptorAllocator.getDescriptorSet(DESC_ID_ALBEDO_TEXTURE_IMGUI, 0);
+            const vk::CGemsVkDescriptorSet& _depthTextureDescriptorSet = this->_descriptorAllocator.getDescriptorSet(DESC_ID_ALBEDO_TEXTURE_IMGUI, 1);
             _albedoTextureDescriptorSet.setImage(this->_multipleRenderTargets.colorAlbedoAttachment().view(), *this->_textureSampler);
             _depthTextureDescriptorSet.setImage(this->_multipleRenderTargets.depthAttachment().view(), *this->_textureSampler);
         }
     }
 
-    void createDebugImguiRenderer(const vk::CVulkanContext& context, vk::CVulkanDescriptorAllocator& descriptorAllocator, const scene::mrt::CVulkanMultipleRenderTargets& multipleRenderTargets) {
-        ImguiDebugWindowRenderer = std::make_unique<CVulkanImguiDebugWindowRenderer>(context, descriptorAllocator, multipleRenderTargets);
+    void createDebugImguiRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const scene::mrt::CGemsMultipleRenderTargets& multipleRenderTargets) {
+        ImguiDebugWindowRenderer = std::make_unique<CGemsImguiDebugWindowRenderer>(context, descriptorAllocator, multipleRenderTargets);
     }
 
     void destroyDebugImguiRenderer() {

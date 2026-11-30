@@ -4,22 +4,23 @@
 
 #pragma once
 
+#include <filesystem>
 #include <stdexcept>
 #include <stacktrace>
 #include <string>
 #include <utility>
 #include <spdlog/fmt/fmt.h>
 
-namespace cvulkan::exc {
-    class CVulkanException : public std::runtime_error {
+namespace cgems::exc {
+    class CGemsException : public std::runtime_error {
     public:
-        explicit CVulkanException(const std::string& message)
+        explicit CGemsException(const std::string& message)
             : std::runtime_error(message) , _stacktrace(std::stacktrace::current()) {
         }
 
         template<typename... Args>
-        explicit CVulkanException(const fmt::format_string<Args...> message, Args&&... args)
-            : CVulkanException(fmt::format(message, std::forward<Args>(args)...)) {
+        explicit CGemsException(const fmt::format_string<Args...> message, Args&&... args)
+            : CGemsException(fmt::format(message, std::forward<Args>(args)...)) {
         }
 
         [[nodiscard]]
@@ -34,7 +35,7 @@ namespace cvulkan::exc {
     namespace crash {
         class CCrashReporter {
         public:
-            static void initialize();
+            static void initialize(const std::filesystem::path& crashFolder);
         };
     }
 }

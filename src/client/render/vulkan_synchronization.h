@@ -3,22 +3,24 @@
 //
 
 #pragma once
+#include <vulkan/vulkan_core.h>
+
 #include "core/utility/system.h"
 
-namespace cvulkan::client::render::vk {
-    class CVulkanContext;
+namespace cgems::client::render::vk {
+    class CGemsVkContext;
 }
 
-namespace cvulkan::client::render::sync {
-    class CVulkanSemaphore {
+namespace cgems::client::render::sync {
+    class CGemsVkSemaphore {
     public:
-        explicit CVulkanSemaphore(const vk::CVulkanContext& context);
+        explicit CGemsVkSemaphore(const vk::CGemsVkContext& context);
 
-        ~CVulkanSemaphore();
+        ~CGemsVkSemaphore();
 
-        CLASS_NO_COPY(CVulkanSemaphore);
+        CLASS_NO_COPY(CGemsVkSemaphore);
 
-        CVulkanSemaphore(CVulkanSemaphore&& other) noexcept
+        CGemsVkSemaphore(CGemsVkSemaphore&& other) noexcept
             : _context{other._context}, _vkSemaphore{other._vkSemaphore} {
             other._vkSemaphore = VK_NULL_HANDLE;
         }
@@ -28,19 +30,19 @@ namespace cvulkan::client::render::sync {
         }
 
     private:
-        const vk::CVulkanContext& _context;
+        const vk::CGemsVkContext& _context;
         VkSemaphore _vkSemaphore{};
     };
 
-    class CVulkanFence {
+    class CGemsVkFence {
     public:
-        explicit CVulkanFence(const vk::CVulkanContext& context, bool signaled);
+        explicit CGemsVkFence(const vk::CGemsVkContext& context, bool signaled);
 
-        ~CVulkanFence();
+        ~CGemsVkFence();
 
-        CLASS_NO_COPY(CVulkanFence);
+        CLASS_NO_COPY(CGemsVkFence);
 
-        CVulkanFence(CVulkanFence&& other) noexcept
+        CGemsVkFence(CGemsVkFence&& other) noexcept
             : _context{other._context}, _vkFence{other._vkFence} {
             other._vkFence = VK_NULL_HANDLE;
         }
@@ -54,7 +56,7 @@ namespace cvulkan::client::render::sync {
         }
 
     private:
-        const vk::CVulkanContext& _context;
+        const vk::CGemsVkContext& _context;
         VkFence _vkFence{};
     };
 }

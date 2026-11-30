@@ -5,7 +5,7 @@
 #pragma once
 #include <source_location>
 
-namespace cvulkan::DEBUG {
+namespace cgems::DEBUG {
     template<typename... Args>
     bool CHECK(std::source_location location, bool condition, fmt::format_string<Args...> message, Args&&... args);
 

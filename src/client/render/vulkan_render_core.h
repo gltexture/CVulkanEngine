@@ -13,70 +13,70 @@
 #include "core/utility/logging.inl"
 #include "core/utility/exceptions.h"
 
-namespace cvulkan::client::render::vk {
+namespace cgems::client::render::vk {
     namespace memalloc {
-        class CVulkan_VkMemoryAllocator;
+        class CGemsVmaMemoryAllocator;
     }
 
-    class CVulkanDescriptorAllocator;
+    class CGemsVkDescriptorAllocator;
     using QueueFamilyBitMask = uint32_t;
 
-    constexpr static uint32_t CVULKAN_VK_API_VER = VK_API_VERSION_1_3;
+    constexpr static uint32_t CGEMS_VK_API_VER = VK_API_VERSION_1_3;
 
-    struct CVulkanQueueFamilyBitMasks {
+    struct CGemsVkQueueFamilyBitMasks {
         static constexpr QueueFamilyBitMask GRAPHICS = 1u << 0;
         static constexpr QueueFamilyBitMask COMPUTE = 1u << 1;
         static constexpr QueueFamilyBitMask TRANSFER = 1u << 2;
         static constexpr QueueFamilyBitMask PRESENT = 1u << 3;
     };
 
-    struct CVulkanQueueFamilyCreationRequest {
+    struct CGemsQueueFamilyCreationRequest {
         QueueFamilyBitMask _bitMask;
         uint32_t _queueCount;
         std::vector<float> _priorities;
     };
 
-    struct CVulkanQueueFamilyRegisteredData {
+    struct CGemsQueueFamilyRegisteredData {
         QueueFamilyBitMask _bitMask;
         uint32_t _queueCount;
         uint32_t _queueFamilyIndex;
     };
 
-    struct CVulkanContextBuildData {
+    struct CGemsVkContextBuildData {
         bool _debugMode{false};
     };
 
-    struct CVulkanInstanceBuildData {
+    struct CGemsVkInstanceBuildData {
         std::initializer_list<std::string> _requiredLayers;
         std::initializer_list<std::string> _requiredExtensions;
     };
 
-    struct CVulkanPhysicalDeviceBuildData {
+    struct CGemsVkPhysicalDeviceBuildData {
         std::initializer_list<std::string> _requiredLayers;
         std::initializer_list<std::string> _requiredExtensions;
     };
 
-    struct CVulkanLogicalDeviceBuildData {
-        std::vector<CVulkanQueueFamilyCreationRequest> _queueFamilyCreationRequests;
+    struct CGemsVkLogicalDeviceBuildData {
+        std::vector<CGemsQueueFamilyCreationRequest> _queueFamilyCreationRequests;
     };
 
-    class CVulkanQueueFamiliesRegistry {
+    class CGemsVkQueueFamiliesRegistry {
     public:
-        CVulkanQueueFamiliesRegistry() = default;
+        CGemsVkQueueFamiliesRegistry() = default;
 
-        ~CVulkanQueueFamiliesRegistry() = default;
+        ~CGemsVkQueueFamiliesRegistry() = default;
 
         void registerQueueFamily(QueueFamilyBitMask bitMask, uint32_t queueCount, uint32_t queueFamilyIndex);
 
-        [[nodiscard]] const std::vector<CVulkanQueueFamilyRegisteredData>& registeredData() const {
+        [[nodiscard]] const std::vector<CGemsQueueFamilyRegisteredData>& registeredData() const {
             return _registeredData;
         }
 
     private:
-        std::vector<CVulkanQueueFamilyRegisteredData> _registeredData{};
+        std::vector<CGemsQueueFamilyRegisteredData> _registeredData{};
     };
 
-    struct CVulkanLayersAndExtensionsData {
+    struct CGemsVkLayersAndExtensionsData {
         std::unordered_set<std::string> _enabledLayers{};
         std::unordered_set<std::string> _enabledExtensions{};
 
@@ -89,13 +89,13 @@ namespace cvulkan::client::render::vk {
         }
     };
 
-    class CVulkanInstance {
+    class CGemsVkInstance {
     public:
-        CVulkanInstance(
-            const CVulkanContextBuildData& contextBuildData,
-            const CVulkanInstanceBuildData& instanceBuildData);
+        CGemsVkInstance(
+            const CGemsVkContextBuildData& contextBuildData,
+            const CGemsVkInstanceBuildData& instanceBuildData);
 
-        ~CVulkanInstance();
+        ~CGemsVkInstance();
 
         [[nodiscard]] VkInstance vkInstance() const {
             return _vkInstance;
@@ -105,7 +105,7 @@ namespace cvulkan::client::render::vk {
             return _vkDebugMessenger;
         }
 
-        [[nodiscard]] const CVulkanLayersAndExtensionsData& vkInstanceLayersExtensionsData() const {
+        [[nodiscard]] const CGemsVkLayersAndExtensionsData& vkInstanceLayersExtensionsData() const {
             return _vkInstanceLrExtData;
         }
 
@@ -117,17 +117,17 @@ namespace cvulkan::client::render::vk {
     private:
         VkInstance _vkInstance{};
         VkDebugUtilsMessengerEXT _vkDebugMessenger{};
-        CVulkanLayersAndExtensionsData _vkInstanceLrExtData{};
+        CGemsVkLayersAndExtensionsData _vkInstanceLrExtData{};
     };
 
-    class CVulkanPhysicalDevice {
+    class CGemsVkPhysicalDevice {
     public:
-        ~CVulkanPhysicalDevice();
+        ~CGemsVkPhysicalDevice();
 
-        CVulkanPhysicalDevice(
-            const CVulkanContextBuildData& contextBuildData,
-            const CVulkanInstance& instance,
-            const CVulkanPhysicalDeviceBuildData& physicalDeviceBuildData);
+        CGemsVkPhysicalDevice(
+            const CGemsVkContextBuildData& contextBuildData,
+            const CGemsVkInstance& instance,
+            const CGemsVkPhysicalDeviceBuildData& physicalDeviceBuildData);
 
         [[nodiscard]] VkPhysicalDevice vkPhysicalDevice() const {
             return _vkPhysicalDevice;
@@ -157,7 +157,7 @@ namespace cvulkan::client::render::vk {
             return _vkQueueFamilyProps;
         }
 
-        [[nodiscard]] const CVulkanLayersAndExtensionsData& vkDeviceLayersExtensionsData() const {
+        [[nodiscard]] const CGemsVkLayersAndExtensionsData& vkDeviceLayersExtensionsData() const {
             return _vkDeviceLrExtData;
         }
 
@@ -176,25 +176,25 @@ namespace cvulkan::client::render::vk {
             .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2
         };
         std::vector<VkQueueFamilyProperties> _vkQueueFamilyProps{};
-        CVulkanLayersAndExtensionsData _vkDeviceLrExtData{};
+        CGemsVkLayersAndExtensionsData _vkDeviceLrExtData{};
     };
 
-    class CVulkanDevice {
+    class CGemsVkDevice {
     public:
-        CVulkanDevice(
-            const CVulkanInstance& instance,
-            const CVulkanContextBuildData& contextBuildData,
-            const CVulkanPhysicalDevice& physicalDevice,
+        CGemsVkDevice(
+            const CGemsVkInstance& instance,
+            const CGemsVkContextBuildData& contextBuildData,
+            const CGemsVkPhysicalDevice& physicalDevice,
             VkSurfaceKHR surface,
-            const CVulkanLogicalDeviceBuildData& logicalDeviceBuildData);
+            const CGemsVkLogicalDeviceBuildData& logicalDeviceBuildData);
 
-        ~CVulkanDevice();
+        ~CGemsVkDevice();
 
         [[nodiscard]] VkDevice vkDevice() const {
             return _vkDevice;
         }
 
-        [[nodiscard]] const CVulkanQueueFamiliesRegistry& queueFamiliesRegistry() const {
+        [[nodiscard]] const CGemsVkQueueFamiliesRegistry& queueFamiliesRegistry() const {
             return _queueFamiliesRegistry;
         }
 
@@ -206,68 +206,68 @@ namespace cvulkan::client::render::vk {
             vkDeviceWaitIdle(this->_vkDevice);
         }
 
-        [[nodiscard]] const memalloc::CVulkan_VkMemoryAllocator& vkMemoryAllocator() const {
+        [[nodiscard]] const memalloc::CGemsVmaMemoryAllocator& vkMemoryAllocator() const {
             return *_vkMemoryAllocator;
         }
 
     private:
         VkDevice _vkDevice{};
-        CVulkanQueueFamiliesRegistry _queueFamiliesRegistry{};
+        CGemsVkQueueFamiliesRegistry _queueFamiliesRegistry{};
         bool _supportedSamplerAnisotropy{false};
-        std::unique_ptr<memalloc::CVulkan_VkMemoryAllocator> _vkMemoryAllocator;
+        std::unique_ptr<memalloc::CGemsVmaMemoryAllocator> _vkMemoryAllocator;
     };
 
-    class CVulkanContext {
+    class CGemsVkContext {
     public:
-        CVulkanContext(
-            const window::CVulkanWindow& window,
-            const CVulkanContextBuildData& contextBuildData,
-            const CVulkanInstanceBuildData& instanceBuildData,
-            const CVulkanPhysicalDeviceBuildData& physicalDeviceBuildData,
-            const CVulkanLogicalDeviceBuildData& logicalDeviceBuildData);
+        CGemsVkContext(
+            const window::CGemsGlfwWindow& window,
+            const CGemsVkContextBuildData& contextBuildData,
+            const CGemsVkInstanceBuildData& instanceBuildData,
+            const CGemsVkPhysicalDeviceBuildData& physicalDeviceBuildData,
+            const CGemsVkLogicalDeviceBuildData& logicalDeviceBuildData);
 
-        ~CVulkanContext() = default;
+        ~CGemsVkContext() = default;
 
-        CLASS_NO_COPY(CVulkanContext)
+        CLASS_NO_COPY(CGemsVkContext)
 
         void resize();
 
-        [[nodiscard]] const window::CVulkanWindow& glfwWindow() const {
+        [[nodiscard]] const window::CGemsGlfwWindow& glfwWindow() const {
             return _glfwWindow;
         }
 
-        [[nodiscard]] const CVulkanInstance& instance() const {
+        [[nodiscard]] const CGemsVkInstance& instance() const {
             return _instance;
         }
 
-        [[nodiscard]] const CVulkanPhysicalDevice& physicalDevice() const {
+        [[nodiscard]] const CGemsVkPhysicalDevice& physicalDevice() const {
             return _physicalDevice;
         }
 
-        [[nodiscard]] const CVulkanSurface& surface() const {
+        [[nodiscard]] const CGemsVkSurface& surface() const {
             return *_surface;
         }
 
-        [[nodiscard]] const CVulkanSwapChain& swapChain() const {
+        [[nodiscard]] const CGemsVkSwapChain& swapChain() const {
             return *_swapChain;
         }
 
-        [[nodiscard]] const CVulkanDevice& device() const {
+        [[nodiscard]] const CGemsVkDevice& device() const {
             return _device;
         }
 
-        [[nodiscard]] const CVulkanPipelineCache& pipelineCache() const {
+        [[nodiscard]] const CGemsVkPipelineCache& pipelineCache() const {
             return _pipelineCache;
         }
 
     private:
-        const window::CVulkanWindow& _glfwWindow;
-        CVulkanInstance _instance;
-        CVulkanPhysicalDevice _physicalDevice;
-        std::unique_ptr<CVulkanSurface> _surface{};
-        CVulkanDevice _device;
-        std::unique_ptr<CVulkanSwapChain> _swapChain;
-        CVulkanPipelineCache _pipelineCache;
+        const window::CGemsGlfwWindow& _glfwWindow;
+        CGemsVkInstance _instance;
+        CGemsVkPhysicalDevice _physicalDevice;
+        std::unique_ptr<CGemsVkSurface> _surface{};
+        CGemsVkDevice _device;
+        std::unique_ptr<CGemsVkSwapChain> _swapChain;
+        CGemsVkPipelineCache _pipelineCache;
     };
 
     inline std::string EXT_VK_KHR_portability_enumeration() {
@@ -294,7 +294,7 @@ namespace cvulkan::client::render::vk {
         return "VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME";
     }
 
-    extern std::unique_ptr<CVulkanContext> VulkanContext;
+    extern std::unique_ptr<CGemsVkContext> VulkanContext;
 
     std::unordered_set<std::string> availableInstanceExtensions();
 
@@ -306,9 +306,9 @@ namespace cvulkan::client::render::vk {
 
     std::unordered_set<std::string> getGLFWExtensions();
 
-    uint32_t findVulkanQueueFamily(QueueFamilyBitMask bitmask, const CVulkanPhysicalDevice& device, VkSurfaceKHR surface);
+    uint32_t findVulkanQueueFamily(QueueFamilyBitMask bitmask, const CGemsVkPhysicalDevice& device, VkSurfaceKHR surface);
 
-    void createRenderCore(const window::CVulkanWindow& window);
+    void createRenderCore(const window::CGemsGlfwWindow& window);
 
     void runRender();
 
@@ -317,11 +317,11 @@ namespace cvulkan::client::render::vk {
     namespace util {
         [[nodiscard]] uint32_t getMemoryTypeIndexFromProperties(const VkPhysicalDeviceMemoryProperties& memoryProperties, uint32_t typeBits, const uint32_t& reqMask);
 
-        [[nodiscard]] uint32_t findQueueFamilyIndex(const CVulkanContext& context, QueueFamilyBitMask bitMask);
+        [[nodiscard]] uint32_t findQueueFamilyIndex(const CGemsVkContext& context, QueueFamilyBitMask bitMask);
 
         inline void vkCheck(const VkResult vkResult, std::string_view errMsg) {
             if (vkResult != VK_SUCCESS) {
-                throw exc::CVulkanException{fmt::format("{} (VkResult: {})", errMsg, string_VkResult(vkResult))};
+                throw exc::CGemsException{fmt::format("{} (VkResult: {})", errMsg, string_VkResult(vkResult))};
             }
         }
 

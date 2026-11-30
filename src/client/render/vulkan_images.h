@@ -3,16 +3,17 @@
 //
 
 #pragma once
+#include <memory>
 #include <vk_mem_alloc.h>
 
 #include "core/utility/system.h"
 
-namespace cvulkan::client::render::vk {
+namespace cgems::client::render::vk {
     static constexpr uint32_t MAX_ANISOTROPY = 16;
 
-    class CVulkanContext;
+    class CGemsVkContext;
 
-    struct CVulkanImage2DData {
+    struct CGemsVkImage2DData {
         uint32_t _arrayLayers = 1;
         VkFormat _format = VK_FORMAT_R8G8B8A8_SRGB;
         uint32_t _mipLevels = 1;
@@ -22,7 +23,7 @@ namespace cvulkan::client::render::vk {
         VkExtent3D _extent{};
     };
 
-    struct CVulkanImage2DViewData {
+    struct CGemsVkImage2DViewData {
         VkImageAspectFlags _aspectMask{};
         uint32_t _baseArrayLayer = 0;
         VkFormat _format{};
@@ -31,22 +32,22 @@ namespace cvulkan::client::render::vk {
         VkImageViewType _viewType = VK_IMAGE_VIEW_TYPE_2D;
     };
 
-    struct CVulkanSamplerInfo {
+    struct CGemsVkSamplerInfo {
         VkSamplerAddressMode _addressMode;
         VkBorderColor _borderColor;
         float _mipLevels;
         bool _anisotropy;
     };
 
-    class CVulkanImage2D {
+    class CGemsVkImage2D {
     public:
-        CVulkanImage2D(const CVulkanContext& context, const CVulkanImage2DData& imageData);
+        CGemsVkImage2D(const CGemsVkContext& context, const CGemsVkImage2DData& imageData);
 
-        ~CVulkanImage2D();
+        ~CGemsVkImage2D();
 
-        CLASS_NO_COPY(CVulkanImage2D)
+        CLASS_NO_COPY(CGemsVkImage2D)
 
-        CVulkanImage2D(CVulkanImage2D&& other) noexcept
+        CGemsVkImage2D(CGemsVkImage2D&& other) noexcept
             : _context(other._context), _vkImage(other._vkImage), _format(other._format), _mipLevels(other._mipLevels), _allocation(other._allocation), _vkExtent{other._vkExtent} {
             other._vkImage = VK_NULL_HANDLE;
             other._allocation = VK_NULL_HANDLE;
@@ -70,13 +71,13 @@ namespace cvulkan::client::render::vk {
 
         [[nodiscard]] VkExtent2D vkExtent2D() const {
             return {
-                this->_vkExtent.width,
-                this->_vkExtent.height
+                .width = this->_vkExtent.width,
+                .height = this->_vkExtent.height
             };
         }
 
     private:
-        const CVulkanContext& _context;
+        const CGemsVkContext& _context;
         VkImage _vkImage{};
         VkFormat _format{};
         uint32_t _mipLevels{};
@@ -84,15 +85,15 @@ namespace cvulkan::client::render::vk {
         VkExtent3D _vkExtent{};
     };
 
-    class CVulkanImage2DView {
+    class CGemsVkImage2DView {
     public:
-        CVulkanImage2DView(const CVulkanContext& context, const CVulkanImage2DViewData& imageViewData, const VkImage& vkImage, bool depthImage);
+        CGemsVkImage2DView(const CGemsVkContext& context, const CGemsVkImage2DViewData& imageViewData, const VkImage& vkImage, bool depthImage);
 
-        ~CVulkanImage2DView();
+        ~CGemsVkImage2DView();
 
-        CLASS_NO_COPY_NO_MOVEASSIGN(CVulkanImage2DView);
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsVkImage2DView);
 
-        CVulkanImage2DView(CVulkanImage2DView&& other) noexcept : _context{other._context}, _vkImage{other._vkImage}, _vkImageView{other._vkImageView} {
+        CGemsVkImage2DView(CGemsVkImage2DView&& other) noexcept : _context{other._context}, _vkImage{other._vkImage}, _vkImageView{other._vkImageView} {
             other._vkImage = VK_NULL_HANDLE;
             other._vkImageView = VK_NULL_HANDLE;
         }
@@ -110,27 +111,27 @@ namespace cvulkan::client::render::vk {
         }
 
     private:
-        const CVulkanContext& _context;
+        const CGemsVkContext& _context;
         VkImage _vkImage{};
         VkImageView _vkImageView{};
         bool _depthImage{};
     };
 
-    class CVulkanAttachment2D {
+    class CGemsVkAttachment2D {
     public:
-        CVulkanAttachment2D(const CVulkanContext& context, CVulkanImage2D&& image, CVulkanImage2DView&& view, bool depthAttachment);
+        CGemsVkAttachment2D(const CGemsVkContext& context, CGemsVkImage2D&& image, CGemsVkImage2DView&& view, bool depthAttachment);
 
-        ~CVulkanAttachment2D();
+        ~CGemsVkAttachment2D();
 
-        CLASS_NO_COPY(CVulkanAttachment2D)
+        CLASS_NO_COPY(CGemsVkAttachment2D)
 
-        CVulkanAttachment2D(CVulkanAttachment2D&& other) noexcept = default;
+        CGemsVkAttachment2D(CGemsVkAttachment2D&& other) noexcept = default;
 
-        [[nodiscard]] const CVulkanImage2D& image() const {
+        [[nodiscard]] const CGemsVkImage2D& image() const {
             return _image;
         }
 
-        [[nodiscard]] const CVulkanImage2DView& view() const {
+        [[nodiscard]] const CGemsVkImage2DView& view() const {
             return _view;
         }
 
@@ -138,24 +139,24 @@ namespace cvulkan::client::render::vk {
             return _depthAttachment;
         }
 
-        static std::unique_ptr<CVulkanAttachment2D> createSimpleAttachment(const CVulkanContext& context, VkExtent3D vkExtent, VkFormat vkFormat, VkImageUsageFlags vkUsage);
+        static std::unique_ptr<CGemsVkAttachment2D> createSimpleAttachment(const CGemsVkContext& context, VkExtent3D vkExtent, VkFormat vkFormat, VkImageUsageFlags vkUsage);
 
     private:
-        const CVulkanContext& _context;
-        CVulkanImage2D _image;
-        CVulkanImage2DView _view;
+        const CGemsVkContext& _context;
+        CGemsVkImage2D _image;
+        CGemsVkImage2DView _view;
         bool _depthAttachment;
     };
 
-    class CVulkanSampler {
+    class CGemsVkSampler {
     public:
-        CVulkanSampler(const CVulkanContext& context, const CVulkanSamplerInfo& samplerInfo);
+        CGemsVkSampler(const CGemsVkContext& context, const CGemsVkSamplerInfo& samplerInfo);
 
-        ~CVulkanSampler();
+        ~CGemsVkSampler();
 
-        CLASS_NO_COPY(CVulkanSampler)
+        CLASS_NO_COPY(CGemsVkSampler)
 
-        CVulkanSampler(CVulkanSampler&& other) noexcept : _context(other._context), _vkSampler(other._vkSampler) {
+        CGemsVkSampler(CGemsVkSampler&& other) noexcept : _context(other._context), _vkSampler(other._vkSampler) {
             other._vkSampler = VK_NULL_HANDLE;
         }
 
@@ -164,7 +165,7 @@ namespace cvulkan::client::render::vk {
         }
 
     private:
-        const CVulkanContext& _context;
+        const CGemsVkContext& _context;
         VkSampler _vkSampler{};
     };
 

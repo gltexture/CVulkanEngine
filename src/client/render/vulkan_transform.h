@@ -4,12 +4,15 @@
 
 #pragma once
 
-namespace cvulkan::client::render::transform {
-    class CVulkanSceneProjection {
-    public:
-        CVulkanSceneProjection(float fov, float zNear, float zFar, const VkExtent2D& extent);
+#include <vulkan/vulkan_core.h>
+#include "glm/glm.hpp"
 
-        ~CVulkanSceneProjection() = default;
+namespace cgems::client::render::transform {
+    class CGemsSceneProjection {
+    public:
+        CGemsSceneProjection(float fov, float zNear, float zFar, const VkExtent2D& extent);
+
+        ~CGemsSceneProjection() = default;
 
         void resize(const VkExtent2D& extent);
 

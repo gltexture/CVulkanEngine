@@ -4,7 +4,7 @@
 
 #pragma once
 
-namespace cvulkan::client::renderConfig {
+namespace cgems::client::renderConfig {
     static constexpr uint32_t SWAP_CHAIN_IMAGES = 3;
     static constexpr uint32_t MAX_FRAMES_IN_FLIGHT = 2;
     static constexpr uint32_t MAX_TEXTURES_IN_CACHE = 256;

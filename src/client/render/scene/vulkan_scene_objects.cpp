@@ -6,22 +6,22 @@
 
 #include "core/utility/logging.h"
 
-namespace cvulkan::client::render::entity {
-    CVulkanSceneEntity::CVulkanSceneEntity(const std::string_view id, const std::string_view modelId) : _id(id), _modelId(modelId) {
+namespace cgems::client::render::entity {
+    CGemsSceneEntity::CGemsSceneEntity(const std::string_view id, const std::string_view modelId) : _id(id), _modelId(modelId) {
     }
 
-    CVulkanSceneEntity::~CVulkanSceneEntity() {
+    CGemsSceneEntity::~CGemsSceneEntity() {
     }
 
-    CVulkanSceneEntitiesCollection::CVulkanSceneEntitiesCollection() {
+    CGemsSceneEntitiesCollection::CGemsSceneEntitiesCollection() {
         log::info("Destroying scene_geometry entities");
     }
 
-    void CVulkanSceneEntitiesCollection::addEntity(CVulkanSceneEntity&& entity) {
+    void CGemsSceneEntitiesCollection::addEntity(CGemsSceneEntity&& entity) {
         this->_entities.emplace(entity.id(), std::move(entity));
     }
 
-    bool CVulkanSceneEntitiesCollection::hasEntity(const std::string& id) const {
+    bool CGemsSceneEntitiesCollection::hasEntity(const std::string_view id) const {
         return this->_entities.contains(id);
     }
 }

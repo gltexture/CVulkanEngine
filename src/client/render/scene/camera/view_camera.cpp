@@ -6,53 +6,53 @@
 
 #include "glm/ext/matrix_transform.hpp"
 
-namespace cvulkan::client::render::camera {
-    void CVulkanCamera::addRotation(const float x, const float y) {
+namespace cgems::client::render::camera {
+    void CGemsCamera::addRotation(const float x, const float y) {
         this->_rotation += glm::vec2{x, y};
         this->recalculateMatrix();
     }
 
-    void CVulkanCamera::moveBackwards(const float inc) {
+    void CGemsCamera::moveBackwards(const float inc) {
         this->_position -= this->_direction * inc;
         this->recalculateMatrix();
     }
 
-    void CVulkanCamera::moveDown(const float inc) {
+    void CGemsCamera::moveDown(const float inc) {
         this->_position -= this->_up * inc;
         this->recalculateMatrix();
     }
 
-    void CVulkanCamera::moveForward(const float inc) {
+    void CGemsCamera::moveForward(const float inc) {
         this->_position += this->_direction * inc;
         this->recalculateMatrix();
     }
 
-    void CVulkanCamera::moveLeft(const float inc) {
+    void CGemsCamera::moveLeft(const float inc) {
         this->_position -= this->_right * inc;
         this->recalculateMatrix();
     }
 
-    void CVulkanCamera::moveRight(const float inc) {
+    void CGemsCamera::moveRight(const float inc) {
         this->_position += this->_right * inc;
         this->recalculateMatrix();
     }
 
-    void CVulkanCamera::moveUp(const float inc) {
+    void CGemsCamera::moveUp(const float inc) {
         this->_position += this->_up * inc;
         this->recalculateMatrix();
     }
 
-    void CVulkanCamera::setPosition(const float x, const float y, const float z) {
+    void CGemsCamera::setPosition(const float x, const float y, const float z) {
         this->_position = glm::vec3{x, y, z};
         this->recalculateMatrix();
     }
 
-    void CVulkanCamera::setRotation(const float x, const float y) {
+    void CGemsCamera::setRotation(const float x, const float y) {
         this->_rotation = glm::vec2{x, y};
         this->recalculateMatrix();
     }
 
-    void CVulkanCamera::recalculateMatrix() {
+    void CGemsCamera::recalculateMatrix() {
         this->_viewMatrix = glm::mat4{1.0f};
         this->_viewMatrix = glm::rotate(this->_viewMatrix, this->_rotation.x, glm::vec3{1.0f, 0.0f, 0.0f});
         this->_viewMatrix = glm::rotate(this->_viewMatrix, this->_rotation.y, glm::vec3{0.0f, 1.0f, 0.0f});

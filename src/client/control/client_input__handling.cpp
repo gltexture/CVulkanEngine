@@ -4,9 +4,10 @@
 
 
 #include "client_input.h"
+#include "GLFW/glfw3.h"
 
-namespace cvulkan::client::input {
-    void CVulkanMouse::onButtonEvent(const int button, const int action) {
+namespace cgems::client::input {
+    void CGemsMouse::onButtonEvent(const int button, const int action) {
         if (button < 0 || button > GLFW_MOUSE_BUTTON_LAST) {
             return;
         }
@@ -32,7 +33,7 @@ namespace cvulkan::client::input {
         }
     }
 
-    void CVulkanKeyboard::onKeyEvent(const int key, const int action) {
+    void CGemsKeyboard::onKeyEvent(const int key, const int action) {
         if (key < 0 || key > GLFW_KEY_LAST) {
             return;
         }
@@ -57,7 +58,7 @@ namespace cvulkan::client::input {
         }
     }
 
-    void CVulkanKeyboard::onCharCallback(const unsigned int codepoint) const {
+    void CGemsKeyboard::onCharCallback(const unsigned int codepoint) const {
         for (const auto& callback : this->_charCallbacks) {
             if (callback != nullptr) {
                 callback(codepoint);
@@ -65,16 +66,16 @@ namespace cvulkan::client::input {
         }
     }
 
-    void CVulkanMouse::onPositionEvent(const double x, const double y) {
+    void CGemsMouse::onPositionEvent(const double x, const double y) {
         this->_currentPosition.x = static_cast<int>(x);
         this->_currentPosition.y = static_cast<int>(y);
     }
 
-    void CVulkanMouse::onEnterEvent(const bool entered) {
+    void CGemsMouse::onEnterEvent(const bool entered) {
         this->_insideWindow = entered;
     }
 
-    void CVulkanMouse::onScrollEvent(const double xOffset, const double yOffset) const {
+    void CGemsMouse::onScrollEvent(const double xOffset, const double yOffset) const {
         for (const auto& callback : this->_scrollCallbacks) {
             if (callback != nullptr) {
                 callback(xOffset, yOffset);

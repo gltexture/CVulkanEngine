@@ -5,25 +5,24 @@
 #pragma once
 
 #include <string_view>
+
+#include "core/utility/io.h"
 #include "core/utility/system.h"
+#include "Jolt/Compute/VK/ComputeShaderVK.h"
 
-namespace cvulkan::io {
-    class CVulkanResourcePath;
+namespace cgems::client::render::vk {
+    class CGemsVkContext;
 }
 
-namespace cvulkan::client::render::vk {
-    class CVulkanContext;
-}
-
-namespace cvulkan::client::render::shader {
-    class CVulkanShaderModule {
+namespace cgems::client::render::shader {
+    class CGemsVkShaderModule {
     public:
-        CVulkanShaderModule(const vk::CVulkanContext& context, const io::CVulkanResourcePath& shaderSpvFileName, VkShaderStageFlagBits vkStage, const VkSpecializationInfo* vkSpecializationInfo);
-        ~CVulkanShaderModule();
+        CGemsVkShaderModule(const vk::CGemsVkContext& context, const io::CGemsResourcePath& shaderSpvFileName, VkShaderStageFlagBits vkStage, const VkSpecializationInfo* vkSpecializationInfo);
+        ~CGemsVkShaderModule();
 
-        CLASS_NO_COPY_NO_MOVEASSIGN(CVulkanShaderModule);
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsVkShaderModule);
 
-        CVulkanShaderModule(CVulkanShaderModule&&) noexcept = default;
+        CGemsVkShaderModule(CGemsVkShaderModule&&) noexcept = default;
 
         [[nodiscard]] VkShaderModule vkShaderModule() const {
             return _vkShaderModule;
@@ -38,7 +37,7 @@ namespace cvulkan::client::render::shader {
         }
 
     private:
-        const vk::CVulkanContext& _context;
+        const vk::CGemsVkContext& _context;
         const VkShaderStageFlagBits _vkStage;
         const VkSpecializationInfo* _vkSpecializationInfo{};
         VkShaderModule _vkShaderModule{};

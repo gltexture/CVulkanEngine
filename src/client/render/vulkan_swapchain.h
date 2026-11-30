@@ -9,31 +9,31 @@
 #include "vulkan_images.h"
 #include "core/utility/system.h"
 
-namespace cvulkan::client::render::sync {
-    class CVulkanSemaphore;
-    class CVulkanFence;
+namespace cgems::client::render::sync {
+    class CGemsVkSemaphore;
+    class CGemsVkFence;
 }
 
-namespace cvulkan::client::render::vk {
-    class CVulkanPhysicalDevice;
-    class CVulkanQueue;
-    class CVulkanContext;
+namespace cgems::client::render::vk {
+    class CGemsVkPhysicalDevice;
+    class CGemsVkQueue;
+    class CGemsVkContext;
 
-    class CVulkanSwapChain {
+    class CGemsVkSwapChain {
     public:
-        CVulkanSwapChain(const CVulkanContext& context, const VkSurfaceKHR& vkSurface, const VkSurfaceCapabilitiesKHR& vkSurfaceCapabilities, const VkFormat& vkFormat, const VkColorSpaceKHR& vkColorSpace);
+        CGemsVkSwapChain(const CGemsVkContext& context, const VkSurfaceKHR& vkSurface, const VkSurfaceCapabilitiesKHR& vkSurfaceCapabilities, const VkFormat& vkFormat, const VkColorSpaceKHR& vkColorSpace);
 
-        ~CVulkanSwapChain();
+        ~CGemsVkSwapChain();
 
-        CLASS_NO_COPY_NO_MOVE(CVulkanSwapChain);
+        CLASS_NO_COPY_NO_MOVE(CGemsVkSwapChain);
 
-        [[nodiscard]] uint32_t acquireSwapChainNextImage(const sync::CVulkanSemaphore& semaphore) const;
+        [[nodiscard]] uint32_t acquireSwapChainNextImage(const sync::CGemsVkSemaphore& semaphore) const;
 
         [[nodiscard]] VkSwapchainKHR vkSwapChain() const {
             return _vkSwapChain;
         }
 
-        [[nodiscard]] const std::vector<CVulkanImage2DView>& imageViews() const {
+        [[nodiscard]] const std::vector<CGemsVkImage2DView>& imageViews() const {
             return _imageViews;
         }
 
@@ -49,23 +49,23 @@ namespace cvulkan::client::render::vk {
             return {this->vkExtent2D().width, this->vkExtent2D().height, 1};
         }
 
-        [[nodiscard]] bool presentImage(const CVulkanQueue& queue, const sync::CVulkanSemaphore& renderCompleteSemaphore, const uint32_t& imageIndex) const;
+        [[nodiscard]] bool presentImage(const CGemsVkQueue& queue, const sync::CGemsVkSemaphore& renderCompleteSemaphore, const uint32_t& imageIndex) const;
 
     private:
-        const CVulkanContext& _context;
+        const CGemsVkContext& _context;
         VkExtent2D _vkSwapChainExtent{};
         uint32_t _numImages = UINT32_MAX;
         VkSwapchainKHR _vkSwapChain{};
-        std::vector<CVulkanImage2DView> _imageViews{};
+        std::vector<CGemsVkImage2DView> _imageViews{};
     };
 
-    class CVulkanSurface {
+    class CGemsVkSurface {
     public:
-        explicit CVulkanSurface(const CVulkanContext& context);
+        explicit CGemsVkSurface(const CGemsVkContext& context);
 
-        ~CVulkanSurface();
+        ~CGemsVkSurface();
 
-        CLASS_NO_COPY_NO_MOVE(CVulkanSurface);
+        CLASS_NO_COPY_NO_MOVE(CGemsVkSurface);
 
         [[nodiscard]] VkSurfaceKHR vkSurface() const {
             return _vkSurface;
@@ -84,10 +84,10 @@ namespace cvulkan::client::render::vk {
         }
 
     protected:
-        static void calcSurfaceFormat(const CVulkanPhysicalDevice& physical_device_data, const VkSurfaceKHR& vkSurface, VkFormat& vkFormat, VkColorSpaceKHR& vkColorSpace);
+        static void calcSurfaceFormat(const CGemsVkPhysicalDevice& physical_device_data, const VkSurfaceKHR& vkSurface, VkFormat& vkFormat, VkColorSpaceKHR& vkColorSpace);
 
     private:
-        const CVulkanContext& _context;
+        const CGemsVkContext& _context;
         VkSurfaceKHR _vkSurface{};
         VkSurfaceCapabilitiesKHR _vkSurfaceCapabilities{};
         VkFormat _vkFormat{};

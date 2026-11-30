@@ -6,14 +6,13 @@
 
 #include <fstream>
 
-
 #include "core/utility/debug.h"
 #include "core/utility/exceptions.h"
 #include "core/utility/logging.h"
 #include "core/utility/io.h"
 #include "core/utility/system.h"
 
-namespace cvulkan::client::render::asset {
+namespace cgems::client::render::asset {
     std::vector<char> shaderCompile::compileShader(const std::string& shaderName, const std::string& shaderCode, uint32_t shaderType) {
         const shaderc_compiler_t compiler = shaderc_compiler_initialize();
         const shaderc_compile_options_t options = shaderc_compile_options_initialize();
@@ -29,7 +28,7 @@ namespace cvulkan::client::render::asset {
             shaderc_result_release(compiled);
             shaderc_compile_options_release(options);
             shaderc_compiler_release(compiler);
-            throw exc::CVulkanException("Failed to compile shader: {}", errorMessage);
+            throw exc::CGemsException("Failed to compile shader: {}", errorMessage);
         }
 
         const size_t byteCount = shaderc_result_get_length(compiled);
@@ -44,13 +43,13 @@ namespace cvulkan::client::render::asset {
         return compiledShader;
     }
 
-    void shaderCompile::compileShaderIfOutOfDate(const io::CVulkanResourcePath& shaderSourceFile, const uint32_t shaderType) {
-        const std::filesystem::path relativePath = shaderSourceFile.path();
+    void shaderCompile::compileShaderIfOutOfDate(const io::CGemsResourcePath& shaderSourceFile, const uint32_t shaderType) {
+        const std::filesystem::path& relativePath = shaderSourceFile.path();
         std::filesystem::path spvRelativePath = relativePath;
         spvRelativePath += ".spv";
 
-        const std::filesystem::path glslFile = io::_RS_RESOLVER / io::CVulkanResourcePath{io::SHADERS_SOURCE / relativePath};
-        const std::filesystem::path spvFile = io::_RS_RESOLVER / io::CVulkanResourcePath{io::SHADERS_COMPILED / spvRelativePath};
+        const std::filesystem::path glslFile = io::RS_RESOLVER / io::CGemsResourcePath{io::SHADERS_SOURCE / relativePath};
+        const std::filesystem::path spvFile = io::RS_RESOLVER / io::CGemsResourcePath{io::SHADERS_COMPILED / spvRelativePath};
 
         DEBUG::ASSERT(std::filesystem::is_regular_file(glslFile), "Shader source file '{}' does not exist or is not a regular file", glslFile.string());
 
@@ -79,12 +78,12 @@ namespace cvulkan::client::render::asset {
         }
     }
 
-    shader::CVulkanShaderModule shaderLoad::compileAndLoadShader(const vk::CVulkanContext& context, const io::CVulkanResourcePath& shaderSourceFile, VkShaderStageFlagBits vkStage, const VkSpecializationInfo* vkSpecializationInfo) {
+    shader::CGemsVkShaderModule shaderLoad::compileAndLoadShader(const vk::CGemsVkContext& context, const io::CGemsResourcePath& shaderSourceFile, VkShaderStageFlagBits vkStage, const VkSpecializationInfo* vkSpecializationInfo) {
         shaderCompile::compileShaderIfOutOfDate(shaderSourceFile, toShadercKind(vkStage));
 
         const std::filesystem::path& relativePath = shaderSourceFile.path();
         std::filesystem::path spvRelativePath = relativePath;
         spvRelativePath += ".spv";
-        return {context, io::CVulkanResourcePath{spvRelativePath}, vkStage, vkSpecializationInfo};
+        return {context, io::CGemsResourcePath{spvRelativePath}, vkStage, vkSpecializationInfo};
     }
 }

@@ -8,8 +8,8 @@
 #include "vulkan_render_core.h"
 #include "core/utility/debug.h"
 
-namespace cvulkan::client::render::vk {
-    CVulkanImage2D::CVulkanImage2D(const CVulkanContext& context, const CVulkanImage2DData& imageData)
+namespace cgems::client::render::vk {
+    CGemsVkImage2D::CGemsVkImage2D(const CGemsVkContext& context, const CGemsVkImage2DData& imageData)
         : _context{context}, _format{imageData._format}, _mipLevels{imageData._mipLevels}, _vkExtent{imageData._extent} {
         const VkImageCreateInfo vkImageCreateInfo{
             .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
@@ -33,7 +33,7 @@ namespace cvulkan::client::render::vk {
         util::vkCheck(vmaCreateImage(context.device().vkMemoryAllocator().vmaAllocator(), &vkImageCreateInfo, &vmaAllocationCreateInfo, &this->_vkImage, &this->_allocation, nullptr), "Failed to create image");
     }
 
-    CVulkanImage2D::~CVulkanImage2D() {
+    CGemsVkImage2D::~CGemsVkImage2D() {
         if (this->_vkImage != VK_NULL_HANDLE) {
             vmaDestroyImage(this->_context.device().vkMemoryAllocator().vmaAllocator(), this->_vkImage, this->_allocation);
             this->_vkImage = VK_NULL_HANDLE;
@@ -41,7 +41,7 @@ namespace cvulkan::client::render::vk {
         }
     }
 
-    CVulkanImage2DView::CVulkanImage2DView(const CVulkanContext& context, const CVulkanImage2DViewData& imageViewData, const VkImage& vkImage, const bool depthImage) : _context{context}, _depthImage{depthImage} {
+    CGemsVkImage2DView::CGemsVkImage2DView(const CGemsVkContext& context, const CGemsVkImage2DViewData& imageViewData, const VkImage& vkImage, const bool depthImage) : _context{context}, _depthImage{depthImage} {
         const VkImageViewCreateInfo image_view_create_info{
             .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
             .image = vkImage,
@@ -59,28 +59,28 @@ namespace cvulkan::client::render::vk {
         this->_vkImage = vkImage;
     }
 
-    CVulkanImage2DView::~CVulkanImage2DView() {
+    CGemsVkImage2DView::~CGemsVkImage2DView() {
         if (this->_vkImageView != VK_NULL_HANDLE) {
             vkDestroyImageView(this->_context.device().vkDevice(), this->_vkImageView, nullptr);
             this->_vkImageView = VK_NULL_HANDLE;
         }
     }
 
-    CVulkanAttachment2D::CVulkanAttachment2D(const CVulkanContext& context, CVulkanImage2D&& image, CVulkanImage2DView&& view, const bool depthAttachment)
+    CGemsVkAttachment2D::CGemsVkAttachment2D(const CGemsVkContext& context, CGemsVkImage2D&& image, CGemsVkImage2DView&& view, const bool depthAttachment)
         : _context{context}, _image(std::move(image)), _view(std::move(view)), _depthAttachment(depthAttachment) {
     }
 
-    CVulkanAttachment2D::~CVulkanAttachment2D() = default;
+    CGemsVkAttachment2D::~CGemsVkAttachment2D() = default;
 
-    std::unique_ptr<CVulkanAttachment2D> CVulkanAttachment2D::createSimpleAttachment(const CVulkanContext& context, const VkExtent3D vkExtent, const VkFormat vkFormat, const VkImageUsageFlags vkUsage) {
-        const CVulkanImage2DData imageData {
+    std::unique_ptr<CGemsVkAttachment2D> CGemsVkAttachment2D::createSimpleAttachment(const CGemsVkContext& context, const VkExtent3D vkExtent, const VkFormat vkFormat, const VkImageUsageFlags vkUsage) {
+        const CGemsVkImage2DData imageData {
             ._format = vkFormat,
             ._memFlags = VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT,
             ._memUsage = vkUsage | VK_IMAGE_USAGE_SAMPLED_BIT,
             ._extent = vkExtent
         };
 
-        CVulkanImage2D image{context, imageData};
+        CGemsVkImage2D image{context, imageData};
 
         const bool colorAttachment = (vkUsage & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT) != 0;
         const bool depthAttachment = (vkUsage & VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT) != 0;
@@ -89,17 +89,17 @@ namespace cvulkan::client::render::vk {
 
         const VkImageAspectFlags aspectMask = depthAttachment ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
 
-        const CVulkanImage2DViewData imageViewData {
+        const CGemsVkImage2DViewData imageViewData {
             ._aspectMask = aspectMask,
             ._format = image.format()
         };
 
-        CVulkanImage2DView view{context, imageViewData, image.vkImage(), depthAttachment};
+        CGemsVkImage2DView view{context, imageViewData, image.vkImage(), depthAttachment};
 
-        return std::make_unique<CVulkanAttachment2D>(context, std::move(image), std::move(view), depthAttachment);
+        return std::make_unique<CGemsVkAttachment2D>(context, std::move(image), std::move(view), depthAttachment);
     }
 
-    CVulkanSampler::CVulkanSampler(const CVulkanContext& context, const CVulkanSamplerInfo& samplerInfo) : _context{context} {
+    CGemsVkSampler::CGemsVkSampler(const CGemsVkContext& context, const CGemsVkSamplerInfo& samplerInfo) : _context{context} {
         VkSamplerCreateInfo createInfo{
             .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
             .magFilter = VK_FILTER_NEAREST,
@@ -124,7 +124,7 @@ namespace cvulkan::client::render::vk {
         util::vkCheck(vkCreateSampler(context.device().vkDevice(), &createInfo, nullptr, &this->_vkSampler), "Failed to create sampler");
     }
 
-    CVulkanSampler::~CVulkanSampler() {
+    CGemsVkSampler::~CGemsVkSampler() {
         if (this->_vkSampler != VK_NULL_HANDLE) {
             vkDestroySampler(this->_context.device().vkDevice(), this->_vkSampler, nullptr);
             this->_vkSampler = VK_NULL_HANDLE;

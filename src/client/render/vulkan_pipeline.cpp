@@ -10,8 +10,8 @@
 #include "vulkan_shaders.h"
 
 
-namespace cvulkan::client::render::vk {
-    CVulkanPipelineCache::CVulkanPipelineCache(const CVulkanContext& context) : _context{context} {
+namespace cgems::client::render::vk {
+    CGemsVkPipelineCache::CGemsVkPipelineCache(const CGemsVkContext& context) : _context{context} {
         constexpr VkPipelineCacheCreateInfo pipelineCacheCreateInfo{
             .sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO,
         };
@@ -19,7 +19,7 @@ namespace cvulkan::client::render::vk {
         log::info("Created Vulkan pipeline cache");
     }
 
-    CVulkanPipelineCache::~CVulkanPipelineCache() {
+    CGemsVkPipelineCache::~CGemsVkPipelineCache() {
         if (this->_vkPipelineCache != VK_NULL_HANDLE) {
             vkDestroyPipelineCache(this->_context.device().vkDevice(), this->_vkPipelineCache, nullptr);
             log::info("Destroyed Vulkan pipeline cache");
@@ -27,10 +27,10 @@ namespace cvulkan::client::render::vk {
         }
     }
 
-    CVulkanPipelineBuildInfo::CVulkanPipelineBuildInfo(
-        const std::span<CRef_CVulkanDescriptorSetLayout> descriptorSetLayouts,
-        const std::span<CRef_CVulkanShaderModule> shaderModules,
-        const std::span<CRef_CVulkanPushConstantRange> pushConstantRanges,
+    CGemsVkPipelineBuildInfo::CGemsVkPipelineBuildInfo(
+        const std::span<CRef_CGemsVkDescriptorSetLayout> descriptorSetLayouts,
+        const std::span<CRef_CGemsVkShaderModule> shaderModules,
+        const std::span<CRef_CGemsVkPushConstantRange> pushConstantRanges,
         const VkPipelineVertexInputStateCreateInfo& vkVertexInputInfo,
         const std::span<const VkFormat> vkColorFormats, const VkFormat vkDepthFormat, const bool useBlend)
     : _vkColorFormats(vkColorFormats),
@@ -41,14 +41,14 @@ namespace cvulkan::client::render::vk {
     _vkVertexInputInfo(vkVertexInputInfo),
     _useBlend(useBlend) {}
 
-        CVulkanPipelineBuildInfo::CVulkanPipelineBuildInfo(
-        const std::span<const CRef_CVulkanDescriptorSetLayout> descriptorSetLayouts,
-        const std::span<const CRef_CVulkanShaderModule> shaderModules,
-        const std::span<const CRef_CVulkanPushConstantRange> pushConstantRanges,
+        CGemsVkPipelineBuildInfo::CGemsVkPipelineBuildInfo(
+        const std::span<const CRef_CGemsVkDescriptorSetLayout> descriptorSetLayouts,
+        const std::span<const CRef_CGemsVkShaderModule> shaderModules,
+        const std::span<const CRef_CGemsVkPushConstantRange> pushConstantRanges,
         const VkPipelineVertexInputStateCreateInfo& vkVertexInputInfo,
         const std::span<const VkFormat> vkColorFormats,
         const bool useBlend
-    ) : CVulkanPipelineBuildInfo(
+    ) : CGemsVkPipelineBuildInfo(
         descriptorSetLayouts,
         shaderModules,
         pushConstantRanges,
@@ -58,15 +58,15 @@ namespace cvulkan::client::render::vk {
         useBlend
     ) {}
 
-    CVulkanPipelineBuildInfo::CVulkanPipelineBuildInfo(
-        const std::span<const CRef_CVulkanDescriptorSetLayout> descriptorSetLayouts,
-        const std::span<const CRef_CVulkanShaderModule> shaderModules,
-        const std::span<const CRef_CVulkanPushConstantRange> pushConstantRanges,
+    CGemsVkPipelineBuildInfo::CGemsVkPipelineBuildInfo(
+        const std::span<const CRef_CGemsVkDescriptorSetLayout> descriptorSetLayouts,
+        const std::span<const CRef_CGemsVkShaderModule> shaderModules,
+        const std::span<const CRef_CGemsVkPushConstantRange> pushConstantRanges,
         const VkPipelineVertexInputStateCreateInfo& vkVertexInputInfo,
         const std::initializer_list<VkFormat> vkColorFormats,
         const VkFormat vkDepthFormat,
         const bool useBlend
-    ) : CVulkanPipelineBuildInfo(
+    ) : CGemsVkPipelineBuildInfo(
         descriptorSetLayouts,
         shaderModules,
         pushConstantRanges,
@@ -76,14 +76,14 @@ namespace cvulkan::client::render::vk {
         useBlend
     ) {}
 
-    CVulkanPipelineBuildInfo::CVulkanPipelineBuildInfo(
-        const std::span<const CRef_CVulkanDescriptorSetLayout> descriptorSetLayouts,
-        const std::span<const CRef_CVulkanShaderModule> shaderModules,
-        const std::span<const CRef_CVulkanPushConstantRange> pushConstantRanges,
+    CGemsVkPipelineBuildInfo::CGemsVkPipelineBuildInfo(
+        const std::span<const CRef_CGemsVkDescriptorSetLayout> descriptorSetLayouts,
+        const std::span<const CRef_CGemsVkShaderModule> shaderModules,
+        const std::span<const CRef_CGemsVkPushConstantRange> pushConstantRanges,
         const VkPipelineVertexInputStateCreateInfo& vkVertexInputInfo,
         const std::initializer_list<VkFormat> vkColorFormats,
         const bool useBlend
-    ) : CVulkanPipelineBuildInfo(
+    ) : CGemsVkPipelineBuildInfo(
         descriptorSetLayouts,
         shaderModules,
         pushConstantRanges,
@@ -93,31 +93,31 @@ namespace cvulkan::client::render::vk {
         useBlend
     ) {}
 
-    void CVulkanPipeline::validateVertexInputState(const VkPipelineVertexInputStateCreateInfo& info) {
+    void CGemsVkPipeline::validateVertexInputState(const VkPipelineVertexInputStateCreateInfo& info) {
         if (info.sType != VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO) {
-            throw exc::CVulkanException("Invalid VkPipelineVertexInputStateCreateInfo::sType");
+            throw exc::CGemsException("Invalid VkPipelineVertexInputStateCreateInfo::sType");
         }
 
         if (info.vertexBindingDescriptionCount > 0 && info.pVertexBindingDescriptions == nullptr) {
-            throw exc::CVulkanException("Vertex binding descriptions pointer is null");
+            throw exc::CGemsException("Vertex binding descriptions pointer is null");
         }
 
         if (info.vertexAttributeDescriptionCount > 0 && info.pVertexAttributeDescriptions == nullptr) {
-            throw exc::CVulkanException("Vertex attribute descriptions pointer is null");
+            throw exc::CGemsException("Vertex attribute descriptions pointer is null");
         }
 
        //if (info.vertexBindingDescriptionCount == 0) {
-       //    throw exc::CVulkanException("No vertex binding descriptions provided");
+       //    throw exc::CGemsException("No vertex binding descriptions provided");
        //}
 
        //if (info.vertexAttributeDescriptionCount == 0) {
-       //    throw exc::CVulkanException("No vertex attribute descriptions provided");
+       //    throw exc::CGemsException("No vertex attribute descriptions provided");
        //}
 
         for (uint32_t i = 0; i < info.vertexAttributeDescriptionCount; ++i) {
             const auto& [location, binding, format, offset] = info.pVertexAttributeDescriptions[i];
             if (format == VK_FORMAT_UNDEFINED) {
-                throw exc::CVulkanException("Vertex attribute has undefined format");
+                throw exc::CGemsException("Vertex attribute has undefined format");
             }
             log::debug("Vertex attribute: location={}, binding={}, format={}, offset={}", location, binding,static_cast<int>(format), offset);
         }
@@ -125,13 +125,13 @@ namespace cvulkan::client::render::vk {
         for (uint32_t i = 0; i < info.vertexBindingDescriptionCount; ++i) {
             const auto& [binding, stride, inputRate] = info.pVertexBindingDescriptions[i];
             if (stride == 0) {
-                throw exc::CVulkanException("Vertex binding has zero stride");
+                throw exc::CGemsException("Vertex binding has zero stride");
             }
             log::debug("Vertex binding: binding={}, stride={}, inputRate={}", binding, stride, static_cast<int>(inputRate));
         }
     }
 
-    CVulkanPipeline::CVulkanPipeline(const CVulkanContext& context, const CVulkanPipelineBuildInfo& buildInfo) : _context{context} {
+    CGemsVkPipeline::CGemsVkPipeline(const CGemsVkContext& context, const CGemsVkPipelineBuildInfo& buildInfo) : _context{context} {
         std::vector<VkPipelineShaderStageCreateInfo> shaderStages{};
         shaderStages.reserve(buildInfo.shaderModules().size());
         validateVertexInputState(buildInfo.vkVertexInputInfo());
@@ -264,7 +264,7 @@ namespace cvulkan::client::render::vk {
         util::vkCheck(vkCreateGraphicsPipelines(this->_context.device().vkDevice(), this->_context.pipelineCache().vkPipelineCache(), 1, &createInfo, nullptr, &this->_vkPipeline), "Error creating graphics pipeline");
     }
 
-    CVulkanPipeline::~CVulkanPipeline() {
+    CGemsVkPipeline::~CGemsVkPipeline() {
         if (this->_vkPipelineLayout != VK_NULL_HANDLE) {
             vkDestroyPipelineLayout(this->_context.device().vkDevice(), this->_vkPipelineLayout, nullptr);
         }

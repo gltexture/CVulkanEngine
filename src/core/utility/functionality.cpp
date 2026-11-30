@@ -4,6 +4,6 @@
 
 #include "functionality.h"
 
-namespace cvulkan::fun {
+namespace cgems::fun {
 
 }

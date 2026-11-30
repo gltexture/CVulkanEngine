@@ -5,7 +5,7 @@
 #include "vulkan_ext.h"
 #include "core/utility/logging.h"
 
-namespace cvulkan::client::render::vk::ext {
+namespace cgems::client::render::vk::ext {
     static constexpr VkDebugUtilsMessageSeverityFlagsEXT MESS_SEVERITY_BIT =
             //VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT
             VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT

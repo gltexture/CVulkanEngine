@@ -5,36 +5,36 @@
 #pragma once
 #include "client/render/vulkan_descriptors.h"
 
-namespace cvulkan::client::render::scene::mrt {
-    class CVulkanMultipleRenderTargets;
+namespace cgems::client::render::scene::mrt {
+    class CGemsMultipleRenderTargets;
 }
 
-namespace cvulkan::client::render::vk {
-    class CVulkanDescriptorAllocator;
-    class CVulkanContext;
+namespace cgems::client::render::vk {
+    class CGemsVkDescriptorAllocator;
+    class CGemsVkContext;
 }
 
-namespace cvulkan::client::render::debug::imgui {
+namespace cgems::client::render::debug::imgui {
     constexpr inline std::string_view DESC_ID_ALBEDO_TEXTURE_IMGUI = "DESC_ID_ALBEDO_TEXTURES";
 
-    class CVulkanImguiDebugWindowRenderer {
+    class CGemsImguiDebugWindowRenderer {
     public:
-        CVulkanImguiDebugWindowRenderer(const vk::CVulkanContext& context, vk::CVulkanDescriptorAllocator& descriptorAllocator, const scene::mrt::CVulkanMultipleRenderTargets& multipleRenderTargets);
-        ~CVulkanImguiDebugWindowRenderer();
+        CGemsImguiDebugWindowRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const scene::mrt::CGemsMultipleRenderTargets& multipleRenderTargets);
+        ~CGemsImguiDebugWindowRenderer();
 
         void renderDebugWindow();
         void onResize();
 
     private:
-        const vk::CVulkanContext& _context;
-        vk::CVulkanDescriptorAllocator& _descriptorAllocator;
-        const scene::mrt::CVulkanMultipleRenderTargets& _multipleRenderTargets;
+        const vk::CGemsVkContext& _context;
+        vk::CGemsVkDescriptorAllocator& _descriptorAllocator;
+        const scene::mrt::CGemsMultipleRenderTargets& _multipleRenderTargets;
 
-        std::unique_ptr<vk::CVulkanSampler> _textureSampler{};
-        std::unique_ptr<vk::CVulkanDescriptorSetLayout> _textureLayout{};
+        std::unique_ptr<vk::CGemsVkSampler> _textureSampler{};
+        std::unique_ptr<vk::CGemsVkDescriptorSetLayout> _textureLayout{};
     };
 
-    inline std::unique_ptr<CVulkanImguiDebugWindowRenderer> ImguiDebugWindowRenderer {};
-    void createDebugImguiRenderer(const vk::CVulkanContext& context, vk::CVulkanDescriptorAllocator& descriptorAllocator, const scene::mrt::CVulkanMultipleRenderTargets& multipleRenderTargets);
+    inline std::unique_ptr<CGemsImguiDebugWindowRenderer> ImguiDebugWindowRenderer {};
+    void createDebugImguiRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const scene::mrt::CGemsMultipleRenderTargets& multipleRenderTargets);
     void destroyDebugImguiRenderer();
 }

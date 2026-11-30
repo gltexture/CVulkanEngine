@@ -7,19 +7,19 @@
 
 #include "core/utility/system.h"
 
-namespace cvulkan::client::render::vk {
-    class CVulkanInstance;
-    class CVulkanPhysicalDevice;
-    class CVulkanDevice;
+namespace cgems::client::render::vk {
+    class CGemsVkInstance;
+    class CGemsVkPhysicalDevice;
+    class CGemsVkDevice;
 }
 
-namespace cvulkan::client::render::vk::memalloc {
-    class CVulkan_VkMemoryAllocator {
+namespace cgems::client::render::vk::memalloc {
+    class CGemsVmaMemoryAllocator {
     public:
-        CVulkan_VkMemoryAllocator(const VkInstance& instance, const VkDevice& device, const VkPhysicalDevice& physicalDevice);
-        ~CVulkan_VkMemoryAllocator();
+        CGemsVmaMemoryAllocator(const VkInstance& instance, const VkDevice& device, const VkPhysicalDevice& physicalDevice);
+        ~CGemsVmaMemoryAllocator();
 
-        CLASS_NO_COPY_NO_MOVE(CVulkan_VkMemoryAllocator)
+        CLASS_NO_COPY_NO_MOVE(CGemsVmaMemoryAllocator)
 
         [[nodiscard]] VmaAllocator vmaAllocator() const {
             return _vmaAllocator;

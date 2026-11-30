@@ -4,19 +4,19 @@
 #pragma once
 #include "client/render/vulkan_buffers.h"
 
-namespace cvulkan::client::render::scene::context {
-    class CVulkanSceneContext;
+namespace cgems::client::render::scene::context {
+    class CGemsSceneContext;
 }
 
-namespace cvulkan::client::render::vk {
-    class CVulkanSampler;
-    class CVulkanPipeline;
-    class CVulkanDescriptorSetLayout;
-    class CVulkanAttachment2D;
-    class CVulkanContext;
+namespace cgems::client::render::vk {
+    class CGemsVkSampler;
+    class CGemsVkPipeline;
+    class CGemsVkDescriptorSetLayout;
+    class CGemsVkAttachment2D;
+    class CGemsVkContext;
 }
 
-namespace cvulkan::client::render::scene::post {
+namespace cgems::client::render::scene::post {
     constexpr VkFormat COLOR_FORMAT = VK_FORMAT_R16G16B16A16_SFLOAT;
     constexpr std::string_view DESC_ID_ATT = "POST_DESC_ID_ATT";
     constexpr std::string_view DESC_ID_SCREEN_SIZE = "POST_DESC_ID_SCREEN_SIZE";
@@ -25,18 +25,18 @@ namespace cvulkan::client::render::scene::post {
         .color = {.float32 = {0.0f, 0.0f, 0.0f, 0.0f}}
     };
 
-    class CVulkanPostFXRenderer {
+    class CGemsVkPostFXRenderer {
     public:
-        CVulkanPostFXRenderer(const vk::CVulkanContext& context, vk::CVulkanDescriptorAllocator& descriptorAllocator, const vk::CVulkanAttachment2D& srcAttachment);
-        ~CVulkanPostFXRenderer();
+        CGemsVkPostFXRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const vk::CGemsVkAttachment2D& srcAttachment);
+        ~CGemsVkPostFXRenderer();
 
-        CLASS_NO_COPY_NO_MOVE(CVulkanPostFXRenderer)
+        CLASS_NO_COPY_NO_MOVE(CGemsVkPostFXRenderer)
 
-        void renderPostFX(const vk::CVulkanCommandBuffer& commandBuffer, const vk::CVulkanAttachment2D& srcAttachment) const;
+        void renderPostFX(const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkAttachment2D& srcAttachment) const;
 
-        void onResize(const vk::CVulkanAttachment2D& srcAttachment);
+        void onResize(const vk::CGemsVkAttachment2D& srcAttachment);
 
-        [[nodiscard]] const vk::CVulkanAttachment2D& colorAttachment() const {
+        [[nodiscard]] const vk::CGemsVkAttachment2D& colorAttachment() const {
             return *_colorAttachment;
         }
 
@@ -45,14 +45,14 @@ namespace cvulkan::client::render::scene::post {
         void createRenderingData();
 
     private:
-        const vk::CVulkanContext& _context;
-        vk::CVulkanDescriptorAllocator& _descriptorAllocator;
-        std::unique_ptr<vk::CVulkanAttachment2D> _colorAttachment {};
+        const vk::CGemsVkContext& _context;
+        vk::CGemsVkDescriptorAllocator& _descriptorAllocator;
+        std::unique_ptr<vk::CGemsVkAttachment2D> _colorAttachment {};
         VkRenderingAttachmentInfo _colorAttachmentInfo {};
         VkRenderingInfo _renderingInfo {};
-        std::unique_ptr<vk::CVulkanSampler> _textureSampler {};
-        std::unique_ptr<vk::CVulkanBuffer> _srcSizeBuffer {};
-        std::unique_ptr<vk::CVulkanPipeline> _postPipeline {};
-        std::unique_ptr<vk::CVulkanDescriptorSetLayout> _descriptorSetLayout_texture {};
+        std::unique_ptr<vk::CGemsVkSampler> _textureSampler {};
+        std::unique_ptr<vk::CGemsVkBuffer> _srcSizeBuffer {};
+        std::unique_ptr<vk::CGemsVkPipeline> _postPipeline {};
+        std::unique_ptr<vk::CGemsVkDescriptorSetLayout> _descriptorSetLayout_texture {};
     };
 }

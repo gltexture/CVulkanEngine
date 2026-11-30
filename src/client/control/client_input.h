@@ -1,49 +1,57 @@
 #pragma once
+
 #include <memory>
 #include <queue>
-
 #include "core/utility/system.h"
+#include <glm/glm.hpp>
 
-namespace cvulkan::client::window {
-    class CVulkanWindow;
+#include "GLFW/glfw3.h"
+
+namespace cgems::client::api::input {
+    class CClientInput;
 }
 
-namespace cvulkan::client::input {
+namespace cgems::client::window {
+    class CGemsGlfwWindow;
+}
+
+namespace cgems::client::input {
     using GLFW_Key = int;
+    using GLFW_Button = int;
     using GLFW_Action = int;
 
-    struct CVulkanInputState {
+    struct CGemsInputState {
         bool _down = false;
         bool _justPressed = false;
         bool _justReleased = false;
     };
 
-    struct CVulkanEventPress {
+    struct CGemsEventPress {
         GLFW_Key _key;
         GLFW_Action _action;
     };
 
-    class CVulkanMouse {
+    class CGemsMouse {
     public:
         using ButtonCallback = std::function<void(int, int)>;
         using ScrollCallback = std::function<void(double, double)>;
 
-        CVulkanMouse() = default;
+        CGemsMouse() = default;
 
         void update();
 
-        void onButtonEvent(int button, int action);
+        void onButtonEvent(GLFW_Button button, int action);
         void onPositionEvent(double x, double y);
         void onEnterEvent(bool entered);
         void onScrollEvent(double xOffset, double yOffset) const;
 
-        void registerButtonCallback(int button, ButtonCallback callback);
+        void registerButtonCallback(GLFW_Button button, ButtonCallback callback);
         void registerUniversalButtonCallback(ButtonCallback callback);
         void registerScrollCallback(ScrollCallback callback);
 
-        [[nodiscard]] bool isDown(int button) const;
-        [[nodiscard]] bool isButtonJustPressed(int button) const;
-        [[nodiscard]] bool isButtonJustReleased(int button) const;
+        [[nodiscard]] bool isDown(GLFW_Button button) const;
+        [[nodiscard]] bool isButtonJustPressed(GLFW_Button button) const;
+        [[nodiscard]] bool isButtonJustReleased(GLFW_Button button) const;
 
         [[nodiscard]] glm::ivec2 previousPosition() const {
             return _previousPosition;
@@ -62,7 +70,7 @@ namespace cvulkan::client::input {
         }
 
     private:
-        std::array<CVulkanInputState, GLFW_MOUSE_BUTTON_LAST + 1> _buttonStates{};
+        std::array<CGemsInputState, GLFW_MOUSE_BUTTON_LAST + 1> _buttonStates{};
 
         glm::ivec2 _previousPosition{};
         glm::ivec2 _currentPosition{};
@@ -70,55 +78,55 @@ namespace cvulkan::client::input {
 
         bool _insideWindow{};
 
-        std::unordered_multimap<int, ButtonCallback> _buttonCallbacks{};
+        std::unordered_multimap<GLFW_Button, ButtonCallback> _buttonCallbacks{};
         std::vector<ButtonCallback> _universalButtonCallbacks{};
         std::vector<ScrollCallback> _scrollCallbacks{};
 
-        std::queue<CVulkanEventPress> _eventQueue{};
+        std::queue<CGemsEventPress> _eventQueue{};
     };
 
-    class CVulkanKeyboard {
+    class CGemsKeyboard {
     public:
         using KeyCallback = std::function<void(int, int)>;
         using CharCallback = std::function<void(int)>;
 
-        CVulkanKeyboard() = default;
+        CGemsKeyboard() = default;
 
         void update();
 
-        void onKeyEvent(int key, int action);
+        void onKeyEvent(GLFW_Key key, int action);
         void onCharCallback(unsigned int codepoint) const;
 
         void registerCharCallback(const CharCallback& callback);
-        void registerKeyCallback(int key, KeyCallback callback);
+        void registerKeyCallback(GLFW_Key key, KeyCallback callback);
         void registerUniversalKeyCallback(KeyCallback callback);
 
-        [[nodiscard]] bool isDown(int key) const;
-        [[nodiscard]] bool isJustPressed(int key) const;
-        [[nodiscard]] bool isJustReleased(int key) const;
+        [[nodiscard]] bool isDown(GLFW_Key key) const;
+        [[nodiscard]] bool isJustPressed(GLFW_Key key) const;
+        [[nodiscard]] bool isJustReleased(GLFW_Key key) const;
 
     private:
-        std::array<CVulkanInputState, GLFW_KEY_LAST + 1> _states{};
+        std::array<CGemsInputState, GLFW_KEY_LAST + 1> _states{};
 
-        std::unordered_multimap<int, KeyCallback> _keyCallbacks{};
+        std::unordered_multimap<GLFW_Key, KeyCallback> _keyCallbacks{};
         std::vector<KeyCallback> _universalKeyCallbacks{};
         std::vector<CharCallback> _charCallbacks{};
 
-        std::queue<CVulkanEventPress> _eventQueue{};
+        std::queue<CGemsEventPress> _eventQueue{};
     };
 
-    class CVulkanInput;
+    class CGemsInput;
 
-    class CVulkanGlfwInputAdapter {
+    class CGemsGlfwInputAdapter {
     public:
-        CVulkanGlfwInputAdapter(GLFWwindow* window, CVulkanInput& input);
-        ~CVulkanGlfwInputAdapter();
+        CGemsGlfwInputAdapter(GLFWwindow* window, CGemsInput& input);
+        ~CGemsGlfwInputAdapter();
 
-        CLASS_NO_COPY_NO_MOVE(CVulkanGlfwInputAdapter)
+        CLASS_NO_COPY_NO_MOVE(CGemsGlfwInputAdapter)
 
     private:
         GLFWwindow* _window{};
-        CVulkanInput& _input;
+        CGemsInput& _input;
 
         GLFWkeyfun _previousKeyCallback{};
         GLFWmousebuttonfun _previousMouseButtonCallback{};
@@ -127,52 +135,54 @@ namespace cvulkan::client::input {
         GLFWcursorenterfun _previousCursorEnterCallback{};
         GLFWcharfun _previousCharCallback{};
 
-        static CVulkanGlfwInputAdapter* get(GLFWwindow* window);
+        static CGemsGlfwInputAdapter* get(GLFWwindow* window);
 
         static void charCallback(GLFWwindow* window, unsigned int codepoint);
-        static void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods);
-        static void mouseButtonCallback(GLFWwindow* window, int button, int action, int mods);
+        static void keyCallback(GLFWwindow* window, GLFW_Key key, int scancode, int action, int mods);
+        static void mouseButtonCallback(GLFWwindow* window, GLFW_Button button, int action, int mods);
         static void scrollCallback(GLFWwindow* window, double xOffset, double yOffset);
         static void cursorPosCallback(GLFWwindow* window, double x, double y);
         static void cursorEnterCallback(GLFWwindow* window, int entered);
     };
 
-    class CVulkanInput {
+    class CGemsInput {
     public:
-        explicit CVulkanInput(const window::CVulkanWindow& window);
+        explicit CGemsInput(const window::CGemsGlfwWindow& window);
 
-        ~CVulkanInput() = default;
+        ~CGemsInput() = default;
 
-        CLASS_NO_COPY_NO_MOVE(CVulkanInput)
+        CLASS_NO_COPY_NO_MOVE(CGemsInput)
+
+        operator api::input::CClientInput();
 
         void update();
 
-        [[nodiscard]] CVulkanKeyboard& keyboard() noexcept {
+        [[nodiscard]] CGemsKeyboard& keyboard() noexcept {
             return _keyboard;
         }
 
-        [[nodiscard]] const CVulkanKeyboard& keyboard() const noexcept {
+        [[nodiscard]] const CGemsKeyboard& keyboard() const noexcept {
             return _keyboard;
         }
 
-        [[nodiscard]] CVulkanMouse& mouse() noexcept {
+        [[nodiscard]] CGemsMouse& mouse() noexcept {
             return _mouse;
         }
 
-        [[nodiscard]] const CVulkanMouse& mouse() const noexcept {
+        [[nodiscard]] const CGemsMouse& mouse() const noexcept {
             return _mouse;
         }
 
     private:
-        CVulkanKeyboard _keyboard;
-        CVulkanMouse _mouse;
+        CGemsKeyboard _keyboard;
+        CGemsMouse _mouse;
 
-        std::unique_ptr<CVulkanGlfwInputAdapter> _glfwAdapter;
+        std::unique_ptr<CGemsGlfwInputAdapter> _glfwAdapter;
     };
 
-    extern std::unique_ptr<CVulkanInput> ClientInput;
+    extern std::unique_ptr<CGemsInput> ClientInput;
 
-    void setupInput(const window::CVulkanWindow& window);
+    void setupInput(const window::CGemsGlfwWindow& window);
 
     void updateInput();
 

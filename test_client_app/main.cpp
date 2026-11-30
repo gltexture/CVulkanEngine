@@ -1,10 +1,10 @@
 #include <iostream>
 
-#include "client/client_runtime.h"
-#include "core/utility/exceptions.h"
-#include "core/utility/logging.h"
+#include "../src/client/client_runtime.h"
+#include "../src/core/utility/exceptions.h"
+#include "../src/core/utility/logging.h"
 
-using namespace cvulkan;
+using namespace cgems;
 
 int main() {
     {
@@ -30,14 +30,18 @@ int main() {
         });
     }
     {
-        exc::crash::CCrashReporter::initialize();
+        exc::crash::CCrashReporter::initialize(io::ROOT_RESOLVER / io::OUTPUT_CLIENT);
     }
     {
         std::cout << "cpp " << __cplusplus << '\n';
         try {
-            client::CVulkanClientRuntime({"TestVulkan", 1280, 720});
+            client::CGemsClientRuntime({
+                ._title = "TestVulkan",
+                ._windowWidth = 1280,
+                ._windowHeight = 720
+            });
         }
-        catch (const exc::CVulkanException e) {
+        catch (const exc::CGemsException& e) {
             std::cerr << "Exception: " << e.what() << '\n';
             std::cerr << e.getStacktrace();
             throw;

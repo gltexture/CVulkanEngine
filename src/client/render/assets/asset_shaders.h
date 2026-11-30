@@ -7,12 +7,13 @@
 
 #include "client/render/vulkan_shaders.h"
 #include "core/utility/exceptions.h"
+#include <shaderc/shaderc.h>
 
-namespace cvulkan::io {
-    class CVulkanResourcePath;
+namespace cgems::io {
+    class CGemsResourcePath;
 }
 
-namespace cvulkan::client::render::asset {
+namespace cgems::client::render::asset {
     [[nodiscard]] inline shaderc_shader_kind toShadercKind(const VkShaderStageFlagBits stage) {
         switch (stage) {
             case VK_SHADER_STAGE_VERTEX_BIT:
@@ -28,17 +29,17 @@ namespace cvulkan::client::render::asset {
             case VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT:
                 return shaderc_glsl_tess_evaluation_shader;
             default:
-                throw exc::CVulkanException("Unsupported Vulkan shader stage");
+                throw exc::CGemsException("Unsupported Vulkan shader stage");
         }
     }
 
     namespace shaderCompile {
         std::vector<char> compileShader(const std::string& shaderName, const std::string& shaderCode, uint32_t shaderType);
 
-        void compileShaderIfOutOfDate(const io::CVulkanResourcePath& shaderSourceFile, uint32_t shaderType);
+        void compileShaderIfOutOfDate(const io::CGemsResourcePath& shaderSourceFile, uint32_t shaderType);
     }
 
     namespace shaderLoad {
-        shader::CVulkanShaderModule compileAndLoadShader(const vk::CVulkanContext& context, const io::CVulkanResourcePath& shaderSourceFile, VkShaderStageFlagBits vkStage, const VkSpecializationInfo* vkSpecializationInfo);
+        shader::CGemsVkShaderModule compileAndLoadShader(const vk::CGemsVkContext& context, const io::CGemsResourcePath& shaderSourceFile, VkShaderStageFlagBits vkStage, const VkSpecializationInfo* vkSpecializationInfo);
     }
 }

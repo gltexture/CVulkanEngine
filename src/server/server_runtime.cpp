@@ -4,6 +4,6 @@
 
 #include "server_runtime.h"
 
-namespace cvulkan::server {
+namespace cgems::server {
 
 }

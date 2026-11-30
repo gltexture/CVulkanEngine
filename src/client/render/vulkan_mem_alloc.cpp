@@ -8,8 +8,8 @@
 #define VMA_STATIC_VULKAN_FUNCTIONS 1
 #define VMA_DYNAMIC_VULKAN_FUNCTIONS 0
 
-namespace cvulkan::client::render::vk::memalloc {
-    CVulkan_VkMemoryAllocator::CVulkan_VkMemoryAllocator(const VkInstance& instance, const VkDevice& device, const VkPhysicalDevice& physicalDevice) {
+namespace cgems::client::render::vk::memalloc {
+    CGemsVmaMemoryAllocator::CGemsVmaMemoryAllocator(const VkInstance& instance, const VkDevice& device, const VkPhysicalDevice& physicalDevice) {
         constexpr VmaVulkanFunctions vulkanFunctions {
             .vkGetInstanceProcAddr = &vkGetInstanceProcAddr,
             .vkGetDeviceProcAddr = &vkGetDeviceProcAddr
@@ -20,14 +20,14 @@ namespace cvulkan::client::render::vk::memalloc {
             .device = device,
             .pVulkanFunctions = &vulkanFunctions,
             .instance = instance,
-            .vulkanApiVersion = CVULKAN_VK_API_VER,
+            .vulkanApiVersion = CGEMS_VK_API_VER,
         };
 
         util::vkCheck(vmaCreateAllocator(&allocatorCreateInfo, &this->_vmaAllocator), "Failed to create VMA allocator");
         log::info("Created VMA");
     }
 
-    CVulkan_VkMemoryAllocator::~CVulkan_VkMemoryAllocator() {
+    CGemsVmaMemoryAllocator::~CGemsVmaMemoryAllocator() {
         if (this->_vmaAllocator != VK_NULL_HANDLE) {
             vmaDestroyAllocator(this->_vmaAllocator);
             this->_vmaAllocator = VK_NULL_HANDLE;

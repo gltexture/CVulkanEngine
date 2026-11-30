@@ -9,27 +9,27 @@
 #include "client/render/vulkan_render_core.h"
 #include "client/render/vulkan_buffers.h"
 
-namespace cvulkan::client::render::structs {
-    //struct CVulkanRawMeshData {
+namespace cgems::client::render::structs {
+    //struct CGemsRawMeshData {
     //    std::string id;
     //    std::vector<float> positions;
     //    std::vector<float> uv;
     //    std::vector<uint32_t> indices;
     //};
 
-    struct CVulkanMaterial {
+    struct CGemsMaterial {
         std::string _id;
         bool _hasTransparency;
     };
 
-    class CVulkanVertexBufferStruct {
+    class CGemsVkVertexBufferStruct {
     public:
-        explicit CVulkanVertexBufferStruct(const vk::CVulkanContext& context) : _context{context} {
+        explicit CGemsVkVertexBufferStruct(const vk::CGemsVkContext& context) : _context{context} {
         }
-        ~CVulkanVertexBufferStruct();
+        ~CGemsVkVertexBufferStruct();
 
-        CLASS_NO_COPY_NO_MOVEASSIGN(CVulkanVertexBufferStruct);
-        CVulkanVertexBufferStruct(CVulkanVertexBufferStruct&& other) noexcept :
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsVkVertexBufferStruct);
+        CGemsVkVertexBufferStruct(CGemsVkVertexBufferStruct&& other) noexcept :
         _context{other._context},
         _vkPipelineVertexInputStateCreateInfo{other._vkPipelineVertexInputStateCreateInfo},
         _vkVertexInputAttributeDescriptions{std::move(other._vkVertexInputAttributeDescriptions)},
@@ -43,56 +43,56 @@ namespace cvulkan::client::render::structs {
         }
 
     protected:
-        const vk::CVulkanContext& _context;
+        const vk::CGemsVkContext& _context;
         VkPipelineVertexInputStateCreateInfo _vkPipelineVertexInputStateCreateInfo{};
         std::vector<VkVertexInputAttributeDescription> _vkVertexInputAttributeDescriptions{};
         std::vector<VkVertexInputBindingDescription> _vkVertexInputBindingDescriptions{};
     };
 
-    class CVulkanMeshVertexBufferStruct : public CVulkanVertexBufferStruct {
+    class CGemsVkMeshVertexBufferStruct : public CGemsVkVertexBufferStruct {
     public:
         static constexpr uint32_t NUMBER_OF_ATTRIBUTES = 2;
         static constexpr uint32_t POSITION_COMPONENTS = 3;
         static constexpr uint32_t UV_COMPONENTS = 2;
 
-        explicit CVulkanMeshVertexBufferStruct(const vk::CVulkanContext& context);
-        ~CVulkanMeshVertexBufferStruct();
+        explicit CGemsVkMeshVertexBufferStruct(const vk::CGemsVkContext& context);
+        ~CGemsVkMeshVertexBufferStruct();
 
-        CLASS_NO_COPY_NO_MOVEASSIGN(CVulkanMeshVertexBufferStruct);
-        CVulkanMeshVertexBufferStruct(CVulkanMeshVertexBufferStruct&& other) noexcept = default;
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsVkMeshVertexBufferStruct);
+        CGemsVkMeshVertexBufferStruct(CGemsVkMeshVertexBufferStruct&& other) noexcept = default;
     };
 
-    class CVulkanImGuiVertexBufferStruct : public CVulkanVertexBufferStruct {
+    class CGemsVkImGuiVertexBufferStruct : public CGemsVkVertexBufferStruct {
     public:
         static constexpr uint32_t NUMBER_OF_ATTRIBUTES = 3;
         static constexpr uint32_t VERTEX_SIZE = sizeof(float) * 5;
 
-        explicit CVulkanImGuiVertexBufferStruct(const vk::CVulkanContext& context);
-        ~CVulkanImGuiVertexBufferStruct();
+        explicit CGemsVkImGuiVertexBufferStruct(const vk::CGemsVkContext& context);
+        ~CGemsVkImGuiVertexBufferStruct();
 
-        CLASS_NO_COPY_NO_MOVEASSIGN(CVulkanImGuiVertexBufferStruct);
-        CVulkanImGuiVertexBufferStruct(CVulkanImGuiVertexBufferStruct&& other) noexcept = default;
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsVkImGuiVertexBufferStruct);
+        CGemsVkImGuiVertexBufferStruct(CGemsVkImGuiVertexBufferStruct&& other) noexcept = default;
     };
 
-    class CVulkanMesh {
+    class CGemsMesh {
     public:
-        CVulkanMesh(std::string  id, vk::CVulkanBuffer&& verticesBuffer, vk::CVulkanBuffer&& indicesBuffer, const uint32_t& numIndices, std::string  materialId);
+        CGemsMesh(std::string  id, vk::CGemsVkBuffer&& verticesBuffer, vk::CGemsVkBuffer&& indicesBuffer, const uint32_t& numIndices, std::string  materialId);
 
-        ~CVulkanMesh();
+        ~CGemsMesh();
 
-        CLASS_NO_COPY_NO_MOVEASSIGN(CVulkanMesh);
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsMesh);
 
-        CVulkanMesh(CVulkanMesh&& other) noexcept = default;
+        CGemsMesh(CGemsMesh&& other) noexcept = default;
 
         [[nodiscard]] const std::string& id() const {
             return _id;
         }
 
-        [[nodiscard]] const vk::CVulkanBuffer& verticesBuffer() const {
+        [[nodiscard]] const vk::CGemsVkBuffer& verticesBuffer() const {
             return _verticesBuffer;
         }
 
-        [[nodiscard]] const vk::CVulkanBuffer& indicesBuffer() const {
+        [[nodiscard]] const vk::CGemsVkBuffer& indicesBuffer() const {
             return _indicesBuffer;
         }
 
@@ -106,36 +106,36 @@ namespace cvulkan::client::render::structs {
 
     private:
         std::string _id;
-        vk::CVulkanBuffer _verticesBuffer;
-        vk::CVulkanBuffer _indicesBuffer;
+        vk::CGemsVkBuffer _verticesBuffer;
+        vk::CGemsVkBuffer _indicesBuffer;
         uint32_t _numIndices;
         std::string _materialId;
     };
 
-    class CVulkanModel {
+    class CGemsModel {
     public:
-        explicit CVulkanModel(std::string  id);
+        explicit CGemsModel(std::string  id);
 
-        ~CVulkanModel();
+        ~CGemsModel();
 
-        CLASS_NO_COPY_NO_MOVEASSIGN(CVulkanModel);
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsModel);
 
-        CVulkanModel(CVulkanModel&& other) noexcept = default;
+        CGemsModel(CGemsModel&& other) noexcept = default;
 
         [[nodiscard]] const std::string& id() const {
             return _id;
         }
 
-        [[nodiscard]] std::vector<CVulkanMesh>& meshes() {
+        [[nodiscard]] std::vector<CGemsMesh>& meshes() {
             return _meshes;
         }
 
-        [[nodiscard]] const std::vector<CVulkanMesh>& meshes() const {
+        [[nodiscard]] const std::vector<CGemsMesh>& meshes() const {
             return _meshes;
         }
 
     private:
         std::string _id;
-        std::vector<CVulkanMesh> _meshes{};
+        std::vector<CGemsMesh> _meshes{};
     };
 }

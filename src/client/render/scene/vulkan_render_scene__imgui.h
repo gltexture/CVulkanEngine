@@ -10,20 +10,20 @@
 #include "client/render/vulkan_config.hpp"
 #include "core/utility/io.h"
 
-namespace cvulkan::client::render::cache {
-    class CVulkanCacheCollection;
+namespace cgems::client::cache {
+    class CGemsCacheCollection;
 }
 
-namespace cvulkan::client::render::asset {
-    class CVulkanTexture2D;
+namespace cgems::client::render::asset {
+    class CGemsAssetTexture2D;
 }
 
-namespace cvulkan::client::render::vk {
-    class CVulkanDescriptorAllocator;
-    class CVulkanContext;
+namespace cgems::client::render::vk {
+    class CGemsVkDescriptorAllocator;
+    class CGemsVkContext;
 }
 
-namespace cvulkan::client::render::scene::imgui {
+namespace cgems::client::render::scene::imgui {
     constexpr std::string_view DESC_ID_FONT_TEXTURE = "DESC_ID_FONT_TEXTURE";
     constexpr VkFormat COLOR_FORMAT {VK_FORMAT_R16G16B16A16_SFLOAT};
 
@@ -31,49 +31,49 @@ namespace cvulkan::client::render::scene::imgui {
         VkDescriptorSet descriptorSet;
     };
 
-    struct CVulkanImGuiTextureData {
+    struct CGemsVkImGuiTextureData {
     private:
         inline static std::atomic_uint64_t _nextId{0};
 
     public:
         ImTextureID _id;
-        io::CVulkanResourcePath _texturePath;
+        io::CGemsResourcePath _texturePath;
 
-        explicit CVulkanImGuiTextureData(io::CVulkanResourcePath texturePath) : _id(_nextId.fetch_add(1, std::memory_order_relaxed)), _texturePath(std::move(texturePath)) {}
+        explicit CGemsVkImGuiTextureData(io::CGemsResourcePath texturePath) : _id(_nextId.fetch_add(1, std::memory_order_relaxed)), _texturePath(std::move(texturePath)) {}
     };
 
-    class CVulkanImGuiRenderer {
+    class CGemsVkImGuiRenderer {
     public:
-        CVulkanImGuiRenderer(const vk::CVulkanContext& context, vk::CVulkanDescriptorAllocator& descriptorAllocator, const vk::CVulkanAttachment2D& dstAttachment, cache::CVulkanCacheCollection& caches);
-        ~CVulkanImGuiRenderer();
+        CGemsVkImGuiRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const vk::CGemsVkAttachment2D& dstAttachment, cache::CGemsCacheCollection& caches);
+        ~CGemsVkImGuiRenderer();
 
-        CLASS_NO_COPY_NO_MOVE(CVulkanImGuiRenderer);
+        CLASS_NO_COPY_NO_MOVE(CGemsVkImGuiRenderer);
 
-        void renderImGui(const vk::CVulkanCommandBuffer& commandBuffer, const vk::CVulkanAttachment2D& dstAttachment, uint32_t imageIndex);
+        void renderImGui(const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkAttachment2D& dstAttachment, uint32_t imageIndex);
 
-        void onResize(const vk::CVulkanAttachment2D& dstAttachment);
+        void onResize(const vk::CGemsVkAttachment2D& dstAttachment);
 
-        void loadTextures(std::span<CVulkanImGuiTextureData> textures);
+        void loadTextures(std::span<CGemsVkImGuiTextureData> textures);
 
     protected:
         void renderImGuiWindow();
 
-        void createRenderingData(const vk::CVulkanAttachment2D& dstAttachment);
+        void createRenderingData(const vk::CGemsVkAttachment2D& dstAttachment);
         void initImGui();
         void updateBuffers(uint32_t idx);
 
     private:
-        const vk::CVulkanContext& _context;
-        vk::CVulkanDescriptorAllocator& _descriptorAllocator;
-        cache::CVulkanCacheCollection& _caches;
+        const vk::CGemsVkContext& _context;
+        vk::CGemsVkDescriptorAllocator& _descriptorAllocator;
+        cache::CGemsCacheCollection& _caches;
         VkRenderingAttachmentInfo _vkColorAttachmentInfo {};
         VkRenderingInfo _vkRenderingInfo {};
-        std::array<std::unique_ptr<vk::CVulkanBuffer>, renderConfig::MAX_FRAMES_IN_FLIGHT> _vtxBuffers{};
-        std::array<std::unique_ptr<vk::CVulkanBuffer>, renderConfig::MAX_FRAMES_IN_FLIGHT> _idxBuffers{};
-        std::unique_ptr<vk::CVulkanSampler> _fontTextureSampler {};
-        std::unique_ptr<asset::CVulkanTexture2D> _fontTexture {};
-        std::unique_ptr<vk::CVulkanPipeline> _imguiPipeline {};
-        std::unique_ptr<vk::CVulkanDescriptorSetLayout> _descriptorSetLayout_texture {};
+        std::array<std::unique_ptr<vk::CGemsVkBuffer>, renderConfig::MAX_FRAMES_IN_FLIGHT> _vtxBuffers{};
+        std::array<std::unique_ptr<vk::CGemsVkBuffer>, renderConfig::MAX_FRAMES_IN_FLIGHT> _idxBuffers{};
+        std::unique_ptr<vk::CGemsVkSampler> _fontTextureSampler {};
+        std::unique_ptr<asset::CGemsAssetTexture2D> _fontTexture {};
+        std::unique_ptr<vk::CGemsVkPipeline> _imguiPipeline {};
+        std::unique_ptr<vk::CGemsVkDescriptorSetLayout> _descriptorSetLayout_texture {};
         std::unordered_map<ImTextureID, VkDescriptorSet> _guiTextures;
         std::unique_ptr<ImGuiTexturePtr> _texturePtr {};
     };

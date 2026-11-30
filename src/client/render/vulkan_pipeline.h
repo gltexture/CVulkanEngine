@@ -6,86 +6,87 @@
 
 #include "core/utility/system.h"
 #include <span>
+#include "client/cache/client_cache.h"
 
-namespace cvulkan::client::render::shader {
-    class CVulkanShaderModule;
+namespace cgems::client::render::shader {
+    class CGemsVkShaderModule;
 }
 
-namespace cvulkan::client::render::vk {
-    class CVulkanDescriptorSetLayout;
-    struct CVulkanPushConstantRange;
-    class CVulkanContext;
+namespace cgems::client::render::vk {
+    class CGemsVkDescriptorSetLayout;
+    struct CGemsVkPushConstantRange;
+    class CGemsVkContext;
 
-    using CRef_CVulkanDescriptorSetLayout = const std::reference_wrapper<const CVulkanDescriptorSetLayout>;
-    using CRef_CVulkanShaderModule = const std::reference_wrapper<const shader::CVulkanShaderModule>;
-    using CRef_CVulkanPushConstantRange = const std::reference_wrapper<const CVulkanPushConstantRange>;
+    using CRef_CGemsVkDescriptorSetLayout = const std::reference_wrapper<const CGemsVkDescriptorSetLayout>;
+    using CRef_CGemsVkShaderModule = const std::reference_wrapper<const shader::CGemsVkShaderModule>;
+    using CRef_CGemsVkPushConstantRange = const std::reference_wrapper<const CGemsVkPushConstantRange>;
 
-    struct CVulkanPushConstantRange {
+    struct CGemsVkPushConstantRange {
         uint32_t _stage;
         uint32_t _offset;
         uint32_t _size;
     };
 
-    class CVulkanPipelineCache {
+    class CGemsVkPipelineCache {
     public:
-        explicit CVulkanPipelineCache(const CVulkanContext& context);
+        explicit CGemsVkPipelineCache(const CGemsVkContext& context);
 
-        ~CVulkanPipelineCache();
+        ~CGemsVkPipelineCache();
 
-        CLASS_NO_COPY(CVulkanPipelineCache);
+        CLASS_NO_COPY(CGemsVkPipelineCache);
 
         [[nodiscard]] VkPipelineCache vkPipelineCache() const {
             return _vkPipelineCache;
         }
 
     private:
-        const CVulkanContext& _context;
+        const CGemsVkContext& _context;
         VkPipelineCache _vkPipelineCache{};
     };
 
-    class CVulkanPipelineBuildInfo {
+    class CGemsVkPipelineBuildInfo {
     public:
-        CVulkanPipelineBuildInfo(
-            std::span<const CRef_CVulkanDescriptorSetLayout> descriptorSetLayouts,
-            std::span<const CRef_CVulkanShaderModule> shaderModules,
-            std::span<const CRef_CVulkanPushConstantRange> pushConstantRanges,
+        CGemsVkPipelineBuildInfo(
+            std::span<const CRef_CGemsVkDescriptorSetLayout> descriptorSetLayouts,
+            std::span<const CRef_CGemsVkShaderModule> shaderModules,
+            std::span<const CRef_CGemsVkPushConstantRange> pushConstantRanges,
             const VkPipelineVertexInputStateCreateInfo& vkVertexInputInfo,
             std::span<const VkFormat> vkColorFormats,
             VkFormat vkDepthFormat,
             bool useBlend
         );
 
-        CVulkanPipelineBuildInfo(
-            std::span<const CRef_CVulkanDescriptorSetLayout> descriptorSetLayouts,
-            std::span<const CRef_CVulkanShaderModule> shaderModules,
-            std::span<const CRef_CVulkanPushConstantRange> pushConstantRanges,
+        CGemsVkPipelineBuildInfo(
+            std::span<const CRef_CGemsVkDescriptorSetLayout> descriptorSetLayouts,
+            std::span<const CRef_CGemsVkShaderModule> shaderModules,
+            std::span<const CRef_CGemsVkPushConstantRange> pushConstantRanges,
             const VkPipelineVertexInputStateCreateInfo& vkVertexInputInfo,
             std::span<const VkFormat> vkColorFormats,
             bool useBlend
         );
 
-        CVulkanPipelineBuildInfo(
-            std::span<const CRef_CVulkanDescriptorSetLayout> descriptorSetLayouts,
-            std::span<const CRef_CVulkanShaderModule> shaderModules,
-            std::span<const CRef_CVulkanPushConstantRange> pushConstantRanges,
+        CGemsVkPipelineBuildInfo(
+            std::span<const CRef_CGemsVkDescriptorSetLayout> descriptorSetLayouts,
+            std::span<const CRef_CGemsVkShaderModule> shaderModules,
+            std::span<const CRef_CGemsVkPushConstantRange> pushConstantRanges,
             const VkPipelineVertexInputStateCreateInfo& vkVertexInputInfo,
             std::initializer_list<VkFormat> vkColorFormats,
             VkFormat vkDepthFormat,
             bool useBlend
         );
 
-        CVulkanPipelineBuildInfo(
-            std::span<const CRef_CVulkanDescriptorSetLayout> descriptorSetLayouts,
-            std::span<const CRef_CVulkanShaderModule> shaderModules,
-            std::span<const CRef_CVulkanPushConstantRange> pushConstantRanges,
+        CGemsVkPipelineBuildInfo(
+            std::span<const CRef_CGemsVkDescriptorSetLayout> descriptorSetLayouts,
+            std::span<const CRef_CGemsVkShaderModule> shaderModules,
+            std::span<const CRef_CGemsVkPushConstantRange> pushConstantRanges,
             const VkPipelineVertexInputStateCreateInfo& vkVertexInputInfo,
             std::initializer_list<VkFormat> vkColorFormats,
             bool useBlend
         );
 
-        ~CVulkanPipelineBuildInfo() = default;
+        ~CGemsVkPipelineBuildInfo() = default;
 
-        CLASS_NO_COPY_NO_MOVEASSIGN(CVulkanPipelineBuildInfo);
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsVkPipelineBuildInfo);
 
         [[nodiscard]] std::span<const VkFormat> vkColorFormats() const {
             return _vkColorFormats;
@@ -95,15 +96,15 @@ namespace cvulkan::client::render::vk {
             return _vkDepthFormat;
         }
 
-        [[nodiscard]] std::span<CRef_CVulkanPushConstantRange> pushConstantRanges() const {
+        [[nodiscard]] std::span<CRef_CGemsVkPushConstantRange> pushConstantRanges() const {
             return _pushConstantRanges;
         }
 
-        [[nodiscard]] std::span<CRef_CVulkanShaderModule> shaderModules() const {
+        [[nodiscard]] std::span<CRef_CGemsVkShaderModule> shaderModules() const {
             return _shaderModules;
         }
 
-        [[nodiscard]] std::span<CRef_CVulkanDescriptorSetLayout> descriptorSetLayouts() const {
+        [[nodiscard]] std::span<CRef_CGemsVkDescriptorSetLayout> descriptorSetLayouts() const {
             return _descriptorSetLayouts;
         }
 
@@ -118,20 +119,20 @@ namespace cvulkan::client::render::vk {
     private:
         const std::span<const VkFormat> _vkColorFormats{};
         const VkFormat _vkDepthFormat{};
-        const std::span<CRef_CVulkanPushConstantRange> _pushConstantRanges;
-        const std::span<CRef_CVulkanShaderModule> _shaderModules;
-        const std::span<CRef_CVulkanDescriptorSetLayout> _descriptorSetLayouts;
+        const std::span<CRef_CGemsVkPushConstantRange> _pushConstantRanges;
+        const std::span<CRef_CGemsVkShaderModule> _shaderModules;
+        const std::span<CRef_CGemsVkDescriptorSetLayout> _descriptorSetLayouts;
         const VkPipelineVertexInputStateCreateInfo _vkVertexInputInfo{};
         const bool _useBlend;
     };
 
-    class CVulkanPipeline {
+    class CGemsVkPipeline {
     public:
-        CVulkanPipeline(const CVulkanContext& context, const CVulkanPipelineBuildInfo& buildInfo);
+        CGemsVkPipeline(const CGemsVkContext& context, const CGemsVkPipelineBuildInfo& buildInfo);
 
-        ~CVulkanPipeline();
+        ~CGemsVkPipeline();
 
-        CLASS_NO_COPY(CVulkanPipeline);
+        CLASS_NO_COPY(CGemsVkPipeline);
 
         [[nodiscard]] VkPipeline vkPipeline() const {
             return _vkPipeline;
@@ -145,7 +146,7 @@ namespace cvulkan::client::render::vk {
         static void validateVertexInputState(const VkPipelineVertexInputStateCreateInfo& info);
 
     private:
-        const CVulkanContext& _context;
+        const CGemsVkContext& _context;
         VkPipeline _vkPipeline{};
         VkPipelineLayout _vkPipelineLayout{};
     };

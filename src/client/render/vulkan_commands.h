@@ -5,22 +5,21 @@
 #pragma once
 #include "vulkan_render_core.h"
 
-namespace cvulkan::client::render::vk {
-    struct CVulkanInheritanceInfo {
+namespace cgems::client::render::vk {
+    struct CGemsVkInheritanceInfo {
         const VkFormat depthFormat;
         const std::vector<VkFormat> colorFormats;
         const VkSampleCountFlagBits rasterizationSamples;
     };
 
-    class CVulkanCommandPool {
+    class CGemsVkCommandPool {
     public:
-        CVulkanCommandPool(const CVulkanContext& context, uint32_t queueFamilyIndex, bool supportReset);
+        CGemsVkCommandPool(const CGemsVkContext& context, uint32_t queueFamilyIndex, bool supportReset);
+        ~CGemsVkCommandPool();
 
-        ~CVulkanCommandPool();
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsVkCommandPool)
 
-        CLASS_NO_COPY_NO_MOVEASSIGN(CVulkanCommandPool)
-
-        CVulkanCommandPool(CVulkanCommandPool&& other) noexcept
+        CGemsVkCommandPool(CGemsVkCommandPool&& other) noexcept
             : _context{other._context}, _vkCommandPool{other._vkCommandPool}, _queueFamilyIndex{other._queueFamilyIndex}, _supportReset{other._supportReset} {
             other._vkCommandPool = VK_NULL_HANDLE;
         }
@@ -32,22 +31,21 @@ namespace cvulkan::client::render::vk {
         }
 
     private:
-        const CVulkanContext& _context;
+        const CGemsVkContext& _context;
         VkCommandPool _vkCommandPool{};
         const uint32_t _queueFamilyIndex;
         const bool _supportReset;
     };
 
-    class CVulkanCommandBuffer {
+    class CGemsVkCommandBuffer {
     public:
-        CVulkanCommandBuffer(const CVulkanContext& context, const CVulkanCommandPool& commandPool, const bool primary, const bool oneTimeSubmit);
+        CGemsVkCommandBuffer(const CGemsVkContext& context, const CGemsVkCommandPool& commandPool, bool primary, bool oneTimeSubmit);
+        ~CGemsVkCommandBuffer();
 
-        ~CVulkanCommandBuffer();
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsVkCommandBuffer)
 
-        CLASS_NO_COPY_NO_MOVEASSIGN(CVulkanCommandBuffer)
-
-        CVulkanCommandBuffer(CVulkanCommandBuffer&& other) noexcept
-            : _context{other._context}, _vkCommandBuffer{other._vkCommandBuffer}, _commandPool{other._commandPool}, _primary(other._primary), _oneTimeSubmit(other._oneTimeSubmit) {
+        CGemsVkCommandBuffer(CGemsVkCommandBuffer&& other) noexcept
+        : _context{other._context}, _vkCommandBuffer{other._vkCommandBuffer}, _commandPool{other._commandPool}, _primary(other._primary), _oneTimeSubmit(other._oneTimeSubmit) {
             other._vkCommandBuffer = VK_NULL_HANDLE;
         }
 
@@ -55,11 +53,11 @@ namespace cvulkan::client::render::vk {
             this->beginRecording(nullptr);
         }
 
-        void beginRecording(const CVulkanInheritanceInfo* inheritance_info) const;
+        void beginRecording(const CGemsVkInheritanceInfo* inheritance_info) const;
 
         void endRecording() const;
 
-        void submitAndWait(const CVulkanQueue& queue) const;
+        void submitAndWait(const CGemsVkQueue& queue) const;
 
         void reset() const;
 
@@ -67,28 +65,28 @@ namespace cvulkan::client::render::vk {
             return _vkCommandBuffer;
         }
 
-        [[nodiscard]] const CVulkanCommandPool& commandPool() const {
+        [[nodiscard]] const CGemsVkCommandPool& commandPool() const {
             return _commandPool;
         }
 
     private:
-        const CVulkanContext& _context;
+        const CGemsVkContext& _context;
         VkCommandBuffer _vkCommandBuffer{};
-        const CVulkanCommandPool& _commandPool;
+        const CGemsVkCommandPool& _commandPool;
         const bool _primary;
         const bool _oneTimeSubmit;
     };
 
-    class CVulkanQueue {
+    class CGemsVkQueue {
     public:
-        explicit CVulkanQueue(const CVulkanContext& context, uint32_t queueFamilyIndex, uint32_t queueIndex);
+        explicit CGemsVkQueue(const CGemsVkContext& context, uint32_t queueFamilyIndex, uint32_t queueIndex);
 
-        ~CVulkanQueue() = default;
+        ~CGemsVkQueue() = default;
 
-        CLASS_NO_COPY(CVulkanQueue);
+        CLASS_NO_COPY(CGemsVkQueue);
 
         void submitQueue(const std::vector<VkCommandBufferSubmitInfo>& commandSubmitInfos, const std::vector<VkSemaphoreSubmitInfo>* waitSemaphores, const std::vector<VkSemaphoreSubmitInfo>* signalSemaphores,
-                         const sync::CVulkanFence* fence) const;
+                         const sync::CGemsVkFence* fence) const;
 
         [[nodiscard]] VkQueue vkQueue() const {
             return _vkQueue;
@@ -99,7 +97,7 @@ namespace cvulkan::client::render::vk {
         }
 
     private:
-        const CVulkanContext& _context;
+        const CGemsVkContext& _context;
         VkQueue _vkQueue{};
         uint32_t _queueFamilyIndex{};
     };

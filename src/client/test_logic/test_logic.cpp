@@ -15,18 +15,18 @@
 #include "client/render/scene/vulkan_render_scene__imgui.h"
 #include "core/utility/io.h"
 
-namespace cvulkan::test_logic {
+namespace cgems::test_logic {
     constexpr static float MOUSE_SENSITIVITY = 0.5f;
     constexpr static float MOVEMENT_SPEED = 5.0f;
 
     static client::render::scene::deferred::context::ModelId SCENE_MODEL_ID{};
 
-    void initSceneResources(client::render::scene::deferred::context::CVulkanSceneResourcesInitializer& sceneResourcesInitializer) {
-        SCENE_MODEL_ID = sceneResourcesInitializer.loadModelWithMaterials(io::CVulkanResourcePath{"limbo_final/limbo.gltf"});
+    void initSceneResources(client::render::scene::deferred::context::CGemsSceneResourcesInitializer& sceneResourcesInitializer) {
+        SCENE_MODEL_ID = sceneResourcesInitializer.loadModelWithMaterials(io::CGemsResourcePath{"limbo_final/limbo.gltf"});
     }
 
-    void initSceneObjects(client::render::entity::CVulkanSceneEntitiesCollection& entitiesCollection) {
-        client::render::entity::CVulkanSceneEntity entity = {"CubeEnt", SCENE_MODEL_ID};
+    void initSceneObjects(client::render::entity::CGemsSceneEntitiesCollection& entitiesCollection) {
+        client::render::entity::CGemsSceneEntity entity = {"CubeEnt", SCENE_MODEL_ID};
         entity.transform()._position = {0.0f, 0.0f, -6.0f};
         entity.transform()._rotation = glm::angleAxis(glm::radians(0.0f), glm::vec3(1.0f, 1.0f, 1.0f));
         entitiesCollection.addEntity(std::move(entity));
@@ -76,7 +76,7 @@ namespace cvulkan::test_logic {
         }
     }
 
-    std::vector<client::render::scene::imgui::CVulkanImGuiTextureData> iniImGui() {
+    std::vector<client::render::scene::imgui::CGemsVkImGuiTextureData> iniImGui() {
         return {};
     }
 

@@ -7,21 +7,21 @@
 #include "CrashCatch.hpp"
 #include "io.h"
 
-namespace cvulkan::exc {
-    void crash::CCrashReporter::initialize() {
+namespace cgems::exc {
+    void crash::CCrashReporter::initialize(const std::filesystem::path& crashFolder) {
         CrashCatch::Config config{};
 
         config.appVersion = "1.0.0";
         config.buildConfig = "Release";
 
-        config.dumpFolder = io::_OUT_RESOLVER / io::CRASH_LOGS;
+        config.dumpFolder = crashFolder / io::CRASH_LOGS;
 
         config.enableTextLog = true;
         config.includeStackTrace = true;
 
         config.showCrashDialog = false;
 
-        config.additionalNotes = "CVulkanEngine";
+        config.additionalNotes = "CGemsEngine";
 
         config.onCrash = [](const CrashCatch::CrashContext& ctx) {
             std::cerr << "Crash detected!\n";

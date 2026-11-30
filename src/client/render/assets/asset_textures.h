@@ -4,26 +4,28 @@
 
 #pragma once
 #include <filesystem>
+#include <vulkan/vulkan_core.h>
 
 #include "core/utility/system.h"
+#include "glm/vec2.hpp"
 
-namespace cvulkan::client::render::vk {
-    class CVulkanCommandBuffer;
-    class CVulkanContext;
-    class CVulkanBuffer;
-    class CVulkanImage2DView;
-    class CVulkanImage2D;
+namespace cgems::client::render::vk {
+    class CGemsVkCommandBuffer;
+    class CGemsVkContext;
+    class CGemsVkBuffer;
+    class CGemsVkImage2DView;
+    class CGemsVkImage2D;
 }
 
-namespace cvulkan::client::render::asset {
-    struct CVulkanImageSrc {
-        ~CVulkanImageSrc();
+namespace cgems::client::render::asset {
+    struct CGemsAssetImageSrc {
+        ~CGemsAssetImageSrc();
 
-        CVulkanImageSrc(unsigned char* data, const size_t dataSize, const glm::ivec2 size, const uint32_t channels)
+        CGemsAssetImageSrc(unsigned char* data, const size_t dataSize, const glm::ivec2 size, const uint32_t channels)
             : _data(data), _dataSize(dataSize), _size(size), _channels(channels) {
         }
 
-        CLASS_NO_COPY(CVulkanImageSrc);
+        CLASS_NO_COPY(CGemsAssetImageSrc);
 
         bool _genMipMaps{true};
         bool _dataHandle{true};
@@ -33,21 +35,21 @@ namespace cvulkan::client::render::asset {
         uint32_t _channels;
     };
 
-    class CVulkanTexture2D {
+    class CGemsAssetTexture2D {
     public:
-        CVulkanTexture2D(const vk::CVulkanContext& context, std::string id, const CVulkanImageSrc& imageSrc, const VkFormat& format);
+        CGemsAssetTexture2D(const vk::CGemsVkContext& context, std::string id, const CGemsAssetImageSrc& imageSrc, const VkFormat& format);
 
-        ~CVulkanTexture2D();
+        ~CGemsAssetTexture2D();
 
-        CLASS_NO_COPY(CVulkanTexture2D);
+        CLASS_NO_COPY(CGemsAssetTexture2D);
 
-        CVulkanTexture2D(CVulkanTexture2D&& other) noexcept;
+        CGemsAssetTexture2D(CGemsAssetTexture2D&& other) noexcept;
 
-        CVulkanTexture2D& operator=(CVulkanTexture2D&& other) noexcept;
+        CGemsAssetTexture2D& operator=(CGemsAssetTexture2D&& other) noexcept;
 
-        void recordTextureTransition(const vk::CVulkanCommandBuffer& commandBuffer);
+        void recordTextureTransition(const vk::CGemsVkCommandBuffer& commandBuffer);
 
-        void recordCopyBuffer(const vk::CVulkanCommandBuffer& commandBuffer, const vk::CVulkanBuffer& bufferData) const;
+        void recordCopyBuffer(const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkBuffer& bufferData) const;
 
         void destroyStgBuffer();
 
@@ -63,15 +65,15 @@ namespace cvulkan::client::render::asset {
             return _recordedTransition;
         }
 
-        [[nodiscard]] const vk::CVulkanImage2D& image() const {
+        [[nodiscard]] const vk::CGemsVkImage2D& image() const {
             return *_image;
         }
 
-        [[nodiscard]] const vk::CVulkanImage2DView& imageView() const {
+        [[nodiscard]] const vk::CGemsVkImage2DView& imageView() const {
             return *_imageView;
         }
 
-        [[nodiscard]] const vk::CVulkanBuffer* stgBuffer() const {
+        [[nodiscard]] const vk::CGemsVkBuffer* stgBuffer() const {
             return _stgBuffer.get();
         }
 
@@ -80,24 +82,24 @@ namespace cvulkan::client::render::asset {
         }
 
     protected:
-        void createStgBuffer(const vk::CVulkanContext& context, const unsigned char* _data, const size_t& _dataSize);
+        void createStgBuffer(const vk::CGemsVkContext& context, const unsigned char* _data, const size_t& _dataSize);
 
-        void transparencyCheck(const CVulkanImageSrc& imageSrc);
+        void transparencyCheck(const CGemsAssetImageSrc& imageSrc);
 
-        void recordMipMapGeneration(const vk::CVulkanCommandBuffer& commandBuffer) const;
+        void recordMipMapGeneration(const vk::CGemsVkCommandBuffer& commandBuffer) const;
 
     private:
         std::string _id;
         glm::vec2 _size;
         bool _recordedTransition{false};
-        std::unique_ptr<vk::CVulkanImage2D> _image;
-        std::unique_ptr<vk::CVulkanImage2DView> _imageView;
-        std::unique_ptr<vk::CVulkanBuffer> _stgBuffer;
+        std::unique_ptr<vk::CGemsVkImage2D> _image;
+        std::unique_ptr<vk::CGemsVkImage2DView> _imageView;
+        std::unique_ptr<vk::CGemsVkBuffer> _stgBuffer;
         bool _genMipMaps{true};
         bool _hasTransparency{false};
     };
     
     namespace imageLoad {
-        CVulkanImageSrc loadImage(const std::filesystem::path& imagePath);
+        CGemsAssetImageSrc loadImage(const std::filesystem::path& imagePath);
     }
 }

@@ -2,22 +2,19 @@
 
 #include <memory>
 
+#include "client/api/client_api.h"
 #include "GLFW/glfw3.h"
 #include "glm/vec2.hpp"
 #include "core/utility/system.h"
 
-namespace cvulkan::client {
-    struct CVulkanClientRuntimeData;
-}
-
-namespace cvulkan::client::window {
-    class CVulkanWindow {
+namespace cgems::client::window {
+    class CGemsGlfwWindow {
     public:
-        explicit CVulkanWindow(const CVulkanClientRuntimeData& engineData);
+        explicit CGemsGlfwWindow(const api::CClientRuntimeSettings& engineData);
 
-        ~CVulkanWindow();
+        ~CGemsGlfwWindow();
 
-        CLASS_NO_COPY_NO_MOVEASSIGN(CVulkanWindow);
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsGlfwWindow);
 
         void closeWindow() const;
 
@@ -39,9 +36,9 @@ namespace cvulkan::client::window {
         glm::uvec2 glfwWindowSize{};
     };
 
-    extern std::unique_ptr<CVulkanWindow> GlfwWindow;
+    extern std::unique_ptr<CGemsGlfwWindow> GlfwWindow;
 
-    void createWindow(const CVulkanClientRuntimeData& engineData);
+    void createWindow(const api::CClientRuntimeSettings& engineData);
 
     void destroyWindow();
 }

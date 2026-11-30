@@ -5,29 +5,24 @@
 #pragma once
 #include "client/render/vulkan_render_core.h"
 
-namespace cvulkan::client::render::vk {
-    class CVulkanAttachment2D;
-    class CVulkanContext;
-}
-
-namespace cvulkan::client::render::scene::mrt {
+namespace cgems::client::render::scene::mrt {
     constexpr VkFormat ALBEDO_FORMAT {VK_FORMAT_R16G16B16A16_SFLOAT};
     constexpr VkFormat DEPTH_FORMAT {VK_FORMAT_D32_SFLOAT};
 
-    class CVulkanMultipleRenderTargets {
+    class CGemsMultipleRenderTargets {
     public:
-        explicit CVulkanMultipleRenderTargets(const vk::CVulkanContext& context);
-        ~CVulkanMultipleRenderTargets() = default;
+        explicit CGemsMultipleRenderTargets(const vk::CGemsVkContext& context);
+        ~CGemsMultipleRenderTargets() = default;
 
-        CLASS_NO_COPY_NO_MOVE(CVulkanMultipleRenderTargets);
+        CLASS_NO_COPY_NO_MOVE(CGemsMultipleRenderTargets);
 
         void reset();
 
-        [[nodiscard]] const vk::CVulkanAttachment2D& colorAlbedoAttachment() const {
+        [[nodiscard]] const vk::CGemsVkAttachment2D& colorAlbedoAttachment() const {
             return *_colorAlbedoAttachment;
         }
 
-        [[nodiscard]] const vk::CVulkanAttachment2D& depthAttachment() const {
+        [[nodiscard]] const vk::CGemsVkAttachment2D& depthAttachment() const {
             return *_depthAttachment;
         }
 
@@ -43,8 +38,8 @@ namespace cvulkan::client::render::scene::mrt {
         void createPtrs();
 
     private:
-        const vk::CVulkanContext& _context;
-        std::unique_ptr<vk::CVulkanAttachment2D> _colorAlbedoAttachment {};
-        std::unique_ptr<vk::CVulkanAttachment2D> _depthAttachment {};
+        const vk::CGemsVkContext& _context;
+        std::unique_ptr<vk::CGemsVkAttachment2D> _colorAlbedoAttachment {};
+        std::unique_ptr<vk::CGemsVkAttachment2D> _depthAttachment {};
     };
 }

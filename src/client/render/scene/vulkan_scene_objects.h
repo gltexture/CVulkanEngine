@@ -10,8 +10,8 @@
 #include "glm/gtc/quaternion.hpp"
 #include "core/utility/system.h"
 
-namespace cvulkan::client::render::entity {
-    struct CVulkanEntityTransform {
+namespace cgems::client::render::entity {
+    struct CGemsEntityTransform {
         glm::vec3 _position{0.0f, 0.0f, 0.0f};
         glm::quat _rotation{1.0f, 0.0f, 0.0f, 0.0f};
         glm::vec3 _scale{1.0f};
@@ -21,15 +21,15 @@ namespace cvulkan::client::render::entity {
         }
     };
 
-    class CVulkanSceneEntity {
+    class CGemsSceneEntity {
     public:
-        CVulkanSceneEntity(std::string_view id, std::string_view modelId);
+        CGemsSceneEntity(std::string_view id, std::string_view modelId);
 
-        ~CVulkanSceneEntity();
+        ~CGemsSceneEntity();
 
-        CLASS_NO_COPY(CVulkanSceneEntity);
+        CLASS_NO_COPY(CGemsSceneEntity);
 
-        CVulkanSceneEntity(CVulkanSceneEntity&& other) = default;
+        CGemsSceneEntity(CGemsSceneEntity&& other) = default;
 
         [[nodiscard]] const std::string& id() const {
             return _id;
@@ -39,37 +39,41 @@ namespace cvulkan::client::render::entity {
             return _modelId;
         }
 
-        [[nodiscard]] const CVulkanEntityTransform& transform() const {
+        [[nodiscard]] const CGemsEntityTransform& transform() const {
             return _transform;
         }
 
-        [[nodiscard]] CVulkanEntityTransform& transform() {
+        [[nodiscard]] CGemsEntityTransform& transform() {
             return _transform;
         }
 
     private:
         std::string _id;
         std::string _modelId;
-        CVulkanEntityTransform _transform;
+        CGemsEntityTransform _transform;
     };
 
-    class CVulkanSceneEntitiesCollection {
+    class CGemsSceneEntitiesCollection {
     public:
-        CVulkanSceneEntitiesCollection();
+        CGemsSceneEntitiesCollection();
 
-        ~CVulkanSceneEntitiesCollection() = default;
+        ~CGemsSceneEntitiesCollection() = default;
 
-        CLASS_NO_COPY_NO_MOVE(CVulkanSceneEntitiesCollection);
+        CLASS_NO_COPY_NO_MOVE(CGemsSceneEntitiesCollection);
 
-        [[nodiscard]] const std::map<std::string, entity::CVulkanSceneEntity>& entities() const {
+        [[nodiscard]] std::map<std::string, CGemsSceneEntity>& entities() {
             return _entities;
         }
 
-        void addEntity(entity::CVulkanSceneEntity&& entity);
+        [[nodiscard]] const std::map<std::string, CGemsSceneEntity>& entities() const {
+            return _entities;
+        }
 
-        [[nodiscard]] bool hasEntity(const std::string& id) const;
+        void addEntity(CGemsSceneEntity&& entity);
+
+        [[nodiscard]] bool hasEntity(std::string_view id) const;
 
     private:
-        std::map<std::string, entity::CVulkanSceneEntity> _entities;
+        std::map<std::string, CGemsSceneEntity> _entities;
     };
 }

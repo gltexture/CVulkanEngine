@@ -4,17 +4,17 @@
 
 #pragma once
 
-namespace cvulkan::client::render::vk {
-    class CVulkanContext;
+namespace cgems::client::render::vk {
+    class CGemsVkContext;
 }
 
-namespace cvulkan::client::render::camera {
-    class CVulkanCamera {
+namespace cgems::client::render::camera {
+    class CGemsCamera {
     public:
-        explicit CVulkanCamera(const vk::CVulkanContext& context) : _context(context) {
+        explicit CGemsCamera(const vk::CGemsVkContext& context) : _context(context) {
         }
 
-        ~CVulkanCamera() = default;
+        ~CGemsCamera() = default;
 
         void addRotation(float x, float y);
 
@@ -62,7 +62,7 @@ namespace cvulkan::client::render::camera {
         void recalculateMatrix();
 
     private:
-        const vk::CVulkanContext& _context;
+        const vk::CGemsVkContext& _context;
         glm::vec3 _direction;
         glm::vec3 _position;
         glm::vec3 _right;

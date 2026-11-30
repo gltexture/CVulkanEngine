@@ -5,9 +5,9 @@
 
 #include "core/utility/logging.h"
 
-namespace cvulkan::client::render::vk {
+namespace cgems::client::render::vk {
     template<ValidSpecConst... Args>
-    CVulkanSpecConstants<Args...>::CVulkanSpecConstants(Args... args) {
+    CGemsVkSpecConstants<Args...>::CGemsVkSpecConstants(Args... args) {
         uint32_t offset = 0;
         uint32_t i = 0;
 
@@ -42,7 +42,7 @@ namespace cvulkan::client::render::vk {
     }
 
     template<ValidSpecConst ... Args>
-    CVulkanSpecConstants<Args...>::~CVulkanSpecConstants() {
+    CGemsVkSpecConstants<Args...>::~CGemsVkSpecConstants() {
         log::debug("Destroyed specialization constant");
     }
 }

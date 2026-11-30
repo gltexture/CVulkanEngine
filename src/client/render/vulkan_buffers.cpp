@@ -11,8 +11,8 @@
 #include "core/utility/debug.h"
 #include "core/utility/exceptions.h"
 
-namespace cvulkan::client::render::vk {
-    CVulkanBuffer::CVulkanBuffer(const CVulkanContext& context, const VkDeviceSize size, const VkBufferUsageFlags bufferUsage, const VmaMemoryUsage vmaMemoryUsage, const VmaAllocationCreateFlags vmaFlags, const VkMemoryPropertyFlags reqFlags) : _context{context} {
+namespace cgems::client::render::vk {
+    CGemsVkBuffer::CGemsVkBuffer(const CGemsVkContext& context, const VkDeviceSize size, const VkBufferUsageFlags bufferUsage, const VmaMemoryUsage vmaMemoryUsage, const VmaAllocationCreateFlags vmaFlags, const VkMemoryPropertyFlags reqFlags) : _context{context} {
         this->_vkRequestedSize = size;
         const VkBufferCreateInfo bufferCreateInfo {
             .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
@@ -33,7 +33,7 @@ namespace cvulkan::client::render::vk {
         }
     }
 
-    CVulkanBuffer::~CVulkanBuffer() {
+    CGemsVkBuffer::~CGemsVkBuffer() {
         if (this->_vkBuffer != VK_NULL_HANDLE) {
             vmaDestroyBuffer(this->_context.device().vkMemoryAllocator().vmaAllocator(), this->_vkBuffer, this->_vmaAllocation);
             this->_vkBuffer = VK_NULL_HANDLE;
@@ -41,25 +41,25 @@ namespace cvulkan::client::render::vk {
         }
     }
 
-    void* CVulkanBuffer::mapMem() {
+    void* CGemsVkBuffer::mapMem() {
         if (this->_mappedMemory == nullptr) {
             util::vkCheck(vmaMapMemory(this->_context.device().vkMemoryAllocator().vmaAllocator(), this->_vmaAllocation, &this->_mappedMemory), "Failed to map buffer");
         }
         return this->_mappedMemory;
     }
 
-    void CVulkanBuffer::unMapMem() {
+    void CGemsVkBuffer::unMapMem() {
         if (this->_mappedMemory != nullptr) {
             vmaUnmapMemory(this->_context.device().vkMemoryAllocator().vmaAllocator(), this->_vmaAllocation);
             this->_mappedMemory = nullptr;
         }
     }
 
-    void CVulkanBuffer::flush() const {
+    void CGemsVkBuffer::flush() const {
         vmaFlushAllocation(this->_context.device().vkMemoryAllocator().vmaAllocator(), this->_vmaAllocation, 0, VK_WHOLE_SIZE);
     }
 
-    VkDeviceAddress CVulkanBuffer::getBufferAddress() const {
+    VkDeviceAddress CGemsVkBuffer::getBufferAddress() const {
         const VkBufferDeviceAddressInfo bufferDeviceAddressInfo {
             .sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO,
             .buffer = this->vkBuffer()
@@ -69,7 +69,7 @@ namespace cvulkan::client::render::vk {
         return address;
     }
 
-    void CVulkanTransferBufferData::recordTransferCommand(const CVulkanCommandBuffer& commandBuffer) const {
+    void CGemsVkTransferBufferData::recordTransferCommand(const CGemsVkCommandBuffer& commandBuffer) const {
         const VkBufferCopy copyRegion{
             .srcOffset = 0,
             .dstOffset = 0,
@@ -78,7 +78,7 @@ namespace cvulkan::client::render::vk {
         vkCmdCopyBuffer(commandBuffer.vkCommandBuffer(), this->_src.vkBuffer(), this->_dst.vkBuffer(), 1, &copyRegion);
     }
 
-    CVulkanTransferBufferData createVerticesBuffer(const CVulkanContext& context, const asset::modelGen::CVulkanMeshData& rawMeshData, const std::filesystem::path& vtxPath) {
+    CGemsVkTransferBufferData createVerticesBuffer(const CGemsVkContext& context, const asset::modelGen::CGemsAssetMeshData& rawMeshData, const std::filesystem::path& vtxPath) {
         const VkDeviceSize bufferSize = rawMeshData._vtxSize;
         const VkDeviceSize bufferOffset = rawMeshData._vtxOffset;
 
@@ -92,8 +92,8 @@ namespace cvulkan::client::render::vk {
         const std::uintmax_t fileSize = std::filesystem::file_size(vtxPath);
         DEBUG::ASSERT(bufferOffset <= fileSize && bufferSize <= fileSize - bufferOffset, "Vertex data range exceeds file boundaries: file='{}', offset={} bytes, size={} bytes, file size={} bytes", vtxPath.string(), bufferOffset, bufferSize, fileSize);
 
-        CVulkanBuffer src{context, bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_AUTO, VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT};
-        CVulkanBuffer dst{context, bufferSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VMA_MEMORY_USAGE_AUTO, 0, 0};
+        CGemsVkBuffer src{context, bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_AUTO, VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT};
+        CGemsVkBuffer dst{context, bufferSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VMA_MEMORY_USAGE_AUTO, 0, 0};
 
         std::ifstream binFile{vtxPath, std::ios::binary | std::ios::in};
         DEBUG::ASSERT(binFile.is_open(), "Failed to open vertex file '{}'", vtxPath.string());
@@ -122,7 +122,7 @@ namespace cvulkan::client::render::vk {
     }
 
 
-    CVulkanTransferBufferData createIndicesBuffers(const CVulkanContext& context, const asset::modelGen::CVulkanMeshData& rawMeshData, const std::filesystem::path& idxPath) {
+    CGemsVkTransferBufferData createIndicesBuffers(const CGemsVkContext& context, const asset::modelGen::CGemsAssetMeshData& rawMeshData, const std::filesystem::path& idxPath) {
         const VkDeviceSize bufferSize = rawMeshData._idxSize;
         const VkDeviceSize bufferOffset = rawMeshData._idxOffset;
 
@@ -136,8 +136,8 @@ namespace cvulkan::client::render::vk {
         const std::uintmax_t fileSize = std::filesystem::file_size(idxPath);
         DEBUG::ASSERT(bufferOffset <= fileSize && bufferSize <= fileSize - bufferOffset, "Index file size mismatch for '{}': offset={} bytes, expected range={} bytes, actual file size={} bytes", idxPath.string(), bufferOffset, bufferSize, fileSize);
 
-        CVulkanBuffer src{context, bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_AUTO, VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT};
-        CVulkanBuffer dst{context, bufferSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT, VMA_MEMORY_USAGE_AUTO, 0, 0};
+        CGemsVkBuffer src{context, bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_AUTO, VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT};
+        CGemsVkBuffer dst{context, bufferSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT, VMA_MEMORY_USAGE_AUTO, 0, 0};
 
         std::ifstream binFile{idxPath, std::ios::binary | std::ios::in};
         DEBUG::ASSERT(binFile.is_open(), "Failed to open index file '{}'", idxPath.string());
@@ -163,17 +163,17 @@ namespace cvulkan::client::render::vk {
         return {std::move(src), std::move(dst)};
     }
 
-    CVulkanBuffer buff_util::allocateHostVisibleBuffer(const CVulkanContext& context, CVulkanDescriptorAllocator& allocator, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view id,
-                                                      const CVulkanDescriptorSetLayout& layout) {
-        CVulkanBuffer buffer{context, size, usage, VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE, VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT};
+    CGemsVkBuffer buff_util::allocateHostVisibleBuffer(const CGemsVkContext& context, CGemsVkDescriptorAllocator& allocator, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view id,
+                                                      const CGemsVkDescriptorSetLayout& layout) {
+        CGemsVkBuffer buffer{context, size, usage, VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE, VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT};
         const auto& t = allocator.allocateDescriptorSets(std::string{id}, 1, layout).front();
         t.setBuffer(buffer, buffer.vkRequestedSize(), layout.layoutInfoArray().front()._binding, layout.layoutInfoArray().front()._descType);
         return buffer;
     }
 
-    std::vector<CVulkanBuffer> buff_util::allocateHostVisibleBuffers(const CVulkanContext& context, CVulkanDescriptorAllocator& allocator, const VkDeviceSize size, const VkBufferUsageFlags usage, const uint32_t buffersCount,
-                                                                    const std::string_view id, const CVulkanDescriptorSetLayout& layout) {
-        std::vector<CVulkanBuffer> buffers{};
+    std::vector<CGemsVkBuffer> buff_util::allocateHostVisibleBuffers(const CGemsVkContext& context, CGemsVkDescriptorAllocator& allocator, const VkDeviceSize size, const VkBufferUsageFlags usage, const uint32_t buffersCount,
+                                                                    const std::string_view id, const CGemsVkDescriptorSetLayout& layout) {
+        std::vector<CGemsVkBuffer> buffers{};
         buffers.reserve(buffersCount);
 
         const auto& descriptorSets = allocator.allocateDescriptorSets(std::string{id}, buffersCount, layout);
@@ -185,14 +185,14 @@ namespace cvulkan::client::render::vk {
         return buffers;
     }
 
-    void buff_util::copyMatrixToBuffer(CVulkanBuffer& buffer, const glm::mat4& matrix, const uint32_t offset) {
+    void buff_util::copyMatrixToBuffer(CGemsVkBuffer& buffer, const glm::mat4& matrix, const uint32_t offset) {
         buffer.mapMem();
         std::memcpy(static_cast<char *>(buffer.mappedMemory()) + offset, &matrix, sizeof(glm::mat4));
         buffer.unMapMem();
     }
 
     /*
-    VkDeviceAddress buff_util::getBufferAddress(const CVulkanContext& context, const CVulkanBuffer& buffer) {
+    VkDeviceAddress buff_util::getBufferAddress(const CGemsContext& context, const CGemsBuffer& buffer) {
         const VkBufferDeviceAddressInfo bufferDeviceAddressInfo {
             .sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO,
             .buffer = buffer.vkBuffer()

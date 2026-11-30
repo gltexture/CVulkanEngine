@@ -12,12 +12,14 @@
 #include <unordered_map>
 #include <utility>
 
-namespace cvulkan::client::input {
+#include "client/api/input/client_api_input.h"
+
+namespace cgems::client::input {
     namespace {
-        std::unordered_map<GLFWwindow*, CVulkanGlfwInputAdapter*> InputAdapters;
+        std::unordered_map<GLFWwindow*, CGemsGlfwInputAdapter*> InputAdapters;
     }
 
-    void CVulkanMouse::update() {
+    void CGemsMouse::update() {
         for (auto& state : this->_buttonStates) {
             state._justPressed = false;
             state._justReleased = false;
@@ -48,7 +50,7 @@ namespace cvulkan::client::input {
         this->_previousPosition = this->_currentPosition;
     }
 
-    void CVulkanMouse::registerButtonCallback(int button, ButtonCallback callback) {
+    void CGemsMouse::registerButtonCallback(int button, ButtonCallback callback) {
         if (button < 0 || button > GLFW_MOUSE_BUTTON_LAST) {
             return;
         }
@@ -57,31 +59,31 @@ namespace cvulkan::client::input {
         }
     }
 
-    void CVulkanMouse::registerUniversalButtonCallback(ButtonCallback callback) {
+    void CGemsMouse::registerUniversalButtonCallback(ButtonCallback callback) {
         if (callback) {
             this->_universalButtonCallbacks.push_back(std::move(callback));
         }
     }
 
-    void CVulkanMouse::registerScrollCallback(ScrollCallback callback) {
+    void CGemsMouse::registerScrollCallback(ScrollCallback callback) {
         if (callback) {
             this->_scrollCallbacks.push_back(std::move(callback));
         }
     }
 
-    bool CVulkanMouse::isDown(const int button) const {
+    bool CGemsMouse::isDown(const int button) const {
         return button >= 0 && button <= GLFW_MOUSE_BUTTON_LAST && this->_buttonStates[button]._down;
     }
 
-    bool CVulkanMouse::isButtonJustPressed(const int button) const {
+    bool CGemsMouse::isButtonJustPressed(const int button) const {
         return button >= 0 && button <= GLFW_MOUSE_BUTTON_LAST && this->_buttonStates[button]._justPressed;
     }
 
-    bool CVulkanMouse::isButtonJustReleased(const int button) const {
+    bool CGemsMouse::isButtonJustReleased(const int button) const {
         return button >= 0 && button <= GLFW_MOUSE_BUTTON_LAST && this->_buttonStates[button]._justReleased;
     }
 
-    void CVulkanKeyboard::update() {
+    void CGemsKeyboard::update() {
         for (auto& state : this->_states) {
             state._justPressed = false;
             state._justReleased = false;
@@ -107,7 +109,7 @@ namespace cvulkan::client::input {
         }
     }
 
-    void CVulkanKeyboard::registerKeyCallback(int key, KeyCallback callback) {
+    void CGemsKeyboard::registerKeyCallback(int key, KeyCallback callback) {
         if (key < 0 || key > GLFW_KEY_LAST) {
             return;
         }
@@ -116,48 +118,48 @@ namespace cvulkan::client::input {
         }
     }
 
-    void CVulkanKeyboard::registerUniversalKeyCallback(KeyCallback callback) {
+    void CGemsKeyboard::registerUniversalKeyCallback(KeyCallback callback) {
         if (callback) {
             this->_universalKeyCallbacks.push_back(std::move(callback));
         }
     }
 
-    void CVulkanKeyboard::registerCharCallback(const CharCallback& callback) {
+    void CGemsKeyboard::registerCharCallback(const CharCallback& callback) {
         this->_charCallbacks.push_back(callback);
     }
 
-    bool CVulkanKeyboard::isDown(const int key) const {
+    bool CGemsKeyboard::isDown(const int key) const {
         return key >= 0 && key <= GLFW_KEY_LAST && this->_states[key]._down;
     }
 
-    bool CVulkanKeyboard::isJustPressed(const int key) const {
+    bool CGemsKeyboard::isJustPressed(const int key) const {
         return key >= 0 && key <= GLFW_KEY_LAST && this->_states[key]._justPressed;
     }
 
-    bool CVulkanKeyboard::isJustReleased(const int key) const {
+    bool CGemsKeyboard::isJustReleased(const int key) const {
         return key >= 0 && key <= GLFW_KEY_LAST && this->_states[key]._justReleased;
     }
 
-    CVulkanGlfwInputAdapter::CVulkanGlfwInputAdapter(GLFWwindow* window, CVulkanInput& input) : _window(window), _input(input) {
+    CGemsGlfwInputAdapter::CGemsGlfwInputAdapter(GLFWwindow* window, CGemsInput& input) : _window(window), _input(input) {
         if (_window == nullptr) {
-            throw std::invalid_argument("CVulkanGlfwInputAdapter: GLFWwindow is null");
+            throw std::invalid_argument("CGemsGlfwInputAdapter: GLFWwindow is null");
         }
 
         if (InputAdapters.contains(_window)) {
-            throw std::runtime_error("CVulkanGlfwInputAdapter: window already has an input adapter");
+            throw std::runtime_error("CGemsGlfwInputAdapter: window already has an input adapter");
         }
 
         InputAdapters.emplace(_window, this);
 
-        this->_previousKeyCallback = glfwSetKeyCallback(_window, &CVulkanGlfwInputAdapter::keyCallback);
-        this->_previousMouseButtonCallback = glfwSetMouseButtonCallback(_window, &CVulkanGlfwInputAdapter::mouseButtonCallback);
-        this->_previousScrollCallback = glfwSetScrollCallback(_window, &CVulkanGlfwInputAdapter::scrollCallback);
-        this->_previousCursorPosCallback = glfwSetCursorPosCallback(_window, &CVulkanGlfwInputAdapter::cursorPosCallback);
-        this->_previousCursorEnterCallback = glfwSetCursorEnterCallback(_window, &CVulkanGlfwInputAdapter::cursorEnterCallback);
-        this->_previousCharCallback = glfwSetCharCallback(_window, &CVulkanGlfwInputAdapter::charCallback);
+        this->_previousKeyCallback = glfwSetKeyCallback(_window, &CGemsGlfwInputAdapter::keyCallback);
+        this->_previousMouseButtonCallback = glfwSetMouseButtonCallback(_window, &CGemsGlfwInputAdapter::mouseButtonCallback);
+        this->_previousScrollCallback = glfwSetScrollCallback(_window, &CGemsGlfwInputAdapter::scrollCallback);
+        this->_previousCursorPosCallback = glfwSetCursorPosCallback(_window, &CGemsGlfwInputAdapter::cursorPosCallback);
+        this->_previousCursorEnterCallback = glfwSetCursorEnterCallback(_window, &CGemsGlfwInputAdapter::cursorEnterCallback);
+        this->_previousCharCallback = glfwSetCharCallback(_window, &CGemsGlfwInputAdapter::charCallback);
     }
 
-    CVulkanGlfwInputAdapter::~CVulkanGlfwInputAdapter() {
+    CGemsGlfwInputAdapter::~CGemsGlfwInputAdapter() {
         if (_window == nullptr) {
             return;
         }
@@ -174,7 +176,7 @@ namespace cvulkan::client::input {
         }
     }
 
-    CVulkanGlfwInputAdapter* CVulkanGlfwInputAdapter::get(GLFWwindow* window) {
+    CGemsGlfwInputAdapter* CGemsGlfwInputAdapter::get(GLFWwindow* window) {
         const auto it = InputAdapters.find(window);
         if (it == InputAdapters.end()) {
             return nullptr;
@@ -182,13 +184,13 @@ namespace cvulkan::client::input {
         return it->second;
     }
 
-    void CVulkanGlfwInputAdapter::charCallback(GLFWwindow* window, const unsigned int codepoint) {
+    void CGemsGlfwInputAdapter::charCallback(GLFWwindow* window, const unsigned int codepoint) {
         if (const auto* adapter = get(window)) {
             adapter->_input.keyboard().onCharCallback(codepoint);
         }
     }
 
-    void CVulkanGlfwInputAdapter::keyCallback(GLFWwindow* window, const int key, const int scancode, const int action, const int mods) {
+    void CGemsGlfwInputAdapter::keyCallback(GLFWwindow* window, const int key, const int scancode, const int action, const int mods) {
         if (const auto* adapter = get(window)) {
             adapter->_input.keyboard().onKeyEvent(key, action);
             if (adapter->_previousKeyCallback != nullptr) {
@@ -197,7 +199,7 @@ namespace cvulkan::client::input {
         }
     }
 
-    void CVulkanGlfwInputAdapter::mouseButtonCallback(GLFWwindow* window, const int button, const int action, const int mods) {
+    void CGemsGlfwInputAdapter::mouseButtonCallback(GLFWwindow* window, const int button, const int action, const int mods) {
         if (const auto* adapter = get(window)) {
             adapter->_input.mouse().onButtonEvent(button, action);
             if (adapter->_previousMouseButtonCallback != nullptr) {
@@ -206,7 +208,7 @@ namespace cvulkan::client::input {
         }
     }
 
-    void CVulkanGlfwInputAdapter::scrollCallback(GLFWwindow* window, const double xOffset, const double yOffset) {
+    void CGemsGlfwInputAdapter::scrollCallback(GLFWwindow* window, const double xOffset, const double yOffset) {
         if (const auto* adapter = get(window)) {
             adapter->_input.mouse().onScrollEvent(xOffset, yOffset);
             if (adapter->_previousScrollCallback != nullptr) {
@@ -215,7 +217,7 @@ namespace cvulkan::client::input {
         }
     }
 
-    void CVulkanGlfwInputAdapter::cursorPosCallback(GLFWwindow* window, const double x, const double y) {
+    void CGemsGlfwInputAdapter::cursorPosCallback(GLFWwindow* window, const double x, const double y) {
         if (const auto* adapter = get(window)) {
             adapter->_input.mouse().onPositionEvent(x, y);
             if (adapter->_previousCursorPosCallback != nullptr) {
@@ -224,7 +226,7 @@ namespace cvulkan::client::input {
         }
     }
 
-    void CVulkanGlfwInputAdapter::cursorEnterCallback(GLFWwindow* window, const int entered) {
+    void CGemsGlfwInputAdapter::cursorEnterCallback(GLFWwindow* window, const int entered) {
         if (const auto* adapter = get(window)) {
             adapter->_input.mouse().onEnterEvent(entered == GLFW_TRUE);
             if (adapter->_previousCursorEnterCallback != nullptr) {
@@ -233,19 +235,23 @@ namespace cvulkan::client::input {
         }
     }
 
-    CVulkanInput::CVulkanInput(const window::CVulkanWindow& window) {
-        this->_glfwAdapter = std::make_unique<CVulkanGlfwInputAdapter>(window.glfwWindowDescriptor(), *this);
+    CGemsInput::CGemsInput(const window::CGemsGlfwWindow& window) {
+        this->_glfwAdapter = std::make_unique<CGemsGlfwInputAdapter>(window.glfwWindowDescriptor(), *this);
     }
 
-    void CVulkanInput::update() {
+    CGemsInput::operator api::input::CClientInput() {
+        return {this->keyboard(), this->mouse()};
+    }
+
+    void CGemsInput::update() {
         this->_keyboard.update();
         this->_mouse.update();
     }
 
-    std::unique_ptr<CVulkanInput> ClientInput{};
+    std::unique_ptr<CGemsInput> ClientInput{};
 
-    void setupInput(const window::CVulkanWindow& window) {
-        ClientInput = std::make_unique<CVulkanInput>(window);
+    void setupInput(const window::CGemsGlfwWindow& window) {
+        ClientInput = std::make_unique<CGemsInput>(window);
     }
 
     void updateInput() {

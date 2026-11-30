@@ -5,7 +5,7 @@
 #pragma once
 #include "core/utility/system.h"
 
-namespace cvulkan::client::render::vk {
+namespace cgems::client::render::vk {
     template <typename T>
     using SpecConstType = std::conditional_t<
         std::is_same_v<std::decay_t<T>, bool>, uint32_t, std::decay_t<T>
@@ -22,14 +22,14 @@ namespace cvulkan::client::render::vk {
         std::is_same_v<T, bool>;
 
     template<ValidSpecConst... Args>
-    class CVulkanSpecConstants {
+    class CGemsVkSpecConstants {
     public:
-        explicit CVulkanSpecConstants(Args... args);
-        ~CVulkanSpecConstants();
+        explicit CGemsVkSpecConstants(Args... args);
+        ~CGemsVkSpecConstants();
 
-        CLASS_NO_COPY(CVulkanSpecConstants)
-        CVulkanSpecConstants& operator=(CVulkanSpecConstants&&) = default;
-        CVulkanSpecConstants(CVulkanSpecConstants&& other) = default;
+        CLASS_NO_COPY(CGemsVkSpecConstants)
+        CGemsVkSpecConstants& operator=(CGemsVkSpecConstants&&) = default;
+        CGemsVkSpecConstants(CGemsVkSpecConstants&& other) = default;
 
         [[nodiscard]] const VkSpecializationInfo& vkSpecializationInfo() const {
             return _vkSpecializationInfo;

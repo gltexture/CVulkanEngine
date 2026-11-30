@@ -11,8 +11,8 @@
 #include "vulkan_synchronization.h"
 #include "core/utility/exceptions.h"
 
-namespace cvulkan::client::render::vk {
-    CVulkanSwapChain::CVulkanSwapChain(const CVulkanContext& context, const VkSurfaceKHR& vkSurface, const VkSurfaceCapabilitiesKHR& vkSurfaceCapabilities, const VkFormat& vkFormat, const VkColorSpaceKHR& vkColorSpace) : _context{context} {
+namespace cgems::client::render::vk {
+    CGemsVkSwapChain::CGemsVkSwapChain(const CGemsVkContext& context, const VkSurfaceKHR& vkSurface, const VkSurfaceCapabilitiesKHR& vkSurfaceCapabilities, const VkFormat& vkFormat, const VkColorSpaceKHR& vkColorSpace) : _context{context} {
         constexpr uint32_t requestedImages = renderConfig::SWAP_CHAIN_IMAGES;
 
         uint32_t imageCount = -1;
@@ -64,7 +64,7 @@ namespace cvulkan::client::render::vk {
             std::vector<VkImage> images(this->numImages());
             util::vkCheck(vkGetSwapchainImagesKHR(this->_context.device().vkDevice(), this->_vkSwapChain, &this->_numImages, images.data()), "Failed to create swapChain Images");
 
-            const CVulkanImage2DViewData image_view_data{
+            const CGemsVkImage2DViewData image_view_data{
                 ._aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
                 ._format = vkFormat
             };
@@ -77,7 +77,7 @@ namespace cvulkan::client::render::vk {
         log::info("Created Vulkan swapchain");
     }
 
-    CVulkanSwapChain::~CVulkanSwapChain() {
+    CGemsVkSwapChain::~CGemsVkSwapChain() {
         if (this->_vkSwapChain != VK_NULL_HANDLE) {
             vkDestroySwapchainKHR(this->_context.device().vkDevice(), this->_vkSwapChain, nullptr);
             this->_vkSwapChain = VK_NULL_HANDLE;
@@ -85,14 +85,14 @@ namespace cvulkan::client::render::vk {
         }
     }
 
-    CVulkanSurface::CVulkanSurface(const CVulkanContext& context) : _context{context} {
+    CGemsVkSurface::CGemsVkSurface(const CGemsVkContext& context) : _context{context} {
         util::vkCheck(glfwCreateWindowSurface(context.instance().vkInstance(), this->_context.glfwWindow().glfwWindowDescriptor(), nullptr, &this->_vkSurface));
         util::vkCheck(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(context.physicalDevice().vkPhysicalDevice(), this->_vkSurface, &this->_vkSurfaceCapabilities));
         calcSurfaceFormat(this->_context.physicalDevice(), this->_vkSurface, this->_vkFormat, this->_vkColorSpace);
         log::debug("Created Vulkan surface");
     }
 
-    CVulkanSurface::~CVulkanSurface() {
+    CGemsVkSurface::~CGemsVkSurface() {
         if (this->_vkSurface != VK_NULL_HANDLE) {
             vkDestroySurfaceKHR(this->_context.instance().vkInstance(), this->_vkSurface, nullptr);
             this->_vkSurface = VK_NULL_HANDLE;
@@ -100,11 +100,11 @@ namespace cvulkan::client::render::vk {
         }
     }
 
-    void CVulkanSurface::calcSurfaceFormat(const CVulkanPhysicalDevice& physical_device_data, const VkSurfaceKHR& vkSurface, VkFormat& vkFormat, VkColorSpaceKHR& vkColorSpace) {
+    void CGemsVkSurface::calcSurfaceFormat(const CGemsVkPhysicalDevice& physical_device_data, const VkSurfaceKHR& vkSurface, VkFormat& vkFormat, VkColorSpaceKHR& vkColorSpace) {
         uint32_t surfaceFormatCount = 0;
         util::vkCheck(vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device_data.vkPhysicalDevice(), vkSurface, &surfaceFormatCount, nullptr));
         if (surfaceFormatCount == 0) {
-            throw exc::CVulkanException("Failed to query surface format count");
+            throw exc::CGemsException("Failed to query surface format count");
         }
         std::vector<VkSurfaceFormatKHR> surfaceFormats(surfaceFormatCount);
         util::vkCheck(vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device_data.vkPhysicalDevice(), vkSurface, &surfaceFormatCount, surfaceFormats.data()));
@@ -120,7 +120,7 @@ namespace cvulkan::client::render::vk {
         }
     }
 
-    uint32_t CVulkanSwapChain::acquireSwapChainNextImage(const sync::CVulkanSemaphore& semaphore) const {
+    uint32_t CGemsVkSwapChain::acquireSwapChainNextImage(const sync::CGemsVkSemaphore& semaphore) const {
         uint32_t imageIndex = 0;
         switch (VkResult result = vkAcquireNextImageKHR(this->_context.device().vkDevice(), this->_vkSwapChain, UINT64_MAX, semaphore.vkSemaphore(), nullptr, &imageIndex)) {
             case VK_ERROR_OUT_OF_DATE_KHR:
@@ -130,12 +130,12 @@ namespace cvulkan::client::render::vk {
             case VK_SUCCESS:
                 break;
             default:
-                throw exc::CVulkanException("Failed to acquire next swapchain image");
+                throw exc::CGemsException("Failed to acquire next swapchain image");
         }
         return imageIndex;
     }
 
-    bool CVulkanSwapChain::presentImage(const CVulkanQueue& queue, const sync::CVulkanSemaphore& renderCompleteSemaphore, const uint32_t& imageIndex) const {
+    bool CGemsVkSwapChain::presentImage(const CGemsVkQueue& queue, const sync::CGemsVkSemaphore& renderCompleteSemaphore, const uint32_t& imageIndex) const {
         const VkSemaphore vkSemaphore = renderCompleteSemaphore.vkSemaphore();
         const VkPresentInfoKHR presentInfo{
             .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
@@ -152,7 +152,7 @@ namespace cvulkan::client::render::vk {
             case VK_SUCCESS:
                 break;
             default:
-                throw exc::CVulkanException("Failed to present swapchain image");
+                throw exc::CGemsException("Failed to present swapchain image");
         }
         return false;
     }

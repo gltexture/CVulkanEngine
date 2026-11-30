@@ -4,6 +4,6 @@
 
 #pragma once
 
-namespace cvulkan::server {
+namespace cgems::server {
 
 }

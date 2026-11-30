@@ -8,7 +8,7 @@
 #include <source_location>
 #include <vector>
 
-#include "cvulkan_render_mrt.h"
+#include "vulkan_render_mrt.h"
 #include "vulkan_render_cache.h"
 #include "vulkan_render_loop.h"
 #include "vulkan_scene_objects.h"
@@ -18,118 +18,119 @@
 #include "client/render/assets/asset_models.h"
 #include "core/utility/debug.h"
 
-namespace cvulkan::client::render::entity {
-    class CVulkanSceneEntitiesCollection;
-    class CVulkanSceneEntity;
+namespace cgems::client::render::entity {
+    class CGemsSceneEntitiesCollection;
+    class CGemsSceneEntity;
 }
 
-namespace cvulkan::client::render::loop {
-    class CVulkanRenderLoop;
+namespace cgems::client::render::loop {
+    class CGemsVkRenderLoop;
 }
 
-namespace cvulkan::client::render::vk {
-    class CVulkanAttachment2D;
-    class CVulkanCommandBuffer;
-    class CVulkanContext;
+namespace cgems::client::render::vk {
+    class CGemsVkAttachment2D;
+    class CGemsVkCommandBuffer;
+    class CGemsVkContext;
 }
 
-struct CVulkanPushConstants {
+struct CGemsPushConstants {
     glm::mat4 model;
     uint32_t materialId;
 };
 
-namespace cvulkan::client::render::scene::deferred {
+namespace cgems::client::render::scene::deferred {
     namespace context {
         using ModelId = std::string;
 
-        struct CVulkanLoadedResourcesData {
-            std::vector<asset::modelLoad::CVulkanLoadedModelData> _loadedModels{};
+        struct CGemsLoadedResourcesData {
+            std::vector<asset::modelLoad::CGemsAssetLoadedModelData> _loadedModels{};
         };
 
-        class CVulkanSceneResourcesInitializer {
+        class CGemsSceneResourcesInitializer {
         public:
-            CVulkanSceneResourcesInitializer() = default;
+            CGemsSceneResourcesInitializer() = default;
+            ~CGemsSceneResourcesInitializer() = default;
 
-            ~CVulkanSceneResourcesInitializer() = default;
+            CLASS_NO_COPY_NO_MOVE(CGemsSceneResourcesInitializer)
 
-            ModelId loadModelWithMaterials(const io::CVulkanResourcePath& resourcePath);
+            ModelId loadModelWithMaterials(const io::CGemsResourcePath& resourcePath);
 
-            [[nodiscard]] const CVulkanLoadedResourcesData& loadedResourcesData() const {
+            [[nodiscard]] const CGemsLoadedResourcesData& loadedResourcesData() const {
                 return _loadedResourcesData;
             }
 
         private:
-            CVulkanLoadedResourcesData _loadedResourcesData;
+            CGemsLoadedResourcesData _loadedResourcesData;
         };
 
-        class CVulkanSceneContext {
+        class CGemsDeferredRenderSceneContext {
         public:
-            explicit CVulkanSceneContext(const vk::CVulkanContext& context);
+            explicit CGemsDeferredRenderSceneContext(const vk::CGemsVkContext& context);
 
-            ~CVulkanSceneContext() = default;
+            ~CGemsDeferredRenderSceneContext() = default;
 
-            CLASS_NO_COPY_NO_MOVE(CVulkanSceneContext)
+            CLASS_NO_COPY_NO_MOVE(CGemsDeferredRenderSceneContext)
 
-            void loadResources(vk::CVulkanDescriptorAllocator& descriptorAllocator, CVulkanSceneResourcesInitializer& sceneResourcesInitializer);
+            void loadResources(vk::CGemsVkDescriptorAllocator& descriptorAllocator, CGemsSceneResourcesInitializer& sceneResourcesInitializer);
 
-            void initializeObjects(entity::CVulkanSceneEntitiesCollection& entitiesCollection);
+            void initializeObjects(entity::CGemsSceneEntitiesCollection& entitiesCollection);
 
-            void renderContext(const vk::CVulkanCommandBuffer& commandBuffer, const vk::CVulkanDescriptorAllocator& descriptorAllocator, const entity::CVulkanSceneEntitiesCollection& entitiesCollection, const cache::CVulkanCacheCollection& caches,
+            void renderContext(const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkDescriptorAllocator& descriptorAllocator, const entity::CGemsSceneEntitiesCollection& entitiesCollection, const cache::CGemsCacheCollection& caches,
                                uint32_t currentFrame) const;
 
-            void renderEntities(const vk::CVulkanCommandBuffer& commandBuffer, const entity::CVulkanSceneEntitiesCollection& entitiesCollection, const cache::CVulkanCacheCollection& caches, bool transparent) const;
+            void renderEntities(const vk::CGemsVkCommandBuffer& commandBuffer, const entity::CGemsSceneEntitiesCollection& entitiesCollection, const cache::CGemsCacheCollection& caches, bool transparent) const;
 
             void onResize();
 
-            [[nodiscard]] transform::CVulkanSceneProjection& projection() {
+            [[nodiscard]] transform::CGemsSceneProjection& projection() {
                 return _projection;
             }
 
-            [[nodiscard]] vk::CVulkanDescriptorSetLayout* descVertexUniformLayout() const {
+            [[nodiscard]] vk::CGemsVkDescriptorSetLayout* descVertexUniformLayout() const {
                 return _descVertexUniformLayout.get();
             }
 
-            [[nodiscard]] vk::CVulkanDescriptorSetLayout* descFragmentStorageLayout() const {
+            [[nodiscard]] vk::CGemsVkDescriptorSetLayout* descFragmentStorageLayout() const {
                 return _descFragmentStorageLayout.get();
             }
 
-            [[nodiscard]] vk::CVulkanDescriptorSetLayout* descTextureLayout() const {
+            [[nodiscard]] vk::CGemsVkDescriptorSetLayout* descTextureLayout() const {
                 return _descTextureLayout.get();
             }
 
-            [[nodiscard]] vk::CVulkanBuffer* bufferProjMatrix() const {
+            [[nodiscard]] vk::CGemsVkBuffer* bufferProjMatrix() const {
                 return _bufferProjMatrix.get();
             }
 
-            [[nodiscard]] vk::CVulkanSampler* textureSampler() const {
+            [[nodiscard]] vk::CGemsVkSampler* textureSampler() const {
                 return _textureSampler.get();
             }
 
-            [[nodiscard]] vk::CVulkanPipeline* renderPipeline() const {
+            [[nodiscard]] vk::CGemsVkPipeline* renderPipeline() const {
                 return _renderPipeline.get();
             }
 
-            [[nodiscard]] camera::CVulkanCamera* currentCamera() const {
+            [[nodiscard]] camera::CGemsCamera* currentCamera() const {
                 return _currentCamera.get();
             }
 
         private:
-            const vk::CVulkanContext& _context;
+            const vk::CGemsVkContext& _context;
 
-            transform::CVulkanSceneProjection _projection;
+            transform::CGemsSceneProjection _projection;
 
-            std::unique_ptr<vk::CVulkanDescriptorSetLayout> _descVertexUniformLayout{};
-            std::unique_ptr<vk::CVulkanDescriptorSetLayout> _descFragmentStorageLayout{};
-            std::unique_ptr<vk::CVulkanDescriptorSetLayout> _descTextureLayout{};
+            std::unique_ptr<vk::CGemsVkDescriptorSetLayout> _descVertexUniformLayout{};
+            std::unique_ptr<vk::CGemsVkDescriptorSetLayout> _descFragmentStorageLayout{};
+            std::unique_ptr<vk::CGemsVkDescriptorSetLayout> _descTextureLayout{};
 
-            std::unique_ptr<vk::CVulkanSampler> _textureSampler{};
+            std::unique_ptr<vk::CGemsVkSampler> _textureSampler{};
 
-            std::unique_ptr<vk::CVulkanBuffer> _bufferProjMatrix{};
-            std::unique_ptr<std::vector<vk::CVulkanBuffer>> _bufferViewMatrices{};
+            std::unique_ptr<vk::CGemsVkBuffer> _bufferProjMatrix{};
+            std::unique_ptr<std::vector<vk::CGemsVkBuffer>> _bufferViewMatrices{};
 
-            std::unique_ptr<vk::CVulkanPipeline> _renderPipeline{};
+            std::unique_ptr<vk::CGemsVkPipeline> _renderPipeline{};
 
-            std::unique_ptr<camera::CVulkanCamera> _currentCamera{};
+            std::unique_ptr<camera::CGemsCamera> _currentCamera{};
         };
     }
 
@@ -140,18 +141,18 @@ namespace cvulkan::client::render::scene::deferred {
             .color = {.float32 = {0.0f, 0.0f, 0.0f, 0.0f}}
         };
 
-        class CVulkanSceneRendererLPass {
+        class CGemsVkSceneRendererLPass {
         public:
-            CVulkanSceneRendererLPass(const vk::CVulkanContext& context, vk::CVulkanDescriptorAllocator& descriptorAllocator, const mrt::CVulkanMultipleRenderTargets& multipleRenderTargets);
-            ~CVulkanSceneRendererLPass();
+            CGemsVkSceneRendererLPass(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const mrt::CGemsMultipleRenderTargets& multipleRenderTargets);
+            ~CGemsVkSceneRendererLPass();
 
-            CLASS_NO_COPY(CVulkanSceneRendererLPass);
+            CLASS_NO_COPY(CGemsVkSceneRendererLPass);
 
-            void renderScene(const vk::CVulkanCommandBuffer& commandBuffer, uint32_t currentFrame) const;
+            void renderScene(const vk::CGemsVkCommandBuffer& commandBuffer, uint32_t currentFrame) const;
 
             void onResize();
 
-            [[nodiscard]] const vk::CVulkanAttachment2D& colorAttachment() const {
+            [[nodiscard]] const vk::CGemsVkAttachment2D& colorAttachment() const {
                 return *_colorAttachment;
             }
 
@@ -159,15 +160,15 @@ namespace cvulkan::client::render::scene::deferred {
             void createRenderingData();
 
         private:
-            const vk::CVulkanContext& _context;
-            vk::CVulkanDescriptorAllocator& _descriptorAllocator;
-            const mrt::CVulkanMultipleRenderTargets& _multipleRenderTargets;
-            std::unique_ptr<vk::CVulkanDescriptorSetLayout> _descTextureLayout{};
-            std::unique_ptr<vk::CVulkanSampler> _textureSampler{};
-            std::unique_ptr<vk::CVulkanAttachment2D> _colorAttachment {};
+            const vk::CGemsVkContext& _context;
+            vk::CGemsVkDescriptorAllocator& _descriptorAllocator;
+            const mrt::CGemsMultipleRenderTargets& _multipleRenderTargets;
+            std::unique_ptr<vk::CGemsVkDescriptorSetLayout> _descTextureLayout{};
+            std::unique_ptr<vk::CGemsVkSampler> _textureSampler{};
+            std::unique_ptr<vk::CGemsVkAttachment2D> _colorAttachment {};
             VkRenderingAttachmentInfo _vkAttachmentColorInfo {};
             VkRenderingInfo _vkRenderingInfo {};
-            std::unique_ptr<vk::CVulkanPipeline> _renderPipeline{};
+            std::unique_ptr<vk::CGemsVkPipeline> _renderPipeline{};
         };
     }
 
@@ -184,72 +185,72 @@ namespace cvulkan::client::render::scene::deferred {
             .depthStencil = {1.0f, 0}
         };
 
-        class CVulkanSceneRendererGPass {
+        class CGemsVkSceneRendererGPass {
         public:
-            CVulkanSceneRendererGPass(const vk::CVulkanContext& context, vk::CVulkanDescriptorAllocator& descriptorAllocator, cache::CVulkanCacheCollection& caches);
-            ~CVulkanSceneRendererGPass();
+            CGemsVkSceneRendererGPass(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, cache::CGemsCacheCollection& caches);
+            ~CGemsVkSceneRendererGPass();
 
-            CLASS_NO_COPY(CVulkanSceneRendererGPass);
+            CLASS_NO_COPY(CGemsVkSceneRendererGPass);
 
-            void renderScene(const vk::CVulkanCommandBuffer& commandBuffer, uint32_t currentFrame) const;
+            void renderScene(const vk::CGemsVkCommandBuffer& commandBuffer, uint32_t currentFrame) const;
 
             void onResize();
 
-            [[nodiscard]] const context::CVulkanSceneContext& sceneContext() const {
+            [[nodiscard]] const context::CGemsDeferredRenderSceneContext& sceneContext() const {
                 return _sceneContext;
             }
 
-            [[nodiscard]] context::CVulkanSceneContext& sceneContext() {
+            [[nodiscard]] context::CGemsDeferredRenderSceneContext& sceneContext() {
                 return _sceneContext;
             }
 
-            [[nodiscard]] const entity::CVulkanSceneEntitiesCollection& entitiesCollection() const {
+            [[nodiscard]] const entity::CGemsSceneEntitiesCollection& entitiesCollection() const {
                 return _entitiesCollection;
             }
 
-            [[nodiscard]] entity::CVulkanSceneEntitiesCollection& entitiesCollection() {
+            [[nodiscard]] entity::CGemsSceneEntitiesCollection& entitiesCollection() {
                 return _entitiesCollection;
             }
 
-            [[nodiscard]] const mrt::CVulkanMultipleRenderTargets& multipleRenderTargets() const {
+            [[nodiscard]] const mrt::CGemsMultipleRenderTargets& multipleRenderTargets() const {
                 return _multipleRenderTargets;
             }
 
         protected:
             void createMaterialDescriptors() const;
             void createRenderingData();
-            void initCacheData(std::vector<asset::modelGen::CVulkanMaterialData>& materials, const std::vector<asset::modelGen::CVulkanModelData>& models) const;
+            void initCacheData(std::vector<asset::modelGen::CGemsAssetMaterialData>& materials, const std::vector<asset::modelGen::CGemsAssetModelData>& models) const;
 
         private:
-            const vk::CVulkanContext& _context;
-            vk::CVulkanDescriptorAllocator& _descriptorAllocator;
-            cache::CVulkanCacheCollection& _caches;
-            mrt::CVulkanMultipleRenderTargets _multipleRenderTargets;
-            context::CVulkanSceneContext _sceneContext;
-            entity::CVulkanSceneEntitiesCollection _entitiesCollection{};
+            const vk::CGemsVkContext& _context;
+            vk::CGemsVkDescriptorAllocator& _descriptorAllocator;
+            cache::CGemsCacheCollection& _caches;
+            mrt::CGemsMultipleRenderTargets _multipleRenderTargets;
+            context::CGemsDeferredRenderSceneContext _sceneContext;
+            entity::CGemsSceneEntitiesCollection _entitiesCollection{};
             std::vector<VkRenderingAttachmentInfo> _vkAttachmentColorInfos {};
             VkRenderingAttachmentInfo _vkAttachmentDepthInfo {};
             VkRenderingInfo _vkRenderingInfo {};
         };
     }
 
-    class CVulkanSceneRenderer {
+    class CGemsVkSceneRenderer {
     public:
-        CVulkanSceneRenderer(const vk::CVulkanContext& context, vk::CVulkanDescriptorAllocator& descriptorAllocator, cache::CVulkanCacheCollection& caches);
-        ~CVulkanSceneRenderer() = default;
+        CGemsVkSceneRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, cache::CGemsCacheCollection& caches);
+        ~CGemsVkSceneRenderer() = default;
 
-        void renderScene(const vk::CVulkanCommandBuffer& commandBuffer, uint32_t currentFrame) const;
+        void renderScene(const vk::CGemsVkCommandBuffer& commandBuffer, uint32_t currentFrame) const;
         void onResize();
 
-        [[nodiscard]] const gpass::CVulkanSceneRendererGPass& geometryPassRendering() const {
+        [[nodiscard]] const gpass::CGemsVkSceneRendererGPass& geometryPassRendering() const {
             return _geometryPassRendering;
         }
 
-        [[nodiscard]] const lpass::CVulkanSceneRendererLPass& lightPassRendering() const {
+        [[nodiscard]] const lpass::CGemsVkSceneRendererLPass& lightPassRendering() const {
             return _lightPassRendering;
         }
 
-        static void setViewportAndScissor(const vk::CVulkanCommandBuffer& commandBuffer, const VkExtent2D extent2D) {
+        static void setViewportAndScissor(const vk::CGemsVkCommandBuffer& commandBuffer, const VkExtent2D extent2D) {
             if (!DEBUG::CHECK(std::source_location::current(), extent2D.width > 0 && extent2D.height > 0, "Cannot set viewport and scissor: extent width or height is zero")) {
                 return;
             }
@@ -274,7 +275,7 @@ namespace cvulkan::client::render::scene::deferred {
             vkCmdSetScissor(commandBuffer.vkCommandBuffer(), 0, 1, &scissor);
         }
 
-        static void setViewport(const vk::CVulkanCommandBuffer& commandBuffer, const VkExtent2D extent2D) {
+        static void setViewport(const vk::CGemsVkCommandBuffer& commandBuffer, const VkExtent2D extent2D) {
             if (!DEBUG::CHECK(std::source_location::current(), extent2D.width > 0 && extent2D.height > 0, "Cannot set viewport: extent width or height is zero")) {
                 return;
             }
@@ -290,7 +291,7 @@ namespace cvulkan::client::render::scene::deferred {
             vkCmdSetViewport(commandBuffer.vkCommandBuffer(), 0, 1, &viewport);
         }
 
-        static void setScissor(const vk::CVulkanCommandBuffer& commandBuffer, const VkExtent2D extent2D) {
+        static void setScissor(const vk::CGemsVkCommandBuffer& commandBuffer, const VkExtent2D extent2D) {
             if (!DEBUG::CHECK(std::source_location::current(), extent2D.width > 0 && extent2D.height > 0, "Cannot set viewport: extent width or height is zero")) {
                 return;
             }
@@ -306,20 +307,20 @@ namespace cvulkan::client::render::scene::deferred {
         }
 
     private:
-        gpass::CVulkanSceneRendererGPass _geometryPassRendering;
-        lpass::CVulkanSceneRendererLPass _lightPassRendering;
+        gpass::CGemsVkSceneRendererGPass _geometryPassRendering;
+        lpass::CGemsVkSceneRendererLPass _lightPassRendering;
     };
 
-    inline CVulkanSceneRenderer::CVulkanSceneRenderer(const vk::CVulkanContext& context, vk::CVulkanDescriptorAllocator& descriptorAllocator, cache::CVulkanCacheCollection& caches)
+    inline CGemsVkSceneRenderer::CGemsVkSceneRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, cache::CGemsCacheCollection& caches)
         : _geometryPassRendering(context, descriptorAllocator, caches), _lightPassRendering(context, descriptorAllocator, _geometryPassRendering.multipleRenderTargets()){
     }
 
-    inline void CVulkanSceneRenderer::renderScene(const vk::CVulkanCommandBuffer& commandBuffer, const uint32_t currentFrame) const {
+    inline void CGemsVkSceneRenderer::renderScene(const vk::CGemsVkCommandBuffer& commandBuffer, const uint32_t currentFrame) const {
         this->_geometryPassRendering.renderScene(commandBuffer, currentFrame);
         this->_lightPassRendering.renderScene(commandBuffer, currentFrame);
     }
 
-    inline void CVulkanSceneRenderer::onResize() {
+    inline void CGemsVkSceneRenderer::onResize() {
         this->_geometryPassRendering.onResize();
         this->_lightPassRendering.onResize();
     }

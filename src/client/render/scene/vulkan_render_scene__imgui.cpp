@@ -12,56 +12,61 @@
 #include "client/render/vulkan_commands.h"
 #include "client/render/assets/asset_shaders.h"
 #include "client/render/assets/asset_textures.h"
-#include "debug/vulkan_imgui_window_renderer.h"
+#include "debugging/vulkan_imgui_window_renderer.h"
 #include "client/test_logic/test_logic.h"
 #include "core/utility/functionality.h"
 #include "core/utility/io.h"
 
-namespace cvulkan::client::render::scene::imgui {
-    CVulkanImGuiRenderer::CVulkanImGuiRenderer(const vk::CVulkanContext& context, vk::CVulkanDescriptorAllocator& descriptorAllocator, const vk::CVulkanAttachment2D& dstAttachment, cache::CVulkanCacheCollection& caches)
+namespace cgems::client::render::scene::imgui {
+    CGemsVkImGuiRenderer::CGemsVkImGuiRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const vk::CGemsVkAttachment2D& dstAttachment, cache::CGemsCacheCollection& caches)
         : _context{context}, _descriptorAllocator{descriptorAllocator}, _caches{caches} {
         this->createRenderingData(dstAttachment);
 
-        this->_fontTextureSampler = std::make_unique<vk::CVulkanSampler>(this->_context, vk::CVulkanSamplerInfo {
+        this->_fontTextureSampler = std::make_unique<vk::CGemsVkSampler>(this->_context, vk::CGemsVkSamplerInfo {
             VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VK_BORDER_COLOR_INT_OPAQUE_BLACK, 1, false
         });
 
         this->initImGui();
 
-        this->_descriptorSetLayout_texture = std::make_unique<vk::CVulkanDescriptorSetLayout>(this->_context, vk::CVulkanLayoutInfo{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 0, 1, VK_SHADER_STAGE_FRAGMENT_BIT});
-        const vk::CVulkanDescriptorSet& descriptorSet = this->_descriptorAllocator.allocateDescriptorSets(DESC_ID_FONT_TEXTURE, 1, *this->_descriptorSetLayout_texture).at(0);
+        this->_descriptorSetLayout_texture = std::make_unique<vk::CGemsVkDescriptorSetLayout>(this->_context, vk::CGemsLayoutInfo{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 0, 1, VK_SHADER_STAGE_FRAGMENT_BIT});
+        const vk::CGemsVkDescriptorSet& descriptorSet = this->_descriptorAllocator.allocateDescriptorSets(DESC_ID_FONT_TEXTURE, 1, *this->_descriptorSetLayout_texture).at(0);
         descriptorSet.setImage(this->_fontTexture->imageView(), *this->_fontTextureSampler, this->_descriptorSetLayout_texture->layoutInfo()._binding);
         this->_texturePtr = std::make_unique<ImGuiTexturePtr>(descriptorSet.vkDescriptorSet());
         ImGui::GetIO().Fonts->SetTexID(reinterpret_cast<ImTextureID>(_texturePtr.get()));
         this->_guiTextures.emplace(reinterpret_cast<ImTextureID>(_texturePtr.get()), descriptorSet.vkDescriptorSet());
 
-        const shader::CVulkanShaderModule shaderV = asset::shaderLoad::compileAndLoadShader(this->_context, io::CVulkanResourcePath{"imgui/v.vert"}, VK_SHADER_STAGE_VERTEX_BIT, nullptr);
-        const shader::CVulkanShaderModule shaderF = asset::shaderLoad::compileAndLoadShader(this->_context, io::CVulkanResourcePath{"imgui/f.frag"}, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr);
+        const shader::CGemsVkShaderModule shaderV = asset::shaderLoad::compileAndLoadShader(this->_context, io::CGemsResourcePath{"imgui/v.vert"}, VK_SHADER_STAGE_VERTEX_BIT, nullptr);
+        const shader::CGemsVkShaderModule shaderF = asset::shaderLoad::compileAndLoadShader(this->_context, io::CGemsResourcePath{"imgui/f.frag"}, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr);
 
-        constexpr vk::CVulkanPushConstantRange pushConstantRange1 {VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::vec2)};
-        const auto bufferStruct = structs::CVulkanImGuiVertexBufferStruct {context};
+        constexpr vk::CGemsVkPushConstantRange pushConstantRange1 {VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::vec2)};
+        const auto bufferStruct = structs::CGemsVkImGuiVertexBufferStruct {context};
 
-        const vk::CVulkanPipelineBuildInfo buildInfo{
+        const vk::CGemsVkPipelineBuildInfo buildInfo{
             fun::packCRefs(*this->_descriptorSetLayout_texture),
             fun::packCRefs(shaderV, shaderF),
             fun::packCRefs(pushConstantRange1),
             bufferStruct.vkPipelineVertexInputStateCreateInfo(), {COLOR_FORMAT}, true};
 
-        this->_imguiPipeline = std::make_unique<vk::CVulkanPipeline>(this->_context, buildInfo);
+        this->_imguiPipeline = std::make_unique<vk::CGemsVkPipeline>(this->_context, buildInfo);
 
         {
-            std::vector<CVulkanImGuiTextureData> imGuiTextureData = test_logic::iniImGui();
+            std::vector<CGemsVkImGuiTextureData> imGuiTextureData = test_logic::iniImGui();
             this->loadTextures(imGuiTextureData);
         }
     }
 
-    CVulkanImGuiRenderer::~CVulkanImGuiRenderer() {
+    CGemsVkImGuiRenderer::~CGemsVkImGuiRenderer() {
 
     }
 
-    void CVulkanImGuiRenderer::renderImGuiWindow() {
+    void CGemsVkImGuiRenderer::renderImGuiWindow() {
         ImGui::NewFrame();
         {
+            ImGuiIO& io = ImGui::GetIO();
+            io.AddMousePosEvent(client::input::ClientInput->mouse().currentPosition().x, client::input::ClientInput->mouse().currentPosition().y);
+            io.AddMouseButtonEvent(0, client::input::ClientInput->mouse().isDown(0));
+            io.AddMouseButtonEvent(1, client::input::ClientInput->mouse().isDown(1));
+            io.AddMouseButtonEvent(2, client::input::ClientInput->mouse().isDown(2));
             test_logic::renderImGuiWindow();
         }
         {
@@ -73,7 +78,7 @@ namespace cvulkan::client::render::scene::imgui {
         ImGui::Render();
     }
 
-    void CVulkanImGuiRenderer::renderImGui(const vk::CVulkanCommandBuffer& commandBuffer, const vk::CVulkanAttachment2D& dstAttachment, const uint32_t imageIndex) {
+    void CGemsVkImGuiRenderer::renderImGui(const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkAttachment2D& dstAttachment, const uint32_t imageIndex) {
         this->renderImGuiWindow();
         this->updateBuffers(imageIndex);
         if (this->_vtxBuffers.at(imageIndex) == nullptr) {
@@ -89,7 +94,7 @@ namespace cvulkan::client::render::scene::imgui {
         vkCmdBeginRendering(commandBuffer.vkCommandBuffer(), &this->_vkRenderingInfo);
         vkCmdBindPipeline(commandBuffer.vkCommandBuffer(), VK_PIPELINE_BIND_POINT_GRAPHICS, this->_imguiPipeline->vkPipeline());
 
-        deferred::CVulkanSceneRenderer::setViewport(commandBuffer, dstAttachment.image().vkExtent2D());
+        deferred::CGemsVkSceneRenderer::setViewport(commandBuffer, dstAttachment.image().vkExtent2D());
 
         constexpr VkDeviceSize offset = 0;
         const VkBuffer vertexBuffer = this->_vtxBuffers.at(imageIndex)->vkBuffer();
@@ -153,7 +158,7 @@ namespace cvulkan::client::render::scene::imgui {
         vkCmdEndRendering(commandBuffer.vkCommandBuffer());
     }
 
-    void CVulkanImGuiRenderer::onResize(const vk::CVulkanAttachment2D& dstAttachment) {
+    void CGemsVkImGuiRenderer::onResize(const vk::CGemsVkAttachment2D& dstAttachment) {
         ImGuiIO& io = ImGui::GetIO();
         const auto& [width, height] = this->_context.swapChain().vkExtent2D();
         io.DisplaySize = ImVec2(
@@ -166,17 +171,17 @@ namespace cvulkan::client::render::scene::imgui {
         }
     }
 
-    void CVulkanImGuiRenderer::loadTextures(const std::span<CVulkanImGuiTextureData> textures) {
+    void CGemsVkImGuiRenderer::loadTextures(const std::span<CGemsVkImGuiTextureData> textures) {
         for (const auto& [_id, _texturePath] : textures) {
-            const std::filesystem::path textureFullPath = io::_RS_RESOLVER / _texturePath;
-            const asset::CVulkanTexture2D& texture2D = this->_caches.texturesCache().loadTexture(textureFullPath.string(), textureFullPath, VK_FORMAT_R8G8B8A8_SRGB, false);
-            const vk::CVulkanDescriptorSet& descriptorSet = this->_descriptorAllocator.allocateDescriptorSet(textureFullPath.string(), *this->_descriptorSetLayout_texture);
+            const std::filesystem::path textureFullPath = io::RS_RESOLVER / _texturePath;
+            const asset::CGemsAssetTexture2D& texture2D = this->_caches.texturesCache().loadTexture(textureFullPath.string(), textureFullPath, VK_FORMAT_R8G8B8A8_SRGB, false);
+            const vk::CGemsVkDescriptorSet& descriptorSet = this->_descriptorAllocator.allocateDescriptorSet(textureFullPath.string(), *this->_descriptorSetLayout_texture);
             descriptorSet.setImage(texture2D.imageView(), *this->_fontTextureSampler, this->_descriptorSetLayout_texture->layoutInfo()._binding);
             this->_guiTextures.emplace(_id, descriptorSet.vkDescriptorSet());
         }
     }
 
-    void CVulkanImGuiRenderer::createRenderingData(const vk::CVulkanAttachment2D& dstAttachment) {
+    void CGemsVkImGuiRenderer::createRenderingData(const vk::CGemsVkAttachment2D& dstAttachment) {
         this->_vkColorAttachmentInfo = {
             .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
             .imageView = dstAttachment.view().vkImageView(),
@@ -197,7 +202,7 @@ namespace cvulkan::client::render::scene::imgui {
         };
     }
 
-    void CVulkanImGuiRenderer::initImGui() {
+    void CGemsVkImGuiRenderer::initImGui() {
         ImGui::CreateContext();
 
         ImGuiIO& io = ImGui::GetIO();
@@ -214,16 +219,16 @@ namespace cvulkan::client::render::scene::imgui {
         int out_bytes_per_pixel = 0;
         io.Fonts->GetTexDataAsRGBA32(&out_pixels, &out_width, &out_height, &out_bytes_per_pixel);
 
-        asset::CVulkanImageSrc imageSrc {out_pixels, (static_cast<size_t>(out_width) * out_height * out_bytes_per_pixel), {out_width, out_height}, 4};
+        asset::CGemsAssetImageSrc imageSrc {out_pixels, (static_cast<size_t>(out_width) * out_height * out_bytes_per_pixel), {out_width, out_height}, 4};
         imageSrc._dataHandle = false;
         imageSrc._genMipMaps = false;
 
-        this->_fontTexture = std::make_unique<asset::CVulkanTexture2D>(this->_context, "IMGUI_FONT_TEXTURE", imageSrc, VK_FORMAT_R8G8B8A8_SRGB);
+        this->_fontTexture = std::make_unique<asset::CGemsAssetTexture2D>(this->_context, "IMGUI_FONT_TEXTURE", imageSrc, VK_FORMAT_R8G8B8A8_SRGB);
 
-        const uint32_t transferQueueFamilyIndex = vk::util::findQueueFamilyIndex(this->_context, vk::CVulkanQueueFamilyBitMasks::TRANSFER);
-        const vk::CVulkanCommandPool tempPool{this->_context, transferQueueFamilyIndex, true};
-        const vk::CVulkanQueue tempQueue{this->_context, transferQueueFamilyIndex, 0};
-        const vk::CVulkanCommandBuffer tempCommandBuffer {this->_context, tempPool, true, true};
+        const uint32_t transferQueueFamilyIndex = vk::util::findQueueFamilyIndex(this->_context, vk::CGemsVkQueueFamilyBitMasks::TRANSFER);
+        const vk::CGemsVkCommandPool tempPool{this->_context, transferQueueFamilyIndex, true};
+        const vk::CGemsVkQueue tempQueue{this->_context, transferQueueFamilyIndex, 0};
+        const vk::CGemsVkCommandBuffer tempCommandBuffer {this->_context, tempPool, true, true};
 
         tempCommandBuffer.beginRecording();
         this->_fontTexture->recordTextureTransition(tempCommandBuffer);
@@ -271,7 +276,7 @@ namespace cvulkan::client::render::scene::imgui {
         });
     }
 
-    void CVulkanImGuiRenderer::updateBuffers(const uint32_t idx) {
+    void CGemsVkImGuiRenderer::updateBuffers(const uint32_t idx) {
         const ImDrawData* imDrawData = ImGui::GetDrawData();
         if (imDrawData == nullptr) {
             return;
@@ -284,21 +289,21 @@ namespace cvulkan::client::render::scene::imgui {
             return;
         }
 
-        if (const vk::CVulkanBuffer* vtxBuffer = this->_vtxBuffers.at(idx).get(); vtxBuffer == nullptr || vertexBufferSize > vtxBuffer->vkRequestedSize()) {
+        if (const vk::CGemsVkBuffer* vtxBuffer = this->_vtxBuffers.at(idx).get(); vtxBuffer == nullptr || vertexBufferSize > vtxBuffer->vkRequestedSize()) {
             if (vtxBuffer != nullptr) {
                 this->_vtxBuffers.at(idx).reset();
             }
-            this->_vtxBuffers.at(idx) = std::make_unique<vk::CVulkanBuffer>(this->_context, vertexBufferSize,
+            this->_vtxBuffers.at(idx) = std::make_unique<vk::CGemsVkBuffer>(this->_context, vertexBufferSize,
                 VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
                 VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE,
                 VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
         }
 
-        if (const vk::CVulkanBuffer* idxBuffer = this->_idxBuffers.at(idx).get(); idxBuffer == nullptr || indexBufferSize > idxBuffer->vkRequestedSize()) {
+        if (const vk::CGemsVkBuffer* idxBuffer = this->_idxBuffers.at(idx).get(); idxBuffer == nullptr || indexBufferSize > idxBuffer->vkRequestedSize()) {
             if (idxBuffer != nullptr) {
                 this->_idxBuffers.at(idx).reset();
             }
-            this->_idxBuffers.at(idx) = std::make_unique<vk::CVulkanBuffer>(this->_context, indexBufferSize,
+            this->_idxBuffers.at(idx) = std::make_unique<vk::CGemsVkBuffer>(this->_context, indexBufferSize,
                 VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
                 VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE, VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
                 VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
@@ -307,8 +312,8 @@ namespace cvulkan::client::render::scene::imgui {
         const auto& vtxBuffer = this->_vtxBuffers.at(idx);
         const auto& idxBuffer = this->_idxBuffers.at(idx);
 
-        const vk::CVulkanBufferMapped vtxMapped {*vtxBuffer};
-        const vk::CVulkanBufferMapped idxMapped {*idxBuffer};
+        const vk::CGemsVkBufferMapped vtxMapped {*vtxBuffer};
+        const vk::CGemsVkBufferMapped idxMapped {*idxBuffer};
 
         size_t vtxOffset = 0;
         size_t idxOffset = 0;

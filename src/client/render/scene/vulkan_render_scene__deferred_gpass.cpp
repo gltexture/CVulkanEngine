@@ -6,23 +6,23 @@
 
 #include <ranges>
 
-#include "cvulkan_render_mrt.h"
-#include "vulkan_render_cache.h"
+#include "vulkan_render_mrt.h"
+#include "client/cache/client_cache.h"
 #include "vulkan_scene_objects.h"
 #include "client/render/vulkan_commands.h"
 #include "client/render/vulkan_images.h"
 #include "client/render/assets/asset_models.h"
 
-namespace cvulkan::client::render::scene::deferred::gpass {
-    CVulkanSceneRendererGPass::CVulkanSceneRendererGPass(const vk::CVulkanContext& context, vk::CVulkanDescriptorAllocator& descriptorAllocator, cache::CVulkanCacheCollection& caches)
+namespace cgems::client::render::scene::deferred::gpass {
+    CGemsVkSceneRendererGPass::CGemsVkSceneRendererGPass(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, cache::CGemsCacheCollection& caches)
         : _context{context}, _descriptorAllocator{descriptorAllocator}, _caches {caches}, _multipleRenderTargets{context}, _sceneContext{context} {
         this->createRenderingData();
 
-        context::CVulkanSceneResourcesInitializer resourcesInitializer{};
+        context::CGemsSceneResourcesInitializer resourcesInitializer{};
         this->_sceneContext.loadResources(this->_descriptorAllocator, resourcesInitializer);
 
-        std::vector<asset::modelGen::CVulkanMaterialData> materials{};
-        std::vector<asset::modelGen::CVulkanModelData> models{};
+        std::vector<asset::modelGen::CGemsAssetMaterialData> materials{};
+        std::vector<asset::modelGen::CGemsAssetModelData> models{};
         for (const auto& [_modelData, _materialsData]: resourcesInitializer.loadedResourcesData()._loadedModels) {
             materials.insert(materials.end(), _materialsData.begin(), _materialsData.end());
             models.push_back(_modelData);
@@ -32,11 +32,11 @@ namespace cvulkan::client::render::scene::deferred::gpass {
         this->_sceneContext.initializeObjects(this->_entitiesCollection);
     }
 
-    CVulkanSceneRendererGPass::~CVulkanSceneRendererGPass() {
+    CGemsVkSceneRendererGPass::~CGemsVkSceneRendererGPass() {
         log::info("Destroying gpass scene_geometry renderer");
     }
 
-    void CVulkanSceneRendererGPass::renderScene(const vk::CVulkanCommandBuffer& commandBuffer, const uint32_t currentFrame) const {
+    void CGemsVkSceneRendererGPass::renderScene(const vk::CGemsVkCommandBuffer& commandBuffer, const uint32_t currentFrame) const {
         vk::img_util::imageBarrier(commandBuffer.vkCommandBuffer(), this->_multipleRenderTargets.colorAlbedoAttachment().image().vkImage(),
                                    VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                                    VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
@@ -51,12 +51,12 @@ namespace cvulkan::client::render::scene::deferred::gpass {
         );
 
         vkCmdBeginRendering(commandBuffer.vkCommandBuffer(), &this->_vkRenderingInfo);
-        CVulkanSceneRenderer::setViewportAndScissor(commandBuffer, this->_context.swapChain().vkExtent2D());
+        CGemsVkSceneRenderer::setViewportAndScissor(commandBuffer, this->_context.swapChain().vkExtent2D());
         this->_sceneContext.renderContext(commandBuffer, this->_descriptorAllocator, this->_entitiesCollection, this->_caches, currentFrame);
         vkCmdEndRendering(commandBuffer.vkCommandBuffer());
     }
 
-    void CVulkanSceneRendererGPass::onResize() {
+    void CGemsVkSceneRendererGPass::onResize() {
         this->sceneContext().projection().resize({this->_context.glfwWindow().size().x, this->_context.glfwWindow().size().y});
         this->_multipleRenderTargets.reset();
         this->createRenderingData();
@@ -65,24 +65,24 @@ namespace cvulkan::client::render::scene::deferred::gpass {
         }
     }
 
-    void CVulkanSceneRendererGPass::createMaterialDescriptors() const {
-        const vk::CVulkanDescriptorSet& mat_descriptorSet = this->_descriptorAllocator.allocateDescriptorSets(DESC_ID_MAT, 1, *this->_sceneContext.descFragmentStorageLayout()).front();
-        const vk::CVulkanBuffer& materials = *this->_caches.materialsCache().materialsBuffer();
+    void CGemsVkSceneRendererGPass::createMaterialDescriptors() const {
+        const vk::CGemsVkDescriptorSet& mat_descriptorSet = this->_descriptorAllocator.allocateDescriptorSets(DESC_ID_MAT, 1, *this->_sceneContext.descFragmentStorageLayout()).front();
+        const vk::CGemsVkBuffer& materials = *this->_caches.materialsCache().materialsBuffer();
         mat_descriptorSet.setBuffer(materials, materials.vkRequestedSize(), this->_sceneContext.descFragmentStorageLayout()->layoutInfoArray().front()._binding,
                                     this->_sceneContext.descFragmentStorageLayout()->layoutInfoArray().front()._descType);
 
         const auto& texturesMap = this->_caches.texturesCache().indexedTexturesMap();
-        std::vector<vk::CVulkanImage2DView_CRef> imageViews;
+        std::vector<vk::CGemsImage2DView_CRef> imageViews;
         imageViews.reserve(texturesMap.keys().size());
         for (const auto& key: texturesMap.keys()) {
             imageViews.push_back(std::cref(texturesMap.getValue(key).imageView()));
         }
 
-        const vk::CVulkanDescriptorSet& txt_descriptorSet = this->_descriptorAllocator.allocateDescriptorSets(DESC_ID_TEXT, 1, *this->_sceneContext.descTextureLayout()).front();
+        const vk::CGemsVkDescriptorSet& txt_descriptorSet = this->_descriptorAllocator.allocateDescriptorSets(DESC_ID_TEXT, 1, *this->_sceneContext.descTextureLayout()).front();
         txt_descriptorSet.setImagesArray(imageViews, *this->_sceneContext.textureSampler(), 0);
     }
 
-    void CVulkanSceneRendererGPass::createRenderingData() {
+    void CGemsVkSceneRendererGPass::createRenderingData() {
         {
             this->_vkAttachmentColorInfos = {
                 {
@@ -121,10 +121,10 @@ namespace cvulkan::client::render::scene::deferred::gpass {
         }
     }
 
-    void CVulkanSceneRendererGPass::initCacheData(std::vector<asset::modelGen::CVulkanMaterialData>& materials, const std::vector<asset::modelGen::CVulkanModelData>& models) const {
-        const uint32_t transferQueueFamilyIndex = vk::util::findQueueFamilyIndex(this->_context, vk::CVulkanQueueFamilyBitMasks::TRANSFER);
-        const vk::CVulkanCommandPool tempPool{this->_context, transferQueueFamilyIndex, true};
-        const vk::CVulkanQueue tempQueue{this->_context, transferQueueFamilyIndex, 0};
+    void CGemsVkSceneRendererGPass::initCacheData(std::vector<asset::modelGen::CGemsAssetMaterialData>& materials, const std::vector<asset::modelGen::CGemsAssetModelData>& models) const {
+        const uint32_t transferQueueFamilyIndex = vk::util::findQueueFamilyIndex(this->_context, vk::CGemsVkQueueFamilyBitMasks::TRANSFER);
+        const vk::CGemsVkCommandPool tempPool{this->_context, transferQueueFamilyIndex, true};
+        const vk::CGemsVkQueue tempQueue{this->_context, transferQueueFamilyIndex, 0};
         log::info("Loading {} material(s) into cache", materials.size());
         this->_caches.materialsCache().loadMaterials(materials, this->_caches.texturesCache(), tempPool, tempQueue);
         log::info("Loaded {} material(s) into cache", materials.size());
@@ -134,7 +134,7 @@ namespace cvulkan::client::render::scene::deferred::gpass {
         log::info("Textures transitioned into cache");
 
         log::info("Loading {} model(s) into cache", models.size());
-        this->_caches.modelCache().loadModels(models, tempPool, tempQueue);
+        this->_caches.modelsCache().loadModels(models, tempPool, tempQueue);
         log::info("Loaded {} model(s) into cache", models.size());
 
         this->createMaterialDescriptors();

@@ -6,47 +6,47 @@
 #include "client/render/assets/asset_shaders.h"
 #include "core/utility/functionality.h"
 
-namespace cvulkan::client::render::scene::deferred::lpass {
-    CVulkanSceneRendererLPass::CVulkanSceneRendererLPass(const vk::CVulkanContext& context, vk::CVulkanDescriptorAllocator& descriptorAllocator, const mrt::CVulkanMultipleRenderTargets& multipleRenderTargets)
+namespace cgems::client::render::scene::deferred::lpass {
+    CGemsVkSceneRendererLPass::CGemsVkSceneRendererLPass(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const mrt::CGemsMultipleRenderTargets& multipleRenderTargets)
         : _context{context}, _descriptorAllocator{descriptorAllocator}, _multipleRenderTargets{multipleRenderTargets} {
         this->createRenderingData();
 
-        constexpr vk::CVulkanSamplerInfo samplerInfo{
+        constexpr vk::CGemsVkSamplerInfo samplerInfo{
             ._addressMode = VK_SAMPLER_ADDRESS_MODE_REPEAT,
             ._borderColor = VK_BORDER_COLOR_INT_OPAQUE_BLACK,
             ._mipLevels = 1,
             ._anisotropy = true
         };
-        this->_textureSampler = std::make_unique<vk::CVulkanSampler>(this->_context, samplerInfo);
+        this->_textureSampler = std::make_unique<vk::CGemsVkSampler>(this->_context, samplerInfo);
 
-        const shader::CVulkanShaderModule shaderV = asset::shaderLoad::compileAndLoadShader(this->_context, io::CVulkanResourcePath{"scene_light/v.vert"}, VK_SHADER_STAGE_VERTEX_BIT, nullptr);
-        const shader::CVulkanShaderModule shaderF = asset::shaderLoad::compileAndLoadShader(this->_context, io::CVulkanResourcePath{"scene_light/f.frag"}, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr);
+        const shader::CGemsVkShaderModule shaderV = asset::shaderLoad::compileAndLoadShader(this->_context, io::CGemsResourcePath{"scene_light/v.vert"}, VK_SHADER_STAGE_VERTEX_BIT, nullptr);
+        const shader::CGemsVkShaderModule shaderF = asset::shaderLoad::compileAndLoadShader(this->_context, io::CGemsResourcePath{"scene_light/f.frag"}, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr);
 
-        this->_descTextureLayout = std::make_unique<vk::CVulkanDescriptorSetLayout>(this->_context,
+        this->_descTextureLayout = std::make_unique<vk::CGemsVkDescriptorSetLayout>(this->_context,
             std::initializer_list {
-                vk::CVulkanLayoutInfo{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 0, 1, VK_SHADER_STAGE_FRAGMENT_BIT},
-                vk::CVulkanLayoutInfo{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, 1, VK_SHADER_STAGE_FRAGMENT_BIT}
+                vk::CGemsLayoutInfo{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 0, 1, VK_SHADER_STAGE_FRAGMENT_BIT},
+                vk::CGemsLayoutInfo{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, 1, VK_SHADER_STAGE_FRAGMENT_BIT}
             }
         );
 
-        const vk::CVulkanDescriptorSet& descriptorSet = descriptorAllocator.allocateDescriptorSet(DESC_ID_ATT, *this->_descTextureLayout);
+        const vk::CGemsVkDescriptorSet& descriptorSet = descriptorAllocator.allocateDescriptorSet(DESC_ID_ATT, *this->_descTextureLayout);
         descriptorSet.setImages(fun::packCRefs(multipleRenderTargets.colorAlbedoAttachment().view(), multipleRenderTargets.depthAttachment().view()), *this->_textureSampler, 0);
 
-        const vk::CVulkanPipelineBuildInfo buildInfo{
+        const vk::CGemsVkPipelineBuildInfo buildInfo{
             fun::packCRefs(*this->_descTextureLayout),
             fun::packCRefs(shaderV, shaderF),
             {},
             vk::buff_util::emptyVertexStruct(), {COLOR_FORMAT}, true};
 
-        this->_renderPipeline = std::make_unique<vk::CVulkanPipeline>(this->_context, buildInfo);
+        this->_renderPipeline = std::make_unique<vk::CGemsVkPipeline>(this->_context, buildInfo);
     }
 
-    CVulkanSceneRendererLPass::~CVulkanSceneRendererLPass() {
+    CGemsVkSceneRendererLPass::~CGemsVkSceneRendererLPass() {
         log::info("Destroying lpass scene_geometry renderer");
     }
 
-    void CVulkanSceneRendererLPass::createRenderingData() {
-        this->_colorAttachment = vk::CVulkanAttachment2D::createSimpleAttachment(this->_context, this->_context.swapChain().vkExtent3D(), COLOR_FORMAT, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT);
+    void CGemsVkSceneRendererLPass::createRenderingData() {
+        this->_colorAttachment = vk::CGemsVkAttachment2D::createSimpleAttachment(this->_context, this->_context.swapChain().vkExtent3D(), COLOR_FORMAT, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT);
         this->_vkAttachmentColorInfo = {
             .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
             .imageView = this->_colorAttachment->view().vkImageView(),
@@ -67,7 +67,7 @@ namespace cvulkan::client::render::scene::deferred::lpass {
     }
 
 
-    void CVulkanSceneRendererLPass::renderScene(const vk::CVulkanCommandBuffer& commandBuffer, uint32_t currentFrame) const {
+    void CGemsVkSceneRendererLPass::renderScene(const vk::CGemsVkCommandBuffer& commandBuffer, uint32_t currentFrame) const {
         vk::img_util::imageBarrier(commandBuffer.vkCommandBuffer(), this->_colorAttachment->image().vkImage(),
             VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
             VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
@@ -91,7 +91,7 @@ namespace cvulkan::client::render::scene::deferred::lpass {
         vkCmdBeginRendering(commandBuffer.vkCommandBuffer(), &this->_vkRenderingInfo);
         vkCmdBindPipeline(commandBuffer.vkCommandBuffer(), VK_PIPELINE_BIND_POINT_GRAPHICS, this->_renderPipeline->vkPipeline());
 
-        CVulkanSceneRenderer::setViewportAndScissor(commandBuffer, this->_colorAttachment->image().vkExtent2D());
+        CGemsVkSceneRenderer::setViewportAndScissor(commandBuffer, this->_colorAttachment->image().vkExtent2D());
 
         const std::vector descriptorSets {
             this->_descriptorAllocator.getDescriptorSet(DESC_ID_ATT, 0).vkDescriptorSet(),
@@ -101,12 +101,12 @@ namespace cvulkan::client::render::scene::deferred::lpass {
         vkCmdEndRendering(commandBuffer.vkCommandBuffer());
     }
 
-    void CVulkanSceneRendererLPass::onResize() {
+    void CGemsVkSceneRendererLPass::onResize() {
         this->_colorAttachment.reset();
         this->createRenderingData();
 
         {
-            const vk::CVulkanDescriptorSet& descriptorSet = this->_descriptorAllocator.getDescriptorSet(DESC_ID_ATT, 0);
+            const vk::CGemsVkDescriptorSet& descriptorSet = this->_descriptorAllocator.getDescriptorSet(DESC_ID_ATT, 0);
             descriptorSet.setImages(fun::packCRefs(this->_multipleRenderTargets.colorAlbedoAttachment().view(), this->_multipleRenderTargets.depthAttachment().view()), *this->_textureSampler, 0);
         }
     }

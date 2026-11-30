@@ -4,24 +4,24 @@
 
 #pragma once
 
-namespace cvulkan::client::render::entity {
-    class CVulkanSceneEntitiesCollection;
+namespace cgems::client::render::entity {
+    class CGemsSceneEntitiesCollection;
 }
 
-namespace cvulkan::client::render::scene::imgui {
-    struct CVulkanImGuiTextureData;
+namespace cgems::client::render::scene::imgui {
+    struct CGemsVkImGuiTextureData;
 }
 
-namespace cvulkan::client::render::scene::deferred::context {
-    class CVulkanSceneResourcesInitializer;
+namespace cgems::client::render::scene::deferred::context {
+    class CGemsSceneResourcesInitializer;
 }
 
-namespace cvulkan::test_logic {
-    void initSceneResources(client::render::scene::deferred::context::CVulkanSceneResourcesInitializer& sceneResourcesInitializer);
+namespace cgems::test_logic {
+    void initSceneResources(client::render::scene::deferred::context::CGemsSceneResourcesInitializer& sceneResourcesInitializer);
 
-    void initSceneObjects(client::render::entity::CVulkanSceneEntitiesCollection& entitiesCollection);
+    void initSceneObjects(client::render::entity::CGemsSceneEntitiesCollection& entitiesCollection);
 
-    std::vector<client::render::scene::imgui::CVulkanImGuiTextureData> iniImGui();
+    std::vector<client::render::scene::imgui::CGemsVkImGuiTextureData> iniImGui();
 
     void renderImGuiWindow();
 

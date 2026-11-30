@@ -8,7 +8,7 @@
 #include <ranges>
 #include <vector>
 
-namespace cvulkan::collection {
+namespace cgems::collection {
     template<typename K, typename V>
     class IndexedMap {
     public:
@@ -40,6 +40,14 @@ namespace cvulkan::collection {
 
         [[nodiscard]] const V& getValue(const K& key) const {
             return _map.at(key);
+        }
+
+        [[nodiscard]] const V* tryGetValue(const K& key) const {
+            auto it = _map.find(key);
+            if (it == _map.end()) {
+                return nullptr;
+            }
+            return &it->second;
         }
 
         [[nodiscard]] const std::map<K, V>& map() const {
