@@ -1,5 +1,7 @@
+
 cmake_minimum_required(VERSION 3.20)
-project(CVulkanEngine)
+
+project(CGems)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -117,6 +119,13 @@ FetchContent_Declare(
         GIT_SHALLOW TRUE
 )
 
+FetchContent_Declare(
+        fmt
+        GIT_REPOSITORY https://github.com/fmtlib/fmt.git
+        GIT_TAG 12.2.1
+        GIT_SHALLOW TRUE
+)
+
 FetchContent_MakeAvailable(
         spdlog
         SPIRV-Headers
@@ -131,6 +140,7 @@ FetchContent_MakeAvailable(
         imgui
         CrashCatch
         JoltPhysics
+        fmt
 )
 
 add_library(imgui STATIC
@@ -145,24 +155,35 @@ target_include_directories(imgui PUBLIC
         ${imgui_SOURCE_DIR}
 )
 
+
 find_package(Vulkan REQUIRED)
 
-option(ENABLE_SANITIZERS
+option(
+        ENABLE_SANITIZERS
         "Enable AddressSanitizer and UndefinedBehaviorSanitizer"
         ON
 )
+
 if(ENABLE_SANITIZERS AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     add_compile_options(
             $<$<CONFIG:Debug>:-fsanitize=address,undefined>
             $<$<CONFIG:Debug>:-fno-omit-frame-pointer>
     )
+
     add_link_options(
             $<$<CONFIG:Debug>:-fsanitize=address,undefined>
     )
 endif()
 
+
+# Common target configuration
+
+
 function(configure_engine_target target)
-    target_compile_features(${target} PUBLIC cxx_std_23)
+
+    target_compile_features(${target} PUBLIC
+            cxx_std_23
+    )
 
     target_compile_definitions(${target} PUBLIC
             GLM_FORCE_DEPTH_ZERO_TO_ONE
@@ -172,55 +193,81 @@ function(configure_engine_target target)
 
             $<$<CONFIG:RelWithDebInfo>:CGEMS_DEV_MODE>
             $<$<CONFIG:RelWithDebInfo>:CGEMS_DEBUG_MODE>
+
+            GLM_ENABLE_EXPERIMENTAL
     )
 
     target_compile_options(${target} PRIVATE
             $<$<AND:$<CONFIG:Release>,$<CXX_COMPILER_ID:GNU,Clang>>:-O3>
             $<$<AND:$<CONFIG:Release>,$<CXX_COMPILER_ID:GNU,Clang>>:-g>
+
             $<$<AND:$<CONFIG:RelWithDebInfo>,$<CXX_COMPILER_ID:GNU,Clang>>:-g>
             $<$<AND:$<CONFIG:Debug>,$<CXX_COMPILER_ID:GNU,Clang>>:-g>
     )
+
 endfunction()
 
-# Core
 
-add_library(cgems_common STATIC
-        src/core/utility/system.cpp
-        src/core/utility/io.cpp
-        src/core/utility/functionality.cpp
-        src/core/utility/exceptions.cpp
-        src/core/physics/jolt_core.cpp
-        src/core/physics/jolt_core.h
-        src/core/physics/jolt_context.cpp
-        src/core/physics/jolt_context.h
-        src/core/physics/jolt_bodies.cpp
-        src/core/physics/jolt_bodies.h
+# Common API
+
+
+add_library(cgems_common_api INTERFACE)
+
+add_library(CGems::CommonAPI ALIAS cgems_common_api)
+
+target_include_directories(cgems_common_api INTERFACE
+        ${PROJECT_SOURCE_DIR}/CGems/common/api
 )
 
-target_include_directories(cgems_common PUBLIC
-        ${PROJECT_SOURCE_DIR}/src
+
+# Common Core
+
+
+add_library(cgems_common_core STATIC
+        CGems/CommonCore/Utility/System.cpp
+        CGems/CommonCore/Utility/Logging.h
+        CGems/CommonCore/Utility/Logging.inl
+        CGems/CommonCore/Utility/IO.cpp
+        CGems/CommonCore/Utility/Functionality.cpp
+        CGems/CommonCore/Utility/Exceptions.cpp
+        CGems/CommonCore/Utility/Debug.h
+        CGems/CommonCore/Utility/Debug.tpp
+        CGems/CommonCore/Utility/Collections.hpp
+
+        CGems/CommonCore/Physics/JoltCore.cpp
+        CGems/CommonCore/Physics/JoltContext.cpp
+        CGems/CommonCore/Physics/JoltBodies.cpp
+)
+
+add_library(CGems::CommonCore ALIAS cgems_common_core)
+
+target_include_directories(cgems_common_core PUBLIC
+        ${PROJECT_SOURCE_DIR}/CGems
         ${PROJECT_SOURCE_DIR}/libs
 )
 
-target_link_libraries(cgems_common PUBLIC
+target_link_libraries(cgems_common_core
+        PUBLIC
+        CGems::CommonAPI
         glm::glm
         spdlog::spdlog
         nlohmann_json::nlohmann_json
         CrashCatch
         Jolt
-)
+        fmt::fmt
 
-target_link_libraries(cgems_common PRIVATE
+        PRIVATE
         stdc++exp
 )
 
-configure_engine_target(cgems_common)
+configure_engine_target(cgems_common_core)
 
-target_precompile_headers(cgems_common PRIVATE
+target_precompile_headers(cgems_common_core PRIVATE
         <glm/glm.hpp>
         <glm/gtc/matrix_transform.hpp>
         <glm/gtc/quaternion.hpp>
         <spdlog/spdlog.h>
+
         <vector>
         <array>
         <memory>
@@ -249,167 +296,167 @@ target_precompile_headers(cgems_common PRIVATE
         <nlohmann/json.hpp>
 )
 
-# Client
 
-add_library(cgems_client STATIC
-        src/client/client_runtime.cpp
+# Client API
 
-        src/client/render/glfw_window.cpp
-        src/client/control/client_input.cpp
-        src/client/control/client_input__handling.cpp
 
-        src/client/render/vulkan_render_core.cpp
-        src/client/render/vulkan_ext.cpp
-        src/client/render/vulkan_commands.cpp
-        src/client/render/vulkan_synchronization.cpp
-        src/client/render/vulkan_swapchain.cpp
-        src/client/render/vulkan_buffers.cpp
-        src/client/render/vulkan_shaders.cpp
-        src/client/render/vulkan_pipeline.cpp
-        src/client/render/vulkan_images.cpp
-        src/client/render/vulkan_transform.cpp
-        src/client/render/vulkan_descriptors.cpp
-        src/client/render/vulkan_mem_alloc.cpp
+add_library(cgems_client_api INTERFACE
+        CGems/ClientAPI/Scene/Camera/Camera.cpp
+        CGems/ClientAPI/Scene/Camera/Camera.h)
 
-        src/client/render/_impl/stbi_impl.cpp
-        src/client/render/_impl/stbiw_impl.cpp
-        src/client/render/_impl/vma_impl.cpp
+add_library(CGems::ClientAPI ALIAS cgems_client_api)
 
-        src/client/render/scene/vulkan_render_loop.cpp
-        src/client/render/scene/vulkan_render_structs.cpp
-        src/client/cache/client_cache.cpp
-        src/client/render/scene/vulkan_scene_objects.cpp
-        src/client/render/scene/vulkan_render_scene__deferred_context.cpp
-        src/client/render/scene/vulkan_render_scene__post.cpp
-        src/client/render/scene/vulkan_render_scene__swapchain.cpp
-        src/client/render/scene/vulkan_render_scene__imgui.cpp
-        src/client/render/scene/vulkan_render_mrt.cpp
-        src/client/render/scene/vulkan_render_scene__deferred_lpass.cpp
-        src/client/render/scene/vulkan_render_scene__deferred_gpass.cpp
-
-        src/client/render/scene/camera/view_camera.cpp
-
-        src/client/render/assets/asset_shaders.cpp
-        src/client/render/assets/asset_models.cpp
-        src/client/render/assets/asset_textures.cpp
-
-        src/client/render/scene/debugging/vulkan_imgui_window_renderer.cpp
-        src/client/test_logic/test_logic.cpp
-        src/client/cache/client_cache.h
-)
-
-target_include_directories(cgems_client PUBLIC
-        ${PROJECT_SOURCE_DIR}/src
+target_include_directories(cgems_client_api INTERFACE
+        ${PROJECT_SOURCE_DIR}/CGems
         ${PROJECT_SOURCE_DIR}/libs
 )
 
-target_link_libraries(cgems_client
+target_link_libraries(cgems_client_api INTERFACE
+        CGems::CommonAPI
+        glm::glm
+)
+
+
+# Client Core
+
+
+add_library(cgems_client_core STATIC
+        CGems/ClientCore/Runtime.cpp
+
+        CGems/ClientCore/Render/_Impl/stbi_impl.cpp
+        CGems/ClientCore/Render/_Impl/stbiw_impl.cpp
+        CGems/ClientCore/Render/_Impl/vma_impl.cpp
+
+        CGems/ClientCore/Render/Vulkan/Buffers.cpp
+        CGems/ClientCore/Render/Vulkan/Commands.cpp
+        CGems/ClientCore/Render/Vulkan/Config.hpp
+        CGems/ClientCore/Render/Vulkan/Descriptors.cpp
+        CGems/ClientCore/Render/Vulkan/Extensions.cpp
+        CGems/ClientCore/Render/Vulkan/Images.cpp
+        CGems/ClientCore/Render/Vulkan/MemoryAllocation.cpp
+        CGems/ClientCore/Render/Vulkan/Pipeline.cpp
+        CGems/ClientCore/Render/Vulkan/RenderCore.cpp
+        CGems/ClientCore/Render/Vulkan/Shader.cpp
+        CGems/ClientCore/Render/Vulkan/SpecConstants.h
+        CGems/ClientCore/Render/Vulkan/SpecConstants.tpp
+        CGems/ClientCore/Render/Vulkan/Swapchain.cpp
+        CGems/ClientCore/Render/Vulkan/Synchronization.cpp
+        CGems/ClientCore/Render/Vulkan/Transformation.cpp
+
+        CGems/ClientCore/Render/Scene/MultipleRenderTargets.cpp
+        CGems/ClientCore/Render/Scene/RenderDeferredGeometryPass.cpp
+        CGems/ClientCore/Render/Scene/RenderDeferredGeometryPassContext.cpp
+        CGems/ClientCore/Render/Scene/RenderDeferredLightPass.cpp
+        CGems/ClientCore/Render/Scene/RenderImGui.cpp
+        CGems/ClientCore/Render/Scene/RenderLoop.cpp
+        CGems/ClientCore/Render/Scene/RenderPostFX.cpp
+        CGems/ClientCore/Render/Scene/RenderStructures.cpp
+        CGems/ClientCore/Render/Scene/RenderSwapchain.cpp
+        CGems/ClientCore/Render/Scene/SceneObjects.cpp
+
+        CGems/ClientCore/Render/Debugging/ImGuiDebugWindow.cpp
+
+        CGems/ClientCore/Render/Scene/Camera/Camera.cpp
+
+        CGems/ClientCore/Render/GLFW/GLFWWindow.cpp
+
+        CGems/ClientCore/Render/Assets/Textures.cpp
+        CGems/ClientCore/Render/Assets/Shaders.cpp
+        CGems/ClientCore/Render/Assets/Models.cpp
+
+        CGems/ClientCore/Control/KeyMouseInput.cpp
+        CGems/ClientCore/Control/KeyMouseHandling.cpp
+
+        CGems/ClientCore/Cache/Cache.cpp
+        CGems/ClientCore/Cache/CacheManager.cpp
+
+        CGems/ClientAPI/API.cpp
+        CGems/ClientAPI/Utility/IO.cpp
+        CGems/ClientAPI/Input/Input.cpp
+        CGems/ClientAPI/Entities/Entities.cpp
+        CGems/ClientAPI/Handlers/Handlers.cpp
+        CGems/ClientAPI/Cache/Cache.cpp
+        CGems/ClientAPI/Assets/Assets.cpp
+        CGems/ClientCore/Cache/CacheManager.cpp
+        CGems/ClientCore/Cache/CacheManager.h
+        CGems/ClientCore/ClientAPIBridge.cpp
+        CGems/ClientCore/ClientAPIBridge.h
+
+        CGems/ClientAPI/Scene/Camera/Camera.cpp
+)
+
+add_library(CGems::ClientCore ALIAS cgems_client_core)
+
+target_include_directories(cgems_client_core PUBLIC
+        ${PROJECT_SOURCE_DIR}/CGems
+        ${PROJECT_SOURCE_DIR}/libs
+)
+
+target_link_libraries(cgems_client_core
         PUBLIC
-        cgems_common
+        CGems::CommonCore
+        CGems::ClientAPI
         Vulkan::Vulkan
         glfw
+        imgui
 
         PRIVATE
         shaderc_combined
         assimp
         GPUOpen::VulkanMemoryAllocator
-        imgui
 )
 
-configure_engine_target(cgems_client)
+configure_engine_target(cgems_client_core)
 
-# Server
-
-add_library(cgems_server STATIC
-        src/server/server_runtime.cpp
-        src/server/server_runtime.h
-)
-
-target_link_libraries(cgems_server PUBLIC
-        cgems_common
-)
-
-target_include_directories(cgems_server PUBLIC
-        ${PROJECT_SOURCE_DIR}/src
-        ${PROJECT_SOURCE_DIR}/libs
-)
-
-configure_engine_target(cgems_server)
-
-
-# Common API
-
-add_library(cgems_common_api INTERFACE)
-
-target_include_directories(cgems_common_api INTERFACE
-        ${PROJECT_SOURCE_DIR}/src/common/api
-)
-
-# Client API
-
-add_library(cgems_client_api INTERFACE
-        src/client/api/client_api.h
-        src/client/api/client_api.cpp
-        src/client/api/handlers/client_api_handlers.cpp
-        src/client/api/handlers/client_api_handlers.h
-        src/client/api/handlers/client_api_handlers.h
-        src/client/api/input/client_api_input.cpp
-        src/client/api/input/client_api_input.h
-        src/client/api/input/client_api_input.cpp
-        src/client/api/client_api_context.cpp
-        src/client/api/client_api_context.h
-        src/client/api/assets/client_api_assets.cpp
-        src/client/api/assets/client_api_assets.h
-        src/client/api/cache/client_api_cache.cpp
-        src/client/api/cache/client_api_cache.h
-        src/client/api/cache/client_api_cache.h
-        src/client/api/cache/client_api_cache.cpp
-        src/client/api/utility/client_api_io.h
-        src/client/api/utility/client_api_io.cpp
-        src/client/api/entities/client_api_entities.cpp
-        src/client/api/entities/client_api_entities.h
-        src/client/api/entities/client_api_entities.cpp
-        src/client/api/cache/client_api_cache__impl.hpp
-        src/client/api/cache/client_api_cache__impl.hpp
-        src/client/api/input/client_api_input__impl.hpp
-        src/client/api/input/client_api_input__impl.hpp
-        src/client/api/assets/client_api_assets__impl.hpp
-)
-
-target_include_directories(cgems_client_api INTERFACE
-        ${PROJECT_SOURCE_DIR}/src/client/api
-)
-
-target_link_libraries(cgems_client_api INTERFACE
-        cgems_common_api
-        cgems_client
-)
 
 # Server API
 
+
 add_library(cgems_server_api INTERFACE)
 
+add_library(CGems::ServerAPI ALIAS cgems_server_api)
+
 target_include_directories(cgems_server_api INTERFACE
-        ${PROJECT_SOURCE_DIR}/src/server/api
+        ${PROJECT_SOURCE_DIR}/CGems/Server/API
 )
 
 target_link_libraries(cgems_server_api INTERFACE
-        cgems_common_api
-        cgems_server
+        CGems::CommonAPI
 )
 
 
+# Server Core
 
 
+add_library(cgems_server_core STATIC
+        CGems/ServerCore/Runtime.cpp
+        CGems/ServerCore/Runtime.h
+)
+
+add_library(CGems::ServerCore ALIAS cgems_server_core)
+
+target_link_libraries(cgems_server_core PUBLIC
+        CGems::CommonCore
+        CGems::ServerAPI
+)
+
+target_include_directories(cgems_server_core PUBLIC
+        ${PROJECT_SOURCE_DIR}/CGems
+        ${PROJECT_SOURCE_DIR}/libs
+)
+
+configure_engine_target(cgems_server_core)
 
 
-# ClientAPP
+# Client Application
+
 
 add_executable(client_app
-        test_client_app/main.cpp
+        TestAPP/main.cpp
+        TestAPP/TestGame.cpp
+        TestAPP/TestGame.h
 )
 
 target_link_libraries(client_app PRIVATE
-        cgems_client
+        CGems::ClientCore
 )
-
