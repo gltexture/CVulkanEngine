@@ -8,7 +8,7 @@
 #include <ranges>
 #include <vector>
 
-#include "MultipleRenderTargets.h"
+#include "../MultipleRenderTargets.h"
 #include "ClientCore/ClientAPIBridge.h"
 #include "ClientCore/Runtime.h"
 #include "ClientCore/Cache/Cache.h"
@@ -24,8 +24,8 @@
 #include "ClientCore/Render/GLFW/GLFWWindow.h"
 #include "ClientCore/Render/Vulkan/Buffers.h"
 
-namespace cgems::client::render::scene::deferred::gpass {
-    CGemsVkSceneRendererGPass::CGemsVkSceneRendererGPass(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, cache::manager::CGemsClientCacheManager& cacheManager)
+namespace cgems::client::render::gpass {
+    CGemsVkSceneRendererGPass::CGemsVkSceneRendererGPass(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, cache::CGemsClientCacheManager& cacheManager)
         : _context{context}, _descriptorAllocator{descriptorAllocator}, _cacheManager {cacheManager}, _multipleRenderTargets{context}, _sceneContext{context} {
         this->createRenderingData();
         this->_sceneContext.loadResources(this->_descriptorAllocator);
@@ -43,13 +43,13 @@ namespace cgems::client::render::scene::deferred::gpass {
     }
 
     void CGemsVkSceneRendererGPass::renderScene(const vk::CGemsVkCommandBuffer& commandBuffer, const uint32_t currentFrame) const {
-        vk::img_util::imageBarrier(commandBuffer.vkCommandBuffer(), this->_multipleRenderTargets.colorAlbedoAttachment().image().vkImage(),
+        vk::util::imageBarrier(commandBuffer.vkCommandBuffer(), this->_multipleRenderTargets.colorAlbedoAttachment().image().vkImage(),
                                    VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                                    VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
                                    VK_ACCESS_2_NONE, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
                                    VK_IMAGE_ASPECT_COLOR_BIT
         );
-        vk::img_util::imageBarrier(commandBuffer.vkCommandBuffer(), this->_multipleRenderTargets.depthAttachment().image().vkImage(),
+        vk::util::imageBarrier(commandBuffer.vkCommandBuffer(), this->_multipleRenderTargets.depthAttachment().image().vkImage(),
                                    VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
                                    VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT, VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
                                    VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
@@ -72,7 +72,7 @@ namespace cgems::client::render::scene::deferred::gpass {
     }
 
     void CGemsVkSceneRendererGPass::createMaterialDescriptors() const {
-        const vk::CGemsVkDescriptorSet& mat_descriptorSet = this->_descriptorAllocator.allocateDescriptorSets(DESC_ID_MAT, 1, *this->_sceneContext.descFragmentStorageLayout()).front();
+        const vk::CGemsVkDescriptorSet& mat_descriptorSet = this->_descriptorAllocator.allocateDescriptorSets(SCN_DESC_ID_MAT, 1, *this->_sceneContext.descFragmentStorageLayout()).front();
         const vk::CGemsVkBuffer& materials = *this->_cacheManager.caches().materialsCache().materialsBuffer();
         mat_descriptorSet.setBuffer(materials, materials.vkRequestedSize(), this->_sceneContext.descFragmentStorageLayout()->layoutInfoArray().front()._binding,
             this->_sceneContext.descFragmentStorageLayout()->layoutInfoArray().front()._descType);
@@ -84,7 +84,7 @@ namespace cgems::client::render::scene::deferred::gpass {
             imageViews.push_back(std::cref(texturesMap.getValue(key).imageView()));
         }
 
-        const vk::CGemsVkDescriptorSet& txt_descriptorSet = this->_descriptorAllocator.allocateDescriptorSets(DESC_ID_TEXT, 1, *this->_sceneContext.descTextureLayout()).front();
+        const vk::CGemsVkDescriptorSet& txt_descriptorSet = this->_descriptorAllocator.allocateDescriptorSets(SCN_DESC_ID_TEXT, 1, *this->_sceneContext.descTextureLayout()).front();
         txt_descriptorSet.setImagesArray(imageViews, *this->_sceneContext.textureSampler(), 0);
     }
 

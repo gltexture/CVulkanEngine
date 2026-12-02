@@ -12,18 +12,15 @@
 #include "Images.h"
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkPhysicalDevice;
     class CGemsVkQueue;
     class CGemsVkContext;
-}
-
-namespace cgems::client::render::sync {
     class CGemsVkSemaphore;
     class CGemsVkFence;
 }
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkSwapChain {
     public:
         CGemsVkSwapChain(const CGemsVkContext& context, const VkSurfaceKHR& vkSurface, const VkSurfaceCapabilitiesKHR& vkSurfaceCapabilities, const VkFormat& vkFormat, const VkColorSpaceKHR& vkColorSpace);
@@ -32,7 +29,7 @@ namespace cgems::client::render::vk {
 
         CLASS_NO_COPY_NO_MOVE(CGemsVkSwapChain);
 
-        [[nodiscard]] uint32_t acquireSwapChainNextImage(const sync::CGemsVkSemaphore& semaphore) const;
+        [[nodiscard]] uint32_t acquireSwapChainNextImage(const CGemsVkSemaphore& semaphore) const;
 
         [[nodiscard]] VkSwapchainKHR vkSwapChain() const {
             return _vkSwapChain;
@@ -51,10 +48,10 @@ namespace cgems::client::render::vk {
         }
 
         [[nodiscard]] VkExtent3D vkExtent3D() const {
-            return {this->vkExtent2D().width, this->vkExtent2D().height, 1};
+            return {.width = this->vkExtent2D().width, .height = this->vkExtent2D().height, .depth = 1};
         }
 
-        [[nodiscard]] bool presentImage(const CGemsVkQueue& queue, const sync::CGemsVkSemaphore& renderCompleteSemaphore, const uint32_t& imageIndex) const;
+        [[nodiscard]] bool presentImage(const CGemsVkQueue& queue, const CGemsVkSemaphore& renderCompleteSemaphore, const uint32_t& imageIndex) const;
 
     private:
         const CGemsVkContext& _context;

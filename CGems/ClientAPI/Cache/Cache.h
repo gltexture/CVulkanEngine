@@ -10,15 +10,11 @@
 #include "ClientAPI/Assets/Assets.h"
 #include "ClientAPI/Utility/IO.h"
 
-namespace cgems::client::api_bridge {
-    class CGemsClientRuntimeAPIBridge;
-}
-
 namespace cgems::client {
     class CGemsClientRuntime;
 }
 
-DECLARE_BRIDGE_FS
+DECLARE_BRIDGE_FORWARD_STRUCTURE
 
 namespace cgems::client::api::cache {
     class CAssetCache {

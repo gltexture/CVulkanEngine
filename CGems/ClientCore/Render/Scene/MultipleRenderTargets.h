@@ -12,11 +12,11 @@
 #include "ClientCore/Render/Vulkan/Swapchain.h"
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkAttachment2D;
 }
 
-namespace cgems::client::render::scene::mrt {
+namespace cgems::client::render {
     constexpr VkFormat ALBEDO_FORMAT {VK_FORMAT_R16G16B16A16_SFLOAT};
     constexpr VkFormat DEPTH_FORMAT {VK_FORMAT_D32_SFLOAT};
 

@@ -6,13 +6,13 @@
 
 #include "Camera.h"
 
-namespace cgems::client::render::camera {
+namespace cgems::client::camera {
     class CGemsCamera;
 }
 
 namespace cgems::client::api::camera {
     struct CCamera::Impl {
-        explicit Impl(render::camera::CGemsCamera& camera) : _camera{camera} {}
-        render::camera::CGemsCamera& _camera;
+        explicit Impl(client::camera::CGemsCamera& camera) : _camera{camera} {}
+        client::camera::CGemsCamera& _camera;
     };
 }

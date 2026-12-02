@@ -14,7 +14,7 @@
 #include "ClientCore/Render/Vulkan/Config.hpp"
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkDescriptorSetLayout;
     class CGemsVkPipeline;
     class CGemsVkSampler;
@@ -24,10 +24,10 @@ namespace cgems::client::render::vk {
     class CGemsVkContext;
 }
 
-namespace cgems::client::render::scene::swapchain {
-    constexpr std::string_view DESC_ID_ATT = "FWD_DESC_ID_ATT";
+namespace cgems::client::render {
+    constexpr std::string_view FWD_DESC_ID_ATT = "FWD_DESC_ID_ATT";
 
-    constexpr VkClearValue CLEAR_COLOR {
+    constexpr VkClearValue SWAPCHAIN_CLEAR_COLOR {
         .color = {.float32 = {0.0f, 0.0f, 0.0f, 0.0f}}
     };
 
@@ -48,8 +48,8 @@ namespace cgems::client::render::scene::swapchain {
     private:
         const vk::CGemsVkContext& _context;
         vk::CGemsVkDescriptorAllocator& _descriptorAllocator;
-        std::array<VkRenderingAttachmentInfo, renderConfig::SWAP_CHAIN_IMAGES> _vkColorAttachmentsInfoArray {};
-        std::array<VkRenderingInfo, renderConfig::SWAP_CHAIN_IMAGES> _vkRenderingInfoArray {};
+        std::array<VkRenderingAttachmentInfo, config::SWAP_CHAIN_IMAGES> _vkColorAttachmentsInfoArray {};
+        std::array<VkRenderingInfo, config::SWAP_CHAIN_IMAGES> _vkRenderingInfoArray {};
         std::unique_ptr<vk::CGemsVkSampler> _textureSampler {};
         std::unique_ptr<vk::CGemsVkPipeline> _swapchainPipeline {};
         std::unique_ptr<vk::CGemsVkDescriptorSetLayout> _descriptorSetLayout_texture {};

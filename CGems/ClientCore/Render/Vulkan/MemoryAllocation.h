@@ -7,13 +7,13 @@
 #include <vk_mem_alloc.h>
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkInstance;
     class CGemsVkPhysicalDevice;
     class CGemsVkDevice;
 }
 
-namespace cgems::client::render::vk::memalloc {
+namespace cgems::client::vk {
     class CGemsVmaMemoryAllocator {
     public:
         CGemsVmaMemoryAllocator(const VkInstance& instance, const VkDevice& device, const VkPhysicalDevice& physicalDevice);

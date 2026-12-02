@@ -13,7 +13,7 @@
 
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     template <typename T>
     using SpecConstType = std::conditional_t<
         std::is_same_v<std::decay_t<T>, bool>, uint32_t, std::decay_t<T>

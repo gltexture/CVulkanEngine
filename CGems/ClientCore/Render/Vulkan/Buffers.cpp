@@ -22,7 +22,7 @@
 #include "CommonCore/Utility/Exceptions.h"
 #include "CommonCore/Utility/Logging.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     CGemsVkBuffer::CGemsVkBuffer(const CGemsVkContext& context, const VkDeviceSize size, const VkBufferUsageFlags bufferUsage, const VmaMemoryUsage vmaMemoryUsage, const VmaAllocationCreateFlags vmaFlags, const VkMemoryPropertyFlags reqFlags) : _context{context} {
         this->_vkRequestedSize = size;
         const VkBufferCreateInfo bufferCreateInfo {
@@ -174,7 +174,7 @@ namespace cgems::client::render::vk {
         return {std::move(src), std::move(dst)};
     }
 
-    CGemsVkBuffer buff_util::allocateHostVisibleBuffer(const CGemsVkContext& context, CGemsVkDescriptorAllocator& allocator, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view id,
+    CGemsVkBuffer util::allocateHostVisibleBuffer(const CGemsVkContext& context, CGemsVkDescriptorAllocator& allocator, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view id,
                                                       const CGemsVkDescriptorSetLayout& layout) {
         CGemsVkBuffer buffer{context, size, usage, VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE, VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT};
         const auto& t = allocator.allocateDescriptorSets(std::string{id}, 1, layout).front();
@@ -182,7 +182,7 @@ namespace cgems::client::render::vk {
         return buffer;
     }
 
-    std::vector<CGemsVkBuffer> buff_util::allocateHostVisibleBuffers(const CGemsVkContext& context, CGemsVkDescriptorAllocator& allocator, const VkDeviceSize size, const VkBufferUsageFlags usage, const uint32_t buffersCount,
+    std::vector<CGemsVkBuffer> util::allocateHostVisibleBuffers(const CGemsVkContext& context, CGemsVkDescriptorAllocator& allocator, const VkDeviceSize size, const VkBufferUsageFlags usage, const uint32_t buffersCount,
                                                                     const std::string_view id, const CGemsVkDescriptorSetLayout& layout) {
         std::vector<CGemsVkBuffer> buffers{};
         buffers.reserve(buffersCount);
@@ -196,7 +196,7 @@ namespace cgems::client::render::vk {
         return buffers;
     }
 
-    void buff_util::copyMatrixToBuffer(CGemsVkBuffer& buffer, const glm::mat4& matrix, const uint32_t offset) {
+    void util::copyMatrixToBuffer(CGemsVkBuffer& buffer, const glm::mat4& matrix, const uint32_t offset) {
         buffer.mapMem();
         std::memcpy(static_cast<char *>(buffer.mappedMemory()) + offset, &matrix, sizeof(glm::mat4));
         buffer.unMapMem();

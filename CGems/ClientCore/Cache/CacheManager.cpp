@@ -9,21 +9,21 @@
 #include "ClientCore/Render/Vulkan/RenderCore.h"
 #include "CommonCore/Utility/Logging.inl"
 
-namespace cgems::client::cache::manager {
-    void CGemsClientCacheManager::loadRequestsIntoCache(const render::vk::CGemsVkQueue& graphicsQueue) {
-        std::vector<render::asset::modelLoad::CGemsAssetLoadedModelData> modelsToLoad {};
+namespace cgems::client::cache {
+    void CGemsClientCacheManager::loadRequestsIntoCache(const vk::CGemsVkQueue& graphicsQueue) {
+        std::vector<asset::modelLoad::CGemsAssetLoadedModelData> modelsToLoad {};
         modelsToLoad.reserve(this->_modelsPreloadRequests.size());
         for (const auto& t : this->_modelsPreloadRequests) {
-            modelsToLoad.push_back(render::asset::modelLoad::loadModelWithMaterials(t._path));
+            modelsToLoad.push_back(asset::modelLoad::loadModelWithMaterials(t._path));
         }
-        std::vector<render::asset::modelGen::CGemsAssetMaterialData> materials{};
-        std::vector<render::asset::modelGen::CGemsAssetModelData> models{};
+        std::vector<asset::modelGen::CGemsAssetMaterialData> materials{};
+        std::vector<asset::modelGen::CGemsAssetModelData> models{};
         for (const auto& [_modelData, _materialsData]: modelsToLoad) {
             materials.insert(materials.end(), _materialsData.begin(), _materialsData.end());
             models.push_back(_modelData);
         }
         {
-            const render::vk::CGemsVkCommandPool tempPool{this->_context, graphicsQueue.queueFamilyIndex(), true};
+            const vk::CGemsVkCommandPool tempPool{this->_context, graphicsQueue.queueFamilyIndex(), true};
             log::info("Loading {} material(s) into cache", materials.size());
             this->_caches.materialsCache().loadMaterials(materials, this->_caches.texturesCache(), tempPool, graphicsQueue);
             log::info("Loaded {} material(s) into cache", materials.size());

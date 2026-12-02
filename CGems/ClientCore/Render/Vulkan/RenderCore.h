@@ -21,18 +21,14 @@ namespace cgems::client::window {
     class CGemsGlfwWindow;
 }
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkDescriptorAllocator;
-
-    namespace memalloc {
-        class CGemsVmaMemoryAllocator;
-    }
-
+    class CGemsVmaMemoryAllocator;
     class CGemsVkSurface;
     class CGemsVkSwapChain;
 }
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     using QueueFamilyBitMask = uint32_t;
 
     constexpr static uint32_t CGEMS_VK_API_VER = VK_API_VERSION_1_3;
@@ -220,7 +216,7 @@ namespace cgems::client::render::vk {
             vkDeviceWaitIdle(this->_vkDevice);
         }
 
-        [[nodiscard]] const memalloc::CGemsVmaMemoryAllocator& vkMemoryAllocator() const {
+        [[nodiscard]] const CGemsVmaMemoryAllocator& vkMemoryAllocator() const {
             return *_vkMemoryAllocator;
         }
 
@@ -228,7 +224,7 @@ namespace cgems::client::render::vk {
         VkDevice _vkDevice{};
         CGemsVkQueueFamiliesRegistry _queueFamiliesRegistry{};
         bool _supportedSamplerAnisotropy{false};
-        std::unique_ptr<memalloc::CGemsVmaMemoryAllocator> _vkMemoryAllocator;
+        std::unique_ptr<CGemsVmaMemoryAllocator> _vkMemoryAllocator;
     };
 
     class CGemsVkContext {

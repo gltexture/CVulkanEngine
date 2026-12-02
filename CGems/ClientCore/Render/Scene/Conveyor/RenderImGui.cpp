@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <vector>
 
+#include "RenderDeferred.h"
 #include "ClientCore/ClientAPIBridge.h"
 #include "ClientCore/Cache/Cache.h"
 #include "ClientCore/Cache/CacheManager.h"
@@ -20,8 +21,6 @@
 #include "ClientCore/Render/Vulkan/Pipeline.h"
 #include "ClientCore/Render/Vulkan/Synchronization.h"
 
-#include "ClientCore/Render/Scene/RenderDeferred.h"
-
 #include "ClientCore/Render/Assets/Shaders.h"
 #include "ClientCore/Render/Assets/Textures.h"
 
@@ -32,8 +31,8 @@
 #include "ClientCore/Render/Vulkan/Swapchain.h"
 #include "CommonCore/Utility/Functionality.h"
 
-namespace cgems::client::render::scene::imgui {
-    CGemsVkImGuiRenderer::CGemsVkImGuiRenderer(const vk::CGemsVkContext& context, const vk::CGemsVkQueue& graphicsQueue, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const vk::CGemsVkAttachment2D& dstAttachment, cache::manager::CGemsClientCacheManager& cacheManager)
+namespace cgems::client::render {
+    CGemsVkImGuiRenderer::CGemsVkImGuiRenderer(const vk::CGemsVkContext& context, const vk::CGemsVkQueue& graphicsQueue, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const vk::CGemsVkAttachment2D& dstAttachment, cache::CGemsClientCacheManager& cacheManager)
         : _context{context}, _descriptorAllocator{descriptorAllocator}, _cacheManager{cacheManager} {
         this->createRenderingData(dstAttachment);
 
@@ -43,24 +42,24 @@ namespace cgems::client::render::scene::imgui {
 
         this->initImGui(graphicsQueue);
 
-        this->_descriptorSetLayout_texture = std::make_unique<vk::CGemsVkDescriptorSetLayout>(this->_context, vk::CGemsLayoutInfo{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 0, 1, VK_SHADER_STAGE_FRAGMENT_BIT});
+        this->_descriptorSetLayout_texture = std::make_unique<vk::CGemsVkDescriptorSetLayout>(this->_context, vk::CGemsLayoutInfo{._descType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, ._binding = 0, ._descCount = 1, ._stage = VK_SHADER_STAGE_FRAGMENT_BIT});
         const vk::CGemsVkDescriptorSet& descriptorSet = this->_descriptorAllocator.allocateDescriptorSets(DESC_ID_FONT_TEXTURE, 1, *this->_descriptorSetLayout_texture).at(0);
         descriptorSet.setImage(this->_fontTexture->imageView(), *this->_fontTextureSampler, this->_descriptorSetLayout_texture->layoutInfo()._binding);
         this->_texturePtr = std::make_unique<ImGuiTexturePtr>(descriptorSet.vkDescriptorSet());
         ImGui::GetIO().Fonts->SetTexID(reinterpret_cast<ImTextureID>(_texturePtr.get()));
         this->_guiTextures.emplace(reinterpret_cast<ImTextureID>(_texturePtr.get()), descriptorSet.vkDescriptorSet());
 
-        const shader::CGemsVkShaderModule shaderV = asset::shaderLoad::compileAndLoadShader(this->_context, io::CGemsResourcePath{"imgui/v.vert"}, VK_SHADER_STAGE_VERTEX_BIT, nullptr);
-        const shader::CGemsVkShaderModule shaderF = asset::shaderLoad::compileAndLoadShader(this->_context, io::CGemsResourcePath{"imgui/f.frag"}, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr);
+        const vk::CGemsVkShaderModule shaderV = asset::shaderLoad::compileAndLoadShader(this->_context, io::CGemsResourcePath{"imgui/v.vert"}, VK_SHADER_STAGE_VERTEX_BIT, nullptr);
+        const vk::CGemsVkShaderModule shaderF = asset::shaderLoad::compileAndLoadShader(this->_context, io::CGemsResourcePath{"imgui/f.frag"}, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr);
 
         constexpr vk::CGemsVkPushConstantRange pushConstantRange1 {VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::vec2)};
-        const auto bufferStruct = structs::CGemsVkImGuiVertexBufferStruct {context};
+        const auto bufferStruct = CGemsVkImGuiVertexBufferStruct {context};
 
         const vk::CGemsVkPipelineBuildInfo buildInfo{
             fun::packCRefs(*this->_descriptorSetLayout_texture),
             fun::packCRefs(shaderV, shaderF),
             fun::packCRefs(pushConstantRange1),
-            bufferStruct.vkPipelineVertexInputStateCreateInfo(), {COLOR_FORMAT}, true};
+            bufferStruct.vkPipelineVertexInputStateCreateInfo(), {IMGUI_COLOR_FORMAT}, true};
 
         this->_imguiPipeline = std::make_unique<vk::CGemsVkPipeline>(this->_context, buildInfo);
     }
@@ -78,8 +77,8 @@ namespace cgems::client::render::scene::imgui {
 
         }
         {
-            if (debug::imgui::ImguiDebugWindowRenderer != nullptr) {
-                debug::imgui::ImguiDebugWindowRenderer->renderDebugWindow();
+            if (debug::ImguiDebugWindowRenderer != nullptr) {
+                debug::ImguiDebugWindowRenderer->renderDebugWindow();
             }
 
             if (auto* ptr = ApiBridge->getHandlersRegistry().imGuiRenderHandler()) {
@@ -106,7 +105,7 @@ namespace cgems::client::render::scene::imgui {
         vkCmdBeginRendering(commandBuffer.vkCommandBuffer(), &this->_vkRenderingInfo);
         vkCmdBindPipeline(commandBuffer.vkCommandBuffer(), VK_PIPELINE_BIND_POINT_GRAPHICS, this->_imguiPipeline->vkPipeline());
 
-        deferred::CGemsVkSceneRenderer::setViewport(commandBuffer, dstAttachment.image().vkExtent2D());
+        CGemsVkSceneRenderer::setViewport(commandBuffer, dstAttachment.image().vkExtent2D());
 
         constexpr VkDeviceSize offset = 0;
         const VkBuffer vertexBuffer = this->_vtxBuffers.at(imageIndex)->vkBuffer();
@@ -178,8 +177,8 @@ namespace cgems::client::render::scene::imgui {
             static_cast<float>(height)
         );
         this->createRenderingData(dstAttachment);
-        if (debug::imgui::ImguiDebugWindowRenderer != nullptr) {
-            debug::imgui::ImguiDebugWindowRenderer->onResize();
+        if (debug::ImguiDebugWindowRenderer != nullptr) {
+            debug::ImguiDebugWindowRenderer->onResize();
         }
     }
 

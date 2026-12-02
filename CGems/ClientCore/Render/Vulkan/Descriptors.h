@@ -17,7 +17,7 @@
 
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkDescriptorSet;
     class CGemsVkBuffer;
     class CGemsVkSampler;
@@ -26,7 +26,7 @@ namespace cgems::client::render::vk {
     class CGemsVkDescriptorsPool;
 }
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     struct CGemsDescriptorTypeCount {
         VkDescriptorType _descType;
         uint32_t _descCount;

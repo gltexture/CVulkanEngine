@@ -18,8 +18,8 @@
 #include "CommonCore/Utility/Functionality.h"
 #include "CommonCore/Utility/Logging.h"
 
-namespace cgems::client::render::scene::deferred::lpass {
-    CGemsVkSceneRendererLPass::CGemsVkSceneRendererLPass(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const mrt::CGemsMultipleRenderTargets& multipleRenderTargets)
+namespace cgems::client::render::lpass {
+    CGemsVkSceneRendererLPass::CGemsVkSceneRendererLPass(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const CGemsMultipleRenderTargets& multipleRenderTargets)
         : _context{context}, _descriptorAllocator{descriptorAllocator}, _multipleRenderTargets{multipleRenderTargets} {
         this->createRenderingData();
 
@@ -31,8 +31,8 @@ namespace cgems::client::render::scene::deferred::lpass {
         };
         this->_textureSampler = std::make_unique<vk::CGemsVkSampler>(this->_context, samplerInfo);
 
-        const shader::CGemsVkShaderModule shaderV = asset::shaderLoad::compileAndLoadShader(this->_context, io::CGemsResourcePath{"scene_light/v.vert"}, VK_SHADER_STAGE_VERTEX_BIT, nullptr);
-        const shader::CGemsVkShaderModule shaderF = asset::shaderLoad::compileAndLoadShader(this->_context, io::CGemsResourcePath{"scene_light/f.frag"}, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr);
+        const vk::CGemsVkShaderModule shaderV = asset::shaderLoad::compileAndLoadShader(this->_context, io::CGemsResourcePath{"scene_light/v.vert"}, VK_SHADER_STAGE_VERTEX_BIT, nullptr);
+        const vk::CGemsVkShaderModule shaderF = asset::shaderLoad::compileAndLoadShader(this->_context, io::CGemsResourcePath{"scene_light/f.frag"}, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr);
 
         this->_descTextureLayout = std::make_unique<vk::CGemsVkDescriptorSetLayout>(this->_context,
             std::initializer_list {
@@ -48,7 +48,7 @@ namespace cgems::client::render::scene::deferred::lpass {
             fun::packCRefs(*this->_descTextureLayout),
             fun::packCRefs(shaderV, shaderF),
             {},
-            vk::buff_util::emptyVertexStruct(), {COLOR_FORMAT}, true};
+            vk::util::emptyVertexStruct(), {COLOR_FORMAT}, true};
 
         this->_renderPipeline = std::make_unique<vk::CGemsVkPipeline>(this->_context, buildInfo);
     }
@@ -70,7 +70,7 @@ namespace cgems::client::render::scene::deferred::lpass {
         this->_vkRenderingInfo = {
             .sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
             .renderArea = {
-                        {}, {this->_context.swapChain().vkExtent2D()}
+                .offset = {}, .extent = {this->_context.swapChain().vkExtent2D()}
             },
             .layerCount = 1,
             .colorAttachmentCount = 1,
@@ -80,20 +80,20 @@ namespace cgems::client::render::scene::deferred::lpass {
 
 
     void CGemsVkSceneRendererLPass::renderScene(const vk::CGemsVkCommandBuffer& commandBuffer, uint32_t currentFrame) const {
-        vk::img_util::imageBarrier(commandBuffer.vkCommandBuffer(), this->_colorAttachment->image().vkImage(),
+        vk::util::imageBarrier(commandBuffer.vkCommandBuffer(), this->_colorAttachment->image().vkImage(),
             VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
             VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
             VK_ACCESS_2_NONE, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
             VK_IMAGE_ASPECT_COLOR_BIT);
 
         {
-            vk::img_util::imageBarrier(commandBuffer.vkCommandBuffer(), this->_multipleRenderTargets.colorAlbedoAttachment().image().vkImage(),
+            vk::util::imageBarrier(commandBuffer.vkCommandBuffer(), this->_multipleRenderTargets.colorAlbedoAttachment().image().vkImage(),
                 VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                 VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
                 VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_2_SHADER_READ_BIT,
                 VK_IMAGE_ASPECT_COLOR_BIT);
 
-            vk::img_util::imageBarrier(commandBuffer.vkCommandBuffer(), this->_multipleRenderTargets.depthAttachment().image().vkImage(),
+            vk::util::imageBarrier(commandBuffer.vkCommandBuffer(), this->_multipleRenderTargets.depthAttachment().image().vkImage(),
                 VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                 VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
                 VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, VK_ACCESS_2_SHADER_READ_BIT,

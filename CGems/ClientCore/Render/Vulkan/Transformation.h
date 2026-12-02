@@ -7,7 +7,7 @@
 #include <vulkan/vulkan_core.h>
 #include "glm/glm.hpp"
 
-namespace cgems::client::render::transform {
+namespace cgems::client::transform {
     class CGemsSceneProjection {
     public:
         CGemsSceneProjection(float fov, float zNear, float zFar, const VkExtent2D& extent);

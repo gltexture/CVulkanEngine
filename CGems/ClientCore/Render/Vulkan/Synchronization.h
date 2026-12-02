@@ -8,11 +8,11 @@
 
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkContext;
 }
 
-namespace cgems::client::render::sync {
+namespace cgems::client::vk {
     class CGemsVkSemaphore {
     public:
         explicit CGemsVkSemaphore(const vk::CGemsVkContext& context);

@@ -45,7 +45,7 @@ namespace cgems::client::api::entities {
         return this->_impl->_transform.modelMatrix();
     }
 
-    render::entity::CGemsEntityTransform& CSceneEntity::Impl::entityTransform() {
+    entity::CGemsEntityTransform& CSceneEntity::Impl::entityTransform() {
         return this->_entity.transform();
     }
 
@@ -74,7 +74,7 @@ namespace cgems::client::api::entities {
     CSceneEntitiesCollection::~CSceneEntitiesCollection() = default;
 
     CSceneEntity CSceneEntitiesCollection::addEntity(const std::string_view id, const assets::ModelId& modelId) const {
-        render::entity::CGemsSceneEntity entity{id, modelId.value};
+        entity::CGemsSceneEntity entity{id, modelId.value};
         this->_impl->_entities.addEntity(std::move(entity));
         auto& storedEntity = this->_impl->_entities.entities().at(std::string{id});
         return CSceneEntity{std::make_unique<CSceneEntity::Impl>(storedEntity)};

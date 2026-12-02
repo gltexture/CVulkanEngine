@@ -6,8 +6,9 @@
 
 #include <glm/ext/matrix_clip_space.hpp>
 
-namespace cgems::client::render::transform {
-    CGemsSceneProjection::CGemsSceneProjection(const float fov, const float zNear, const float zFar, const VkExtent2D& extent) : _fov(fov), _zNear(zNear), _zFar(zFar) {
+namespace cgems::client::transform {
+    CGemsSceneProjection::CGemsSceneProjection(const float fov, const float zNear, const float zFar, const VkExtent2D& extent)
+        : _fov(fov), _zNear(zNear), _zFar(zFar) {
         this->resize(extent);
     }
 

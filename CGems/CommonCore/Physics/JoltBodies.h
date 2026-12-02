@@ -19,24 +19,22 @@
 
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::physics::core {
+namespace cgems::physics{
     class CGemsPhysicsWorld;
 }
 
-namespace cgems::physics::body {
-    namespace settings {
-        struct CGemsPhysicsBodyCreationSettings {
-            glm::vec3 position {0.0f};
-            glm::quat rotation {1.0f, 0.0f, 0.0f, 0.0f};
-            JPH::EMotionType motionType {JPH::EMotionType::Dynamic};
-            float friction {0.2f};
-            float restitution {0.0f};
-            float gravityFactor {1.0f};
-            float linearDamping {0.05f};
-            float angularDamping {0.05f};
-            float mass {1.0f};
-        };
-    }
+namespace cgems::physics {
+    struct CGemsPhysicsBodyCreationSettings {
+        glm::vec3 position {0.0f};
+        glm::quat rotation {1.0f, 0.0f, 0.0f, 0.0f};
+        JPH::EMotionType motionType {JPH::EMotionType::Dynamic};
+        float friction {0.2f};
+        float restitution {0.0f};
+        float gravityFactor {1.0f};
+        float linearDamping {0.05f};
+        float angularDamping {0.05f};
+        float mass {1.0f};
+    };
 
     class CGemsPhysicsShape {
     public:
@@ -52,7 +50,7 @@ namespace cgems::physics::body {
 
     class CGemsPhysicsBody {
     public:
-        CGemsPhysicsBody(core::CGemsPhysicsWorld& world, JPH::BodyID bodyID);
+        CGemsPhysicsBody(CGemsPhysicsWorld& world, JPH::BodyID bodyID);
         ~CGemsPhysicsBody() = default;
 
         CLASS_NO_COPY_NO_MOVEASSIGN(CGemsPhysicsBody)
@@ -86,11 +84,11 @@ namespace cgems::physics::body {
         void deactivate() const;
 
     private:
-        core::CGemsPhysicsWorld& _physicsWorld;
+        CGemsPhysicsWorld& _physicsWorld;
         JPH::BodyID _bodyID;
     };
 
-    namespace body_utils {
+    namespace util {
         CGemsPhysicsShape createBox(const glm::vec3& halfExtent);
         CGemsPhysicsShape createSphere(float radius);
         CGemsPhysicsShape createCapsule(float halfHeight, float radius);
@@ -100,6 +98,6 @@ namespace cgems::physics::body {
         CGemsPhysicsShape createConvexHull(const std::vector<glm::vec3>& points);
         CGemsPhysicsShape createMesh(const std::vector<glm::vec3>& vertices, const std::vector<uint32_t>& indices);
         CGemsPhysicsShape createPlane(const glm::vec3& normal, float distance);
-        [[nodiscard]] static JPH::BodyCreationSettings buildSettings(const JPH::Shape *shape, const settings::CGemsPhysicsBodyCreationSettings &settings, JPH::ObjectLayer objectLayer);
+        [[nodiscard]] static JPH::BodyCreationSettings buildSettings(const JPH::Shape *shape, const CGemsPhysicsBodyCreationSettings &settings, JPH::ObjectLayer objectLayer);
     }
 }

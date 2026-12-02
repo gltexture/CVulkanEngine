@@ -9,88 +9,93 @@
 #include "CommonCore/Utility/System.h"
 #include "Render/Scene/Camera/Camera.h"
 
-namespace cgems::client {
-    namespace api {
-        namespace camera {
-            class CCamera;
-        }
+namespace cgems::client::cache {
+    class CGemsCacheCollection;
+}
 
-        class IClientGame;
+namespace cgems::client::entity {
+    class CGemsSceneEntitiesCollection;
+}
 
-        namespace input {
-            class CClientInput;
-        }
+namespace cgems::client::input {
+    class CGemsInput;
+}
 
-        namespace cache {
-            class CAssetCache;
-        }
-
-        namespace entities {
-            class CSceneEntitiesCollection;
-        }
-
-        namespace assets {
-            class CAssetPreloadRegistry;
-        }
+namespace cgems::client::api {
+    namespace camera {
+        class CCamera;
     }
+
+    class IClientGame;
 
     namespace input {
-        class CGemsInput;
+        class CClientInput;
     }
 
-    namespace cache::manager {
-        class CGemsCacheCollection;
+    namespace cache {
+        class CAssetCache;
     }
 
-    namespace render::entity {
-        class CGemsSceneEntitiesCollection;
+    namespace scene {
+        class CSceneEntitiesCollection;
+    }
+
+    namespace assets {
+        class CAssetPreloadRegistry;
+    }
+
+    namespace handlers {
+        class CHandlersRegistry;
     }
 }
 
-namespace cgems::client::api_bridge {
-    class CGemsClientRuntimeAPIBridge {
+namespace cgems::client::api::bridge {
+    class CGemsClientAPIBridge {
     public:
-        explicit CGemsClientRuntimeAPIBridge(std::unique_ptr<api::IClientGame> clientGame);
-        ~CGemsClientRuntimeAPIBridge();
+        explicit CGemsClientAPIBridge(std::unique_ptr<IClientGame> clientGame);
+        ~CGemsClientAPIBridge();
 
-        CLASS_NO_COPY_NO_MOVE(CGemsClientRuntimeAPIBridge);
+        CLASS_NO_COPY_NO_MOVE(CGemsClientAPIBridge);
 
-        void initializeClientInput(input::CGemsInput& input);
-        void initializeCamera(render::camera::CGemsCamera& camera);
-        void initializeAssetCache(cache::manager::CGemsCacheCollection& cache);
-        void initializeSceneEntitiesCollection(render::entity::CGemsSceneEntitiesCollection& entities);
+        void initializeClientInput(client::input::CGemsInput& input);
+        void initializeCamera(client::camera::CGemsCamera& camera);
+        void initializeAssetCache(client::cache::CGemsCacheCollection& cache);
+        void initializeSceneEntitiesCollection(entity::CGemsSceneEntitiesCollection& entities);
 
         void callPreloadRegistry() const;
 
-        [[nodiscard]] api::cache::CAssetCache& getAssetCache() const noexcept;
+        [[nodiscard]] cache::CAssetCache& getAssetCache() const noexcept;
 
-        [[nodiscard]] api::entities::CSceneEntitiesCollection& getSceneEntities() const noexcept;
+        [[nodiscard]] entities::CSceneEntitiesCollection& getSceneEntities() const noexcept;
 
-        [[nodiscard]] api::assets::CAssetPreloadRegistry& getPreloadRegistry() const noexcept;
+        [[nodiscard]] assets::CAssetPreloadRegistry& getPreloadRegistry() const noexcept;
 
-        [[nodiscard]] api::IClientGame& clientGameApi() const noexcept {
+        [[nodiscard]] IClientGame& clientGameApi() const noexcept {
             return *_clientGameAPI;
         }
 
-
-        [[nodiscard]] api::handlers::CHandlersRegistry& getHandlersRegistry() {
+        [[nodiscard]] handlers::CHandlersRegistry& getHandlersRegistry() {
             return _handlersRegistry;
         }
 
     private:
-        std::unique_ptr<api::IClientGame> _clientGameAPI{};
+        std::unique_ptr<IClientGame> _clientGameAPI{};
 
-        api::handlers::CHandlersRegistry _handlersRegistry{};
+        handlers::CHandlersRegistry _handlersRegistry{};
 
-        std::unique_ptr<api::camera::CCamera> _clientCamera{};
-        std::unique_ptr<api::input::CClientInput> _clientInput{};
+        std::unique_ptr<camera::CCamera> _clientCamera{};
+        std::unique_ptr<input::CClientInput> _clientInput{};
 
-        std::unique_ptr<api::cache::CAssetCache> _assetCache{};
-        std::unique_ptr<api::entities::CSceneEntitiesCollection> _sceneEntities{};
-        std::unique_ptr<api::assets::CAssetPreloadRegistry> _preloadRegistry{};
+        std::unique_ptr<cache::CAssetCache> _assetCache{};
+        std::unique_ptr<entities::CSceneEntitiesCollection> _sceneEntities{};
+        std::unique_ptr<assets::CAssetPreloadRegistry> _preloadRegistry{};
     };
 }
 
 namespace cgems::client {
-    inline std::unique_ptr<api_bridge::CGemsClientRuntimeAPIBridge> ApiBridge{};
+    namespace api::bridge {
+        class CGemsClientAPIBridge;
+    }
+
+    extern std::unique_ptr<api::bridge::CGemsClientAPIBridge> ApiBridge;
 }

@@ -13,7 +13,7 @@
 
 #include "JoltBodies.h"
 
-namespace cgems::physics::core {
+namespace cgems::physics {
     CGemsJoltSystem::CGemsJoltSystem() {
         JPH::RegisterDefaultAllocator();
         JPH::Factory::sInstance = new JPH::Factory();
@@ -66,24 +66,24 @@ namespace cgems::physics::core {
         this->_physicsSystem.SetGravity(JPH::Vec3(0.0f, -9.81f, 0.0f));
     }
 
-    body::CGemsPhysicsBody CGemsPhysicsWorld::createBody(const body::settings::CGemsPhysicsBodyCreationSettings& settings, const body::CGemsPhysicsShape& shape, JPH::EMotionType motionType) {
+    CGemsPhysicsBody CGemsPhysicsWorld::createBody(const CGemsPhysicsBodyCreationSettings& settings, const CGemsPhysicsShape& shape, JPH::EMotionType motionType) {
         const JPH::RefConst<JPH::Shape> shape1 = shape.shape();
         const JPH::ObjectLayer objectLayer = motionType == JPH::EMotionType::Static ? layers::object::NON_MOVING : layers::object::MOVING;
-        const JPH::BodyCreationSettings settings1 = body::body_utils::buildSettings(shape1, settings, objectLayer);
+        const JPH::BodyCreationSettings settings1 = util::buildSettings(shape1, settings, objectLayer);
         JPH::BodyInterface& bodyInterface = this->_physicsSystem.GetBodyInterface();
         const JPH::BodyID bodyId = bodyInterface.CreateAndAddBody(settings1, motionType == JPH::EMotionType::Static ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
-        return body::CGemsPhysicsBody{*this, bodyId};
+        return CGemsPhysicsBody{*this, bodyId};
     }
 
-    body::CGemsPhysicsBody CGemsPhysicsWorld::createBox(const glm::vec3& halfExtent, const glm::vec3& position, const JPH::EMotionType motionType) {
-        const JPH::RefConst<JPH::Shape> _shape = body::body_utils::createBox(halfExtent).shape();
+    CGemsPhysicsBody CGemsPhysicsWorld::createBox(const glm::vec3& halfExtent, const glm::vec3& position, const JPH::EMotionType motionType) {
+        const JPH::RefConst<JPH::Shape> _shape = util::createBox(halfExtent).shape();
         const JPH::ObjectLayer objectLayer = motionType == JPH::EMotionType::Static ? layers::object::NON_MOVING : layers::object::MOVING;
         const JPH::BodyCreationSettings _settings(
             _shape, JPH::RVec3(position.x, position.y, position.z), JPH::Quat::sIdentity(), motionType, objectLayer
         );
         JPH::BodyInterface& bodyInterface = this->_physicsSystem.GetBodyInterface();
         const JPH::BodyID bodyId = bodyInterface.CreateAndAddBody(_settings, motionType == JPH::EMotionType::Static ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
-        return body::CGemsPhysicsBody{*this, bodyId};
+        return CGemsPhysicsBody{*this, bodyId};
     }
 
     void CGemsPhysicsWorld::destroyBody(const JPH::BodyID bodyID) {

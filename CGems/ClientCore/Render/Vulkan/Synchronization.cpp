@@ -6,7 +6,7 @@
 
 #include "ClientCore/Render/Vulkan/RenderCore.h"
 
-namespace cgems::client::render::sync {
+namespace cgems::client::vk {
     CGemsVkSemaphore::CGemsVkSemaphore(const vk::CGemsVkContext& context) : _context{context} {
         constexpr VkSemaphoreCreateInfo createInfo{
             .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO,

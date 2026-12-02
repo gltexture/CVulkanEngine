@@ -12,11 +12,11 @@
 
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkContext;
 }
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     static constexpr uint32_t MAX_ANISOTROPY = 16;
 
     struct CGemsVkImage2DData {
@@ -175,7 +175,7 @@ namespace cgems::client::render::vk {
         VkSampler _vkSampler{};
     };
 
-    namespace img_util {
+    namespace util {
         void imageBarrier(
             VkCommandBuffer commandBuffer,
             VkImage image,

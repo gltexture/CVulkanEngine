@@ -14,12 +14,12 @@
 #include "ClientCore/Render/Vulkan/Buffers.h"
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkContext;
     class CGemsVkBuffer;
 }
 
-namespace cgems::client::render::structs {
+namespace cgems::client::render {
     //struct CGemsRawMeshData {
     //    std::string id;
     //    std::vector<float> positions;

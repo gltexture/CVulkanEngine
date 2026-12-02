@@ -6,11 +6,11 @@
 
 #include "glm/glm.hpp"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkContext;
 }
 
-namespace cgems::client::render::camera {
+namespace cgems::client::camera {
     class CGemsCamera {
     public:
         explicit CGemsCamera(const vk::CGemsVkContext& context) : _context(context) {
@@ -65,11 +65,11 @@ namespace cgems::client::render::camera {
 
     private:
         const vk::CGemsVkContext& _context;
-        glm::vec3 _direction;
-        glm::vec3 _position;
-        glm::vec3 _right;
-        glm::vec2 _rotation;
-        glm::vec3 _up;
+        glm::vec3 _direction{};
+        glm::vec3 _position{};
+        glm::vec3 _right{};
+        glm::vec2 _rotation{};
+        glm::vec3 _up{};
         glm::mat4 _viewMatrix{1.0f};
     };
 }

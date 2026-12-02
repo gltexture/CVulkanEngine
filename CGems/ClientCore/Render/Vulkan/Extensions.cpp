@@ -6,7 +6,7 @@
 
 #include "CommonCore/Utility/Logging.h"
 
-namespace cgems::client::render::vk::ext {
+namespace cgems::client::vk::ext {
     static constexpr VkDebugUtilsMessageSeverityFlagsEXT MESS_SEVERITY_BIT =
             //VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT
             VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT

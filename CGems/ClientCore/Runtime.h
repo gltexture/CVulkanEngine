@@ -2,10 +2,10 @@
 
 #include <memory>
 
+#include "ClientAPI/APIDefs.hpp"
 #include "ClientAPI/API.h"
 
 namespace cgems::client {
-
     namespace api {
         class IClientGame;
         class CClientContext;
@@ -29,7 +29,7 @@ namespace cgems::client {
 
     class CGemsClientRuntime {
     public:
-        explicit CGemsClientRuntime(std::unique_ptr<api::IClientGame> clientGame, api::CClientRuntimeSettings data);
+        explicit CGemsClientRuntime(std::unique_ptr<api::IClientGame> clientGame, cgems::client::api::CClientRuntimeSettings data);
         ~CGemsClientRuntime();
 
         CLASS_NO_COPY_NO_MOVE(CGemsClientRuntime)
@@ -37,7 +37,7 @@ namespace cgems::client {
         void runClientLoop();
 
     private:
-        const api::CClientRuntimeSettings _engineData;
+        const cgems::client::api::CClientRuntimeSettings _engineData;
         bool _initialized = false;
     };
 }

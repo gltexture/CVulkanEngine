@@ -27,7 +27,7 @@
 #include "CommonCore/Utility/IO.h"
 #include "CommonCore/Utility/Logging.h"
 
-namespace cgems::client::render::scene::post {
+namespace cgems::client::render {
     CGemsVkPostFXRenderer::CGemsVkPostFXRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const vk::CGemsVkAttachment2D& srcAttachment)
         : _context(context), _descriptorAllocator(descriptorAllocator) {
         this->createRenderingData();
@@ -41,18 +41,18 @@ namespace cgems::client::render::scene::post {
         descriptorSet.setImage(srcAttachment.view(), *this->_textureSampler, 0);
 
         const vk::CGemsVkDescriptorSetLayout descriptorSetLayout_data {this->_context, vk::CGemsLayoutInfo{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 0, 1, VK_SHADER_STAGE_FRAGMENT_BIT}};
-        this->_srcSizeBuffer = std::make_unique<vk::CGemsVkBuffer>(vk::buff_util::allocateHostVisibleBuffer(this->_context, this->_descriptorAllocator, sizeof(glm::vec2), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, DESC_ID_SCREEN_SIZE, descriptorSetLayout_data));
+        this->_srcSizeBuffer = std::make_unique<vk::CGemsVkBuffer>(vk::util::allocateHostVisibleBuffer(this->_context, this->_descriptorAllocator, sizeof(glm::vec2), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, DESC_ID_SCREEN_SIZE, descriptorSetLayout_data));
         this->setSrcSizeBuffer();
         
-        const vk::CGemsVkSpecConstants<uint32_t> specConst {renderConfig::FXAA ? 1 : 0};
-        const shader::CGemsVkShaderModule shaderV = asset::shaderLoad::compileAndLoadShader(this->_context, io::CGemsResourcePath{"post/v.vert"}, VK_SHADER_STAGE_VERTEX_BIT, nullptr);
-        const shader::CGemsVkShaderModule shaderF = asset::shaderLoad::compileAndLoadShader(this->_context, io::CGemsResourcePath{"post/f.frag"}, VK_SHADER_STAGE_FRAGMENT_BIT, &specConst.vkSpecializationInfo());
+        const vk::CGemsVkSpecConstants<uint32_t> specConst {config::FXAA ? 1 : 0};
+        const vk::CGemsVkShaderModule shaderV = asset::shaderLoad::compileAndLoadShader(this->_context, io::CGemsResourcePath{"post/v.vert"}, VK_SHADER_STAGE_VERTEX_BIT, nullptr);
+        const vk::CGemsVkShaderModule shaderF = asset::shaderLoad::compileAndLoadShader(this->_context, io::CGemsResourcePath{"post/f.frag"}, VK_SHADER_STAGE_FRAGMENT_BIT, &specConst.vkSpecializationInfo());
 
         const vk::CGemsVkPipelineBuildInfo buildInfo {
             fun::packCRefs(*this->_descriptorSetLayout_texture, descriptorSetLayout_data),
             fun::packCRefs(shaderV, shaderF),
             {},
-            vk::buff_util::emptyVertexStruct(), {COLOR_FORMAT}, false};
+            vk::util::emptyVertexStruct(), {COLOR_FORMAT}, false};
 
         this->_postPipeline = std::make_unique<vk::CGemsVkPipeline>(this->_context, buildInfo);
     }
@@ -62,13 +62,13 @@ namespace cgems::client::render::scene::post {
     }
 
     void CGemsVkPostFXRenderer::renderPostFX(const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkAttachment2D& srcAttachment) const {
-        vk::img_util::imageBarrier(commandBuffer.vkCommandBuffer(), srcAttachment.image().vkImage(),
+        vk::util::imageBarrier(commandBuffer.vkCommandBuffer(), srcAttachment.image().vkImage(),
             VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
             VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
             VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_2_SHADER_READ_BIT,
             VK_IMAGE_ASPECT_COLOR_BIT);
 
-        vk::img_util::imageBarrier(commandBuffer.vkCommandBuffer(), this->_colorAttachment->image().vkImage(),
+        vk::util::imageBarrier(commandBuffer.vkCommandBuffer(), this->_colorAttachment->image().vkImage(),
             VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
             VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
             VK_ACCESS_2_NONE, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
@@ -77,7 +77,7 @@ namespace cgems::client::render::scene::post {
         vkCmdBeginRendering(commandBuffer.vkCommandBuffer(), &this->_renderingInfo);
         vkCmdBindPipeline(commandBuffer.vkCommandBuffer(), VK_PIPELINE_BIND_POINT_GRAPHICS, this->_postPipeline->vkPipeline());
 
-        deferred::CGemsVkSceneRenderer::setViewportAndScissor(commandBuffer, this->_context.swapChain().vkExtent2D());
+        CGemsVkSceneRenderer::setViewportAndScissor(commandBuffer, this->_context.swapChain().vkExtent2D());
 
         std::vector<VkDescriptorSet> descriptorSets{};
         descriptorSets.reserve(2);

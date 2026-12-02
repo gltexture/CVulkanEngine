@@ -6,7 +6,7 @@
 
 #include "glm/ext/matrix_transform.hpp"
 
-namespace cgems::client::render::camera {
+namespace cgems::client::camera {
     void CGemsCamera::addRotation(const float x, const float y) {
         this->_rotation += glm::vec2{x, y};
         this->recalculateMatrix();

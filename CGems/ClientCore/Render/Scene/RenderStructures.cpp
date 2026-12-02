@@ -10,7 +10,7 @@
 #include "CommonCore/Utility/Debug.h"
 #include "CommonCore/Utility/Logging.h"
 
-namespace cgems::client::render::structs {
+namespace cgems::client::render {
     CGemsVkMeshVertexBufferStruct::CGemsVkMeshVertexBufferStruct(const vk::CGemsVkContext& context) : CGemsVkVertexBufferStruct(context) {
         static_assert(NUMBER_OF_ATTRIBUTES == 2);
         static_assert(POSITION_COMPONENTS == 3);

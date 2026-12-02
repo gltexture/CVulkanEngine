@@ -11,17 +11,14 @@
 
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkContext;
     class CGemsVkQueue;
     class CGemsVkCommandPool;
-}
-
-namespace cgems::client::render::sync {
     class CGemsVkFence;
 }
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     struct CGemsVkInheritanceInfo {
         const VkFormat depthFormat;
         const std::vector<VkFormat> colorFormats;
@@ -102,7 +99,7 @@ namespace cgems::client::render::vk {
         CLASS_NO_COPY(CGemsVkQueue);
 
         void submitQueue(const std::vector<VkCommandBufferSubmitInfo>& commandSubmitInfos, const std::vector<VkSemaphoreSubmitInfo>* waitSemaphores, const std::vector<VkSemaphoreSubmitInfo>* signalSemaphores,
-                         const sync::CGemsVkFence* fence) const;
+                         const CGemsVkFence* fence) const;
 
         [[nodiscard]] VkQueue vkQueue() const {
             return _vkQueue;

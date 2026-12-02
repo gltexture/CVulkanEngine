@@ -10,7 +10,7 @@
 #include "ClientCore/Render/Scene/RenderLoop.h"
 #include "CommonCore/Utility/Logging.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     void CGemsVkQueueFamiliesRegistry::registerQueueFamily(const QueueFamilyBitMask bitMask, const uint32_t queueCount, const uint32_t queueFamilyIndex) {
         this->_registeredData.emplace_back(bitMask, queueCount, queueFamilyIndex);
     }
@@ -342,7 +342,7 @@ namespace cgems::client::render::vk {
         log::info("Created Vulkan device");
 
         {
-            this->_vkMemoryAllocator = std::make_unique<memalloc::CGemsVmaMemoryAllocator>(instance.vkInstance(), this->_vkDevice, physicalDevice.vkPhysicalDevice());
+            this->_vkMemoryAllocator = std::make_unique<CGemsVmaMemoryAllocator>(instance.vkInstance(), this->_vkDevice, physicalDevice.vkPhysicalDevice());
         }
     }
 
@@ -553,17 +553,17 @@ namespace cgems::client::render::vk {
             physicalDeviceBuildData,
             logicalDeviceBuildData
         );
-        loop::createRendering(*VulkanContext);
+        render::createRendering(*VulkanContext);
     }
 
     void tickRender(const double deltaTime) {
-        loop::runRendering(deltaTime);
+        render::runRendering(deltaTime);
     }
 
     void cleanRenderCore() {
         VulkanContext->device().deviceWaitIdle();
         {
-            loop::destroyRendering();
+            render::destroyRendering();
         }
         VulkanContext.reset();
     }
@@ -584,7 +584,7 @@ namespace cgems::client::render::vk {
         return result;
     }
 
-    uint32_t util::findQueueFamilyIndex(const CGemsVkContext& context, QueueFamilyBitMask bitMask) {
+    uint32_t util::findQueueFamilyIndex(const CGemsVkContext& context, const QueueFamilyBitMask bitMask) {
         for (const auto& queue: context.device().queueFamiliesRegistry().registeredData()) {
             if (queue._bitMask & bitMask) {
                 return queue._queueFamilyIndex;

@@ -13,17 +13,17 @@
 #include "ClientCore/Render/Vulkan/Commands.h"
 #include "ClientCore/Render/Vulkan/Swapchain.h"
 
-#include "ClientCore/Render/Scene/RenderDeferred.h"
-#include "ClientCore/Render/Scene/RenderPostFX.h"
-#include "ClientCore/Render/Scene/RenderSwapchain.h"
-#include "ClientCore/Render/Scene/RenderImGui.h"
+#include "Conveyor/RenderDeferred.h"
+#include "Conveyor/RenderPostFX.h"
+#include "ClientCore/Render/Scene/Conveyor/RenderSwapchain.h"
+#include "Conveyor/RenderImGui.h"
 #include "ClientCore/Render/GLFW/GLFWWindow.h"
 #include "ClientCore/Runtime.h"
 #include "ClientCore/Render/Debugging/ImGuiDebugWindow.h"
 
 #include "CommonCore/Utility/Exceptions.h"
 
-namespace cgems::client::render::loop {
+namespace cgems::client::render {
 
     CGemsVkRenderLoop::CGemsVkRenderLoop(vk::CGemsVkContext& context) : _context{context}, _cacheManager{context}, _descriptorAllocator{context} {
         this->_graphicsQueueFamilyIndex = vk::util::findQueueFamilyIndex(context, vk::CGemsVkQueueFamilyBitMasks::GRAPHICS);
@@ -37,13 +37,13 @@ namespace cgems::client::render::loop {
         }
 
         {
-            this->_commandPools.reserve(renderConfig::MAX_FRAMES_IN_FLIGHT);
-            this->_commandBuffers.reserve(renderConfig::MAX_FRAMES_IN_FLIGHT);
-            this->_fences.reserve(renderConfig::MAX_FRAMES_IN_FLIGHT);
-            this->_presentationCompleteSemaphores.reserve(renderConfig::MAX_FRAMES_IN_FLIGHT);
+            this->_commandPools.reserve(config::MAX_FRAMES_IN_FLIGHT);
+            this->_commandBuffers.reserve(config::MAX_FRAMES_IN_FLIGHT);
+            this->_fences.reserve(config::MAX_FRAMES_IN_FLIGHT);
+            this->_presentationCompleteSemaphores.reserve(config::MAX_FRAMES_IN_FLIGHT);
             this->_renderCompleteSemaphores.reserve(this->_context.swapChain().numImages());
 
-            for (uint32_t i = 0; i < renderConfig::MAX_FRAMES_IN_FLIGHT; ++i) {
+            for (uint32_t i = 0; i < config::MAX_FRAMES_IN_FLIGHT; ++i) {
                 this->_commandPools.emplace_back(this->_context, this->_graphicsQueueFamilyIndex, false);
                 this->_commandBuffers.emplace_back(this->_context, this->_commandPools.back(), true, true);
                 this->_fences.emplace_back(this->_context, true);
@@ -68,31 +68,31 @@ namespace cgems::client::render::loop {
 
         {
             for (const auto& t : ApiBridge->getPreloadRegistry()._impl->_modelRequests) {
-                this->_cacheManager.addModelPreloadRequest(cache::manager::CGemsModelPreloadRequest(t));
+                this->_cacheManager.addModelPreloadRequest(cache::CGemsModelPreloadRequest(t));
             }
             for (const auto& t : ApiBridge->getPreloadRegistry()._impl->_textureRequests) {
-                this->_cacheManager.addTexturePreloadRequest(cache::manager::CGemsTexturePreloadRequest(t));
+                this->_cacheManager.addTexturePreloadRequest(cache::CGemsTexturePreloadRequest(t));
             }
             this->_cacheManager.loadRequestsIntoCache(*this->_graphicsQueue);
         }
 
         {
-            this->_deferredSceneRenderer = std::make_unique<scene::deferred::CGemsVkSceneRenderer>(context, this->_descriptorAllocator, this->_cacheManager);
-            this->_postSceneRenderer = std::make_unique<scene::post::CGemsVkPostFXRenderer>(context, this->_descriptorAllocator, this->_deferredSceneRenderer->lightPassRendering().colorAttachment());
-            this->_swapchainSceneRenderer = std::make_unique<scene::swapchain::CGemsVkSwapchainRenderer>(context, this->_descriptorAllocator, this->_postSceneRenderer->colorAttachment());
-            this->_imguiSceneRenderer = std::make_unique<scene::imgui::CGemsVkImGuiRenderer>(context, *this->_graphicsQueue, this->_descriptorAllocator, this->_postSceneRenderer->colorAttachment(), this->_cacheManager);
+            this->_deferredSceneRenderer = std::make_unique<CGemsVkSceneRenderer>(context, this->_descriptorAllocator, this->_cacheManager);
+            this->_postSceneRenderer = std::make_unique<CGemsVkPostFXRenderer>(context, this->_descriptorAllocator, this->_deferredSceneRenderer->lightPassRendering().colorAttachment());
+            this->_swapchainSceneRenderer = std::make_unique<CGemsVkSwapchainRenderer>(context, this->_descriptorAllocator, this->_postSceneRenderer->colorAttachment());
+            this->_imguiSceneRenderer = std::make_unique<CGemsVkImGuiRenderer>(context, *this->_graphicsQueue, this->_descriptorAllocator, this->_postSceneRenderer->colorAttachment(), this->_cacheManager);
         }
 
         {
             if constexpr (system::debug_mode) {
-                debug::imgui::createDebugImguiRenderer(context, this->_descriptorAllocator, this->_deferredSceneRenderer->geometryPassRendering().multipleRenderTargets());
+                debug::createDebugImguiRenderer(context, this->_descriptorAllocator, this->_deferredSceneRenderer->geometryPassRendering().multipleRenderTargets());
             }
         }
     }
 
     CGemsVkRenderLoop::~CGemsVkRenderLoop() {
         if constexpr (system::debug_mode) {
-            debug::imgui::destroyDebugImguiRenderer();
+            debug::destroyDebugImguiRenderer();
         }
     }
 
@@ -121,7 +121,7 @@ namespace cgems::client::render::loop {
         this->submit(commandBuffer, imageIndex);
 
         this->_shouldBeResized = this->_context.swapChain().presentImage(*this->_presentationQueue, this->_renderCompleteSemaphores[imageIndex], imageIndex);
-        this->_currentFrame = (this->_currentFrame + 1) % renderConfig::MAX_FRAMES_IN_FLIGHT;
+        this->_currentFrame = (this->_currentFrame + 1) % config::MAX_FRAMES_IN_FLIGHT;
     }
 
     void CGemsVkRenderLoop::resize() {
@@ -134,7 +134,7 @@ namespace cgems::client::render::loop {
         this->_renderCompleteSemaphores.clear();
         this->_presentationCompleteSemaphores.clear();
 
-        for (uint32_t i = 0; i < renderConfig::MAX_FRAMES_IN_FLIGHT; ++i) {
+        for (uint32_t i = 0; i < config::MAX_FRAMES_IN_FLIGHT; ++i) {
             this->_presentationCompleteSemaphores.emplace_back(this->_context);
         }
 
@@ -164,7 +164,7 @@ namespace cgems::client::render::loop {
     }
 
     void CGemsVkRenderLoop::submit(const vk::CGemsVkCommandBuffer& commandBuffer, const uint32_t& imageIndex) const {
-        const sync::CGemsVkFence& fence = this->_fences[this->_currentFrame];
+        const vk::CGemsVkFence& fence = this->_fences[this->_currentFrame];
         fence.reset();
         const VkCommandBufferSubmitInfo commands{
             .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,

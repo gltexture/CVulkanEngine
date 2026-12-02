@@ -9,11 +9,10 @@
 #include <string>
 #include <utility>
 
+#include "APIDefs.hpp"
 #include "Handlers/Handlers.h"
 
-namespace cgems::client::api_bridge {
-    class CGemsClientRuntimeAPIBridge;
-}
+DECLARE_BRIDGE_FORWARD_STRUCTURE
 
 namespace cgems::client::api {
     namespace assets {
@@ -53,8 +52,4 @@ namespace cgems::client::api {
     private:
         CClientRuntimeSettings _settings;
     };
-
 }
-
-#define DECLARE_BRIDGE friend class ::cgems::client::api_bridge::CGemsClientRuntimeAPIBridge;
-#define DECLARE_BRIDGE_FS namespace cgems::client::api_bridge { class CGemsClientRuntimeAPIBridge; }

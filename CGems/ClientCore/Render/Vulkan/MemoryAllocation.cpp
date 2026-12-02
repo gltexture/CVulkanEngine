@@ -10,7 +10,7 @@
 #define VMA_STATIC_VULKAN_FUNCTIONS 1
 #define VMA_DYNAMIC_VULKAN_FUNCTIONS 0
 
-namespace cgems::client::render::vk::memalloc {
+namespace cgems::client::vk {
     CGemsVmaMemoryAllocator::CGemsVmaMemoryAllocator(const VkInstance& instance, const VkDevice& device, const VkPhysicalDevice& physicalDevice) {
         constexpr VmaVulkanFunctions vulkanFunctions {
             .vkGetInstanceProcAddr = &vkGetInstanceProcAddr,

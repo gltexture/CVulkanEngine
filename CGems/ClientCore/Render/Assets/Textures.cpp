@@ -21,7 +21,7 @@
 #include "CommonCore/Utility/Debug.h"
 #include "CommonCore/Utility/Logging.h"
 
-namespace cgems::client::render::asset {
+namespace cgems::client::asset {
     CGemsAssetImageSrc::~CGemsAssetImageSrc() {
         if (this->_dataHandle && this->_data != nullptr) {
             log::trace("Freeing stbi image data: addr={:p}, size={}", static_cast<void *>(_data), _dataSize);
@@ -104,7 +104,7 @@ namespace cgems::client::render::asset {
     void CGemsAssetTexture2D::recordTextureTransition(const vk::CGemsVkCommandBuffer& commandBuffer) {
         if (this->_stgBuffer != nullptr && !this->recordedTransitionFlag()) {
             this->_recordedTransition = true;
-            vk::img_util::imageBarrier(commandBuffer.vkCommandBuffer(), _image->vkImage(),
+            vk::util::imageBarrier(commandBuffer.vkCommandBuffer(), _image->vkImage(),
                                        VK_IMAGE_LAYOUT_UNDEFINED,
                                        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                                        VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT,
@@ -116,7 +116,7 @@ namespace cgems::client::render::asset {
             if (this->_genMipMaps) {
                 this->recordMipMapGeneration(commandBuffer);
             } else {
-                vk::img_util::imageBarrier(
+                vk::util::imageBarrier(
                     commandBuffer.vkCommandBuffer(), _image->vkImage(),
                     VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                     VK_PIPELINE_STAGE_2_TRANSFER_BIT,VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
@@ -167,10 +167,10 @@ namespace cgems::client::render::asset {
             }
 
             const uint32_t aux_i = i;
-            constexpr VkOffset3D srcOffset0{0, 0, 0};
-            const VkOffset3D srcOffset1{mipWidth, mipHeight, 1};
-            constexpr VkOffset3D dstOffset0{0, 0, 0};
-            const VkOffset3D dstOffset1{mipWidth > 1 ? mipWidth / 2 : 1, mipHeight > 1 ? mipHeight / 2 : 1, 1};
+            constexpr VkOffset3D srcOffset0{.x = 0, .y = 0, .z = 0};
+            const VkOffset3D srcOffset1{.x = mipWidth, .y = mipHeight, .z = 1};
+            constexpr VkOffset3D dstOffset0{.x = 0, .y = 0, .z = 0};
+            const VkOffset3D dstOffset1{.x = mipWidth > 1 ? mipWidth / 2 : 1, .y = mipHeight > 1 ? mipHeight / 2 : 1, .z = 1};
 
             const VkImageBlit blitInfo{
                 .srcSubresource = {
@@ -231,8 +231,8 @@ namespace cgems::client::render::asset {
                 .baseArrayLayer = 0,
                 .layerCount = 1,
             },
-            .imageOffset = {0, 0, 0},
-            .imageExtent = {static_cast<uint32_t>(this->_size.x), static_cast<uint32_t>(this->_size.y), 1},
+            .imageOffset = {.x = 0, .y = 0, .z = 0},
+            .imageExtent = {.width = static_cast<uint32_t>(this->_size.x), .height = static_cast<uint32_t>(this->_size.y), .depth = 1},
         };
         vkCmdCopyBufferToImage(commandBuffer.vkCommandBuffer(), bufferData.vkBuffer(), this->_image->vkImage(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &bufferImageCopy);
     }

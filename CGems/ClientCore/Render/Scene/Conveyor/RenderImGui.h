@@ -21,18 +21,15 @@
 #include "CommonCore/Utility/System.h"
 
 namespace cgems::client::cache {
-    namespace manager {
-        class CGemsClientCacheManager;
-    }
-
+    class CGemsClientCacheManager;
     class CGemsCacheCollection;
 }
 
-namespace cgems::client::render::asset {
+namespace cgems::client::asset {
     class CGemsAssetTexture2D;
 }
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkCommandPool;
     class CGemsVkQueue;
     class CGemsVkSampler;
@@ -44,9 +41,9 @@ namespace cgems::client::render::vk {
     class CGemsVkAttachment2D;
 }
 
-namespace cgems::client::render::scene::imgui {
+namespace cgems::client::render {
     constexpr std::string_view DESC_ID_FONT_TEXTURE = "DESC_ID_FONT_TEXTURE";
-    constexpr VkFormat COLOR_FORMAT {VK_FORMAT_R16G16B16A16_SFLOAT};
+    constexpr VkFormat IMGUI_COLOR_FORMAT {VK_FORMAT_R16G16B16A16_SFLOAT};
 
     struct ImGuiTexturePtr {
         VkDescriptorSet descriptorSet;
@@ -65,7 +62,7 @@ namespace cgems::client::render::scene::imgui {
 
     class CGemsVkImGuiRenderer {
     public:
-        CGemsVkImGuiRenderer(const vk::CGemsVkContext& context, const vk::CGemsVkQueue& graphicsQueue, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const vk::CGemsVkAttachment2D& dstAttachment, cache::manager::CGemsClientCacheManager& cacheManager);
+        CGemsVkImGuiRenderer(const vk::CGemsVkContext& context, const vk::CGemsVkQueue& graphicsQueue, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const vk::CGemsVkAttachment2D& dstAttachment, cache::CGemsClientCacheManager& cacheManager);
         ~CGemsVkImGuiRenderer();
 
         CLASS_NO_COPY_NO_MOVE(CGemsVkImGuiRenderer);
@@ -86,11 +83,11 @@ namespace cgems::client::render::scene::imgui {
     private:
         const vk::CGemsVkContext& _context;
         vk::CGemsVkDescriptorAllocator& _descriptorAllocator;
-        cache::manager::CGemsClientCacheManager& _cacheManager;
+        cache::CGemsClientCacheManager& _cacheManager;
         VkRenderingAttachmentInfo _vkColorAttachmentInfo {};
         VkRenderingInfo _vkRenderingInfo {};
-        std::array<std::unique_ptr<vk::CGemsVkBuffer>, renderConfig::MAX_FRAMES_IN_FLIGHT> _vtxBuffers{};
-        std::array<std::unique_ptr<vk::CGemsVkBuffer>, renderConfig::MAX_FRAMES_IN_FLIGHT> _idxBuffers{};
+        std::array<std::unique_ptr<vk::CGemsVkBuffer>, config::MAX_FRAMES_IN_FLIGHT> _vtxBuffers{};
+        std::array<std::unique_ptr<vk::CGemsVkBuffer>, config::MAX_FRAMES_IN_FLIGHT> _idxBuffers{};
         std::unique_ptr<vk::CGemsVkSampler> _fontTextureSampler {};
         std::unique_ptr<asset::CGemsAssetTexture2D> _fontTexture {};
         std::unique_ptr<vk::CGemsVkPipeline> _imguiPipeline {};

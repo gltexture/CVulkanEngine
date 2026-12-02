@@ -9,11 +9,11 @@
 #include "CommonCore/Utility/System.h"
 #include "CommonCore/Utility/IO.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkContext;
 }
 
-namespace cgems::client::render::shader {
+namespace cgems::client::vk {
     class CGemsVkShaderModule {
     public:
         CGemsVkShaderModule(const vk::CGemsVkContext& context, const io::CGemsResourcePath& shaderSpvFileName, VkShaderStageFlagBits vkStage, const VkSpecializationInfo* vkSpecializationInfo);

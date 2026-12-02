@@ -7,24 +7,23 @@
 #include <memory>
 #include <string_view>
 
-namespace cgems::client::render::scene::mrt {
+namespace cgems::client::render {
     class CGemsMultipleRenderTargets;
 }
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkDescriptorAllocator;
     class CGemsVkContext;
     class CGemsVkSampler;
     class CGemsVkDescriptorSetLayout;
 }
 
-
-namespace cgems::client::render::debug::imgui {
+namespace cgems::client::debug {
     constexpr inline std::string_view DESC_ID_ALBEDO_TEXTURE_IMGUI = "DESC_ID_ALBEDO_TEXTURES";
 
     class CGemsImguiDebugWindowRenderer {
     public:
-        CGemsImguiDebugWindowRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const scene::mrt::CGemsMultipleRenderTargets& multipleRenderTargets);
+        CGemsImguiDebugWindowRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const render::CGemsMultipleRenderTargets& multipleRenderTargets);
         ~CGemsImguiDebugWindowRenderer();
 
         void renderDebugWindow();
@@ -33,13 +32,13 @@ namespace cgems::client::render::debug::imgui {
     private:
         const vk::CGemsVkContext& _context;
         vk::CGemsVkDescriptorAllocator& _descriptorAllocator;
-        const scene::mrt::CGemsMultipleRenderTargets& _multipleRenderTargets;
+        const render::CGemsMultipleRenderTargets& _multipleRenderTargets;
 
         std::unique_ptr<vk::CGemsVkSampler> _textureSampler{};
         std::unique_ptr<vk::CGemsVkDescriptorSetLayout> _textureLayout{};
     };
 
     inline std::unique_ptr<CGemsImguiDebugWindowRenderer> ImguiDebugWindowRenderer {};
-    void createDebugImguiRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const scene::mrt::CGemsMultipleRenderTargets& multipleRenderTargets);
+    void createDebugImguiRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const render::CGemsMultipleRenderTargets& multipleRenderTargets);
     void destroyDebugImguiRenderer();
 }

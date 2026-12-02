@@ -13,7 +13,7 @@
 #include "CommonCore/Utility/IO.h"
 #include "CommonCore/Utility/Logging.h"
 
-namespace cgems::client::render::shader {
+namespace cgems::client::vk {
     CGemsVkShaderModule::CGemsVkShaderModule(const vk::CGemsVkContext& context, const io::CGemsResourcePath& shaderSpvFileName, const VkShaderStageFlagBits vkStage, const VkSpecializationInfo* vkSpecializationInfo)
         : _context{context}, _vkStage(vkStage), _vkSpecializationInfo(vkSpecializationInfo) {
         const std::filesystem::path spvFile = io::RS_RESOLVER / (io::CGemsResourcePath{io::SHADERS_COMPILED} / shaderSpvFileName);

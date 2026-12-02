@@ -15,7 +15,7 @@
 #include "ClientCore/Render/Vulkan/Descriptors.h"
 #include "ClientCore/Render/Vulkan/Shader.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     CGemsVkPipelineCache::CGemsVkPipelineCache(const CGemsVkContext& context) : _context{context} {
         constexpr VkPipelineCacheCreateInfo pipelineCacheCreateInfo{
             .sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO,

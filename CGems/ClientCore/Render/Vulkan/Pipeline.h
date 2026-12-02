@@ -13,20 +13,17 @@
 
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::client::render::shader {
+namespace cgems::client::vk {
     class CGemsVkShaderModule;
-}
-
-namespace cgems::client::render::vk {
     class CGemsVkDescriptorSetLayout;
     class CGemsVkContext;
 
     struct CGemsVkPushConstantRange;
 }
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     using CRef_CGemsVkDescriptorSetLayout = const std::reference_wrapper<const CGemsVkDescriptorSetLayout>;
-    using CRef_CGemsVkShaderModule = const std::reference_wrapper<const shader::CGemsVkShaderModule>;
+    using CRef_CGemsVkShaderModule = const std::reference_wrapper<const CGemsVkShaderModule>;
     using CRef_CGemsVkPushConstantRange = const std::reference_wrapper<const CGemsVkPushConstantRange>;
 
     struct CGemsVkPushConstantRange {

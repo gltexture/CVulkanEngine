@@ -15,7 +15,7 @@
 #include "ClientCore/Render/Vulkan/RenderCore.h"
 #include "ClientCore/Render/Vulkan/Shader.h"
 
-namespace cgems::client::render::asset {
+namespace cgems::client::asset {
     std::vector<char> shaderCompile::compileShader(const std::string& shaderName, const std::string& shaderCode, uint32_t shaderType) {
         const shaderc_compiler_t compiler = shaderc_compiler_initialize();
         const shaderc_compile_options_t options = shaderc_compile_options_initialize();
@@ -81,7 +81,7 @@ namespace cgems::client::render::asset {
         }
     }
 
-    shader::CGemsVkShaderModule shaderLoad::compileAndLoadShader(const vk::CGemsVkContext& context, const io::CGemsResourcePath& shaderSourceFile, VkShaderStageFlagBits vkStage, const VkSpecializationInfo* vkSpecializationInfo) {
+    vk::CGemsVkShaderModule shaderLoad::compileAndLoadShader(const vk::CGemsVkContext& context, const io::CGemsResourcePath& shaderSourceFile, VkShaderStageFlagBits vkStage, const VkSpecializationInfo* vkSpecializationInfo) {
         shaderCompile::compileShaderIfOutOfDate(shaderSourceFile, toShadercKind(vkStage));
 
         const std::filesystem::path& relativePath = shaderSourceFile.path();

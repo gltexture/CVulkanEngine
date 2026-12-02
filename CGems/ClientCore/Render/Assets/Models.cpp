@@ -18,7 +18,7 @@
 #include "CommonCore/Utility/Debug.h"
 #include "CommonCore/Utility/Logging.h"
 
-namespace cgems::client::render::asset {
+namespace cgems::client::asset {
     constexpr uint32_t IMPORT_FLAGS = aiProcess_GenSmoothNormals | aiProcess_JoinIdenticalVertices | aiProcess_Triangulate | aiProcess_FixInfacingNormals | aiProcess_CalcTangentSpace | aiProcess_PreTransformVertices;
 
     void modelGen::to_json(nlohmann::json& json, const CGemsAssetModelData& model) {

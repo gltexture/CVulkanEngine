@@ -10,7 +10,7 @@
 
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkBuffer;
     class CGemsVkSampler;
     class CGemsVkPipeline;
@@ -21,7 +21,7 @@ namespace cgems::client::render::vk {
     class CGemsVkCommandBuffer;
 }
 
-namespace cgems::client::render::scene::post {
+namespace cgems::client::render {
     constexpr VkFormat COLOR_FORMAT = VK_FORMAT_R16G16B16A16_SFLOAT;
     constexpr std::string_view DESC_ID_ATT = "POST_DESC_ID_ATT";
     constexpr std::string_view DESC_ID_SCREEN_SIZE = "POST_DESC_ID_SCREEN_SIZE";

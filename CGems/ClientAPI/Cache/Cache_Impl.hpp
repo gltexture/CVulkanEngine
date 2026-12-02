@@ -4,13 +4,13 @@
 
 #pragma once
 
-namespace cgems::client::cache::manager {
+namespace cgems::client::cache {
     class CGemsCacheCollection;
 }
 
 namespace cgems::client::api::cache {
     struct CAssetCache::Impl {
-        explicit Impl(client::cache::manager::CGemsCacheCollection& cacheCollection) : _cacheCollection{cacheCollection} {}
-        client::cache::manager::CGemsCacheCollection& _cacheCollection;
+        explicit Impl(client::cache::CGemsCacheCollection& cacheCollection) : _cacheCollection{cacheCollection} {}
+        client::cache::CGemsCacheCollection& _cacheCollection;
     };
 }

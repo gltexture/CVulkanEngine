@@ -16,28 +16,19 @@
 
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkContext;
     class CGemsVkQueue;
 }
 
-namespace cgems::client::render::scene::imgui {
+namespace cgems::client::render {
     class CGemsVkImGuiRenderer;
-}
-
-namespace cgems::client::render::scene::swapchain {
     class CGemsVkSwapchainRenderer;
-}
-
-namespace cgems::client::render::scene::post {
     class CGemsVkPostFXRenderer;
-}
-
-namespace cgems::client::render::scene::deferred {
     class CGemsVkSceneRenderer;
 }
 
-namespace cgems::client::render::loop {
+namespace cgems::client::render {
     class CGemsVkRenderLoop {
     public:
         explicit CGemsVkRenderLoop(vk::CGemsVkContext& context);
@@ -56,15 +47,15 @@ namespace cgems::client::render::loop {
             return _commandBuffers;
         }
 
-        [[nodiscard]] const std::vector<sync::CGemsVkFence>& fences() const {
+        [[nodiscard]] const std::vector<vk::CGemsVkFence>& fences() const {
             return _fences;
         }
 
-        [[nodiscard]] const std::vector<sync::CGemsVkSemaphore>& presentationCompleteSemaphores() const {
+        [[nodiscard]] const std::vector<vk::CGemsVkSemaphore>& presentationCompleteSemaphores() const {
             return _presentationCompleteSemaphores;
         }
 
-        [[nodiscard]] const std::vector<sync::CGemsVkSemaphore>& renderCompleteSemaphores() const {
+        [[nodiscard]] const std::vector<vk::CGemsVkSemaphore>& renderCompleteSemaphores() const {
             return _renderCompleteSemaphores;
         }
 
@@ -81,11 +72,11 @@ namespace cgems::client::render::loop {
         }
 
 
-        [[nodiscard]] const cache::manager::CGemsClientCacheManager& cacheManager() const {
+        [[nodiscard]] const cache::CGemsClientCacheManager& cacheManager() const {
             return _cacheManager;
         }
 
-        [[nodiscard]] cache::manager::CGemsClientCacheManager& cacheManager() {
+        [[nodiscard]] cache::CGemsClientCacheManager& cacheManager() {
             return _cacheManager;
         }
 
@@ -99,19 +90,19 @@ namespace cgems::client::render::loop {
         }
 
 
-        [[nodiscard]] const scene::deferred::CGemsVkSceneRenderer& deferredSceneRenderer() const {
+        [[nodiscard]] const CGemsVkSceneRenderer& deferredSceneRenderer() const {
             return *_deferredSceneRenderer;
         }
 
-        [[nodiscard]] const scene::post::CGemsVkPostFXRenderer& postSceneRenderer() const {
+        [[nodiscard]] const CGemsVkPostFXRenderer& postSceneRenderer() const {
             return *_postSceneRenderer;
         }
 
-        [[nodiscard]] const scene::swapchain::CGemsVkSwapchainRenderer& swapchainSceneRenderer() const {
+        [[nodiscard]] const CGemsVkSwapchainRenderer& swapchainSceneRenderer() const {
             return *_swapchainSceneRenderer;
         }
 
-        [[nodiscard]] const scene::imgui::CGemsVkImGuiRenderer& imguiSceneRenderer() const {
+        [[nodiscard]] const CGemsVkImGuiRenderer& imguiSceneRenderer() const {
             return *_imguiSceneRenderer;
         }
 
@@ -134,20 +125,20 @@ namespace cgems::client::render::loop {
         vk::CGemsVkContext& _context;
         std::vector<vk::CGemsVkCommandPool> _commandPools{};
         std::vector<vk::CGemsVkCommandBuffer> _commandBuffers{};
-        std::vector<sync::CGemsVkFence> _fences{};
-        std::vector<sync::CGemsVkSemaphore> _presentationCompleteSemaphores{};
-        std::vector<sync::CGemsVkSemaphore> _renderCompleteSemaphores{};
+        std::vector<vk::CGemsVkFence> _fences{};
+        std::vector<vk::CGemsVkSemaphore> _presentationCompleteSemaphores{};
+        std::vector<vk::CGemsVkSemaphore> _renderCompleteSemaphores{};
         uint32_t _currentFrame{0};
         std::unique_ptr<vk::CGemsVkQueue> _graphicsQueue;
         std::unique_ptr<vk::CGemsVkQueue> _presentationQueue;
 
-        cache::manager::CGemsClientCacheManager _cacheManager;
+        cache::CGemsClientCacheManager _cacheManager;
         vk::CGemsVkDescriptorAllocator _descriptorAllocator;
 
-        std::unique_ptr<scene::deferred::CGemsVkSceneRenderer> _deferredSceneRenderer;
-        std::unique_ptr<scene::post::CGemsVkPostFXRenderer> _postSceneRenderer;
-        std::unique_ptr<scene::swapchain::CGemsVkSwapchainRenderer> _swapchainSceneRenderer;
-        std::unique_ptr<scene::imgui::CGemsVkImGuiRenderer> _imguiSceneRenderer;
+        std::unique_ptr<CGemsVkSceneRenderer> _deferredSceneRenderer;
+        std::unique_ptr<CGemsVkPostFXRenderer> _postSceneRenderer;
+        std::unique_ptr<CGemsVkSwapchainRenderer> _swapchainSceneRenderer;
+        std::unique_ptr<CGemsVkImGuiRenderer> _imguiSceneRenderer;
 
         bool _shouldBeResized{false};
         uint32_t _presentationQueueFamilyIndex {};

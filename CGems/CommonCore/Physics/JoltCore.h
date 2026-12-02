@@ -17,7 +17,7 @@
 #include "CommonCore/Utility/System.h"
 #include "JoltBodies.h"
 
-namespace cgems::physics::core {
+namespace cgems::physics {
     namespace layers {
         namespace object {
             static constexpr JPH::ObjectLayer NON_MOVING = 0;
@@ -79,10 +79,10 @@ namespace cgems::physics::core {
 
         void update(float deltaTime);
 
-        [[nodiscard]] body::CGemsPhysicsBody createBody(const body::settings::CGemsPhysicsBodyCreationSettings &settings, const body::CGemsPhysicsShape &shape, JPH::EMotionType
+        [[nodiscard]] CGemsPhysicsBody createBody(const CGemsPhysicsBodyCreationSettings &settings, const CGemsPhysicsShape &shape, JPH::EMotionType
                                                           motionType = JPH::EMotionType::Dynamic);
 
-        [[nodiscard]] body::CGemsPhysicsBody createBox(const glm::vec3& halfExtent, const glm::vec3& position, JPH::EMotionType motionType = JPH::EMotionType::Dynamic);
+        [[nodiscard]] CGemsPhysicsBody createBox(const glm::vec3& halfExtent, const glm::vec3& position, JPH::EMotionType motionType = JPH::EMotionType::Dynamic);
 
         void destroyBody(JPH::BodyID bodyID);
 

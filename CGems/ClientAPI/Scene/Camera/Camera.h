@@ -9,7 +9,7 @@
 #include "ClientAPI/API.h"
 #include "CommonCore/Utility/System.h"
 
-DECLARE_BRIDGE_FS
+DECLARE_BRIDGE_FORWARD_STRUCTURE
 
 namespace cgems::client::api::camera {
     class CCamera {

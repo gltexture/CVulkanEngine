@@ -19,7 +19,7 @@
 #include "CommonCore/Utility/Logging.h"
 #include "Images.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     CGemsVkDescriptorsPool::CGemsVkDescriptorsPool(const CGemsVkContext& context, const std::vector<CGemsDescriptorTypeCount>& descriptorTypeCounts) : _context{context}, _descriptorTypeCounts{descriptorTypeCounts} {
         log::debug("Creating Vulkan descriptor pool");
 
@@ -284,9 +284,9 @@ namespace cgems::client::render::vk {
 
     void CGemsVkDescriptorAllocator::createDescriptorLimits() {
         const VkPhysicalDeviceLimits& limits = _context.physicalDevice().vkPhysicalDeviceProperties().limits;
-        this->_vkDescriptorLimits.emplace(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, std::min(renderConfig::MAX_DESCRIPTORS, limits.maxDescriptorSetUniformBuffers));
-        this->_vkDescriptorLimits.emplace(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, std::min(renderConfig::MAX_DESCRIPTORS, limits.maxDescriptorSetSamplers));
-        this->_vkDescriptorLimits.emplace(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, std::min(renderConfig::MAX_DESCRIPTORS, limits.maxDescriptorSetStorageBuffers));
+        this->_vkDescriptorLimits.emplace(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, std::min(config::MAX_DESCRIPTORS, limits.maxDescriptorSetUniformBuffers));
+        this->_vkDescriptorLimits.emplace(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, std::min(config::MAX_DESCRIPTORS, limits.maxDescriptorSetSamplers));
+        this->_vkDescriptorLimits.emplace(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, std::min(config::MAX_DESCRIPTORS, limits.maxDescriptorSetStorageBuffers));
     }
 
     CGemsVkDescriptorPoolInfo CGemsVkDescriptorAllocator::createDescriptorPoolInfo() {

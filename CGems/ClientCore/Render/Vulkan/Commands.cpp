@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     CGemsVkCommandPool::CGemsVkCommandPool(const CGemsVkContext& context, const uint32_t queueFamilyIndex, const bool supportReset)
         : _context{context}, _queueFamilyIndex{queueFamilyIndex}, _supportReset{supportReset} {
         VkCommandPoolCreateInfo commandPoolCreateInfo{
@@ -93,7 +93,7 @@ namespace cgems::client::render::vk {
     }
 
     void CGemsVkCommandBuffer::submitAndWait(const CGemsVkQueue& queue) const {
-        const sync::CGemsVkFence fence{this->_context, false};
+        const CGemsVkFence fence{this->_context, false};
         const VkCommandBufferSubmitInfo submitInfo{
             .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,
             .commandBuffer = this->_vkCommandBuffer,
@@ -108,7 +108,7 @@ namespace cgems::client::render::vk {
     }
 
     void CGemsVkQueue::submitQueue(const std::vector<VkCommandBufferSubmitInfo>& commandSubmitInfos, const std::vector<VkSemaphoreSubmitInfo>* waitSemaphores, const std::vector<VkSemaphoreSubmitInfo>* signalSemaphores,
-                                   const sync::CGemsVkFence* fence) const {
+                                   const CGemsVkFence* fence) const {
         VkSubmitInfo2 vkSubmitInfo2{
             .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2,
             .commandBufferInfoCount = static_cast<uint32_t>(commandSubmitInfos.size()),

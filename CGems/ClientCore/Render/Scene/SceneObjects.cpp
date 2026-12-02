@@ -9,7 +9,7 @@
 
 #include "CommonCore/Utility/Logging.h"
 
-namespace cgems::client::render::entity {
+namespace cgems::client::entity {
     CGemsSceneEntity::CGemsSceneEntity(const std::string_view id, const std::string_view modelId) : _id(id), _modelId(modelId) {
     }
 

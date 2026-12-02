@@ -10,7 +10,7 @@
 #include "ClientCore/Render/Vulkan/MemoryAllocation.h"
 #include "CommonCore/Utility/Debug.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     CGemsVkImage2D::CGemsVkImage2D(const CGemsVkContext& context, const CGemsVkImage2DData& imageData)
         : _context{context}, _format{imageData._format}, _mipLevels{imageData._mipLevels}, _vkExtent{imageData._extent} {
         const VkImageCreateInfo vkImageCreateInfo{
@@ -133,7 +133,7 @@ namespace cgems::client::render::vk {
         }
     }
 
-    void img_util::imageBarrier(const VkCommandBuffer commandBuffer, const VkImage image, const VkImageLayout oldLayout, const VkImageLayout newLayout, const VkPipelineStageFlags2 srcStageMask, const VkPipelineStageFlags2 dstStageMask, const VkAccessFlags2 srcAccessMask,
+    void util::imageBarrier(const VkCommandBuffer commandBuffer, const VkImage image, const VkImageLayout oldLayout, const VkImageLayout newLayout, const VkPipelineStageFlags2 srcStageMask, const VkPipelineStageFlags2 dstStageMask, const VkAccessFlags2 srcAccessMask,
         const VkAccessFlags2 dstAccessMask, const uint32_t srcQueueFamilyIndex, uint32_t dstQueueFamilyIndex, const VkImageAspectFlags aspectMask) {
         const VkImageMemoryBarrier2 barrier{
             .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
@@ -164,7 +164,7 @@ namespace cgems::client::render::vk {
         vkCmdPipelineBarrier2(commandBuffer, &dependencyInfo);
     }
 
-    void img_util::imageBarrier(const VkCommandBuffer commandBuffer, const VkImage image, const VkImageLayout oldLayout, const VkImageLayout newLayout, const VkPipelineStageFlags2 srcStageMask, const VkPipelineStageFlags2 dstStageMask,
+    void util::imageBarrier(const VkCommandBuffer commandBuffer, const VkImage image, const VkImageLayout oldLayout, const VkImageLayout newLayout, const VkPipelineStageFlags2 srcStageMask, const VkPipelineStageFlags2 dstStageMask,
                                 const VkAccessFlags2 srcAccessMask, const VkAccessFlags2 dstAccessMask, const VkImageAspectFlags aspectMask) {
         imageBarrier(commandBuffer, image, oldLayout, newLayout, srcStageMask, dstStageMask, srcAccessMask, dstAccessMask, VK_QUEUE_FAMILY_IGNORED, VK_QUEUE_FAMILY_IGNORED, aspectMask);
     }

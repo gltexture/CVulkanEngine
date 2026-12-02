@@ -16,18 +16,18 @@
 
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::client::render::asset::modelGen {
+namespace cgems::client::asset::modelGen {
     struct CGemsAssetMeshData;
 }
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkContext;
     class CGemsVkCommandBuffer;
     class CGemsVkDescriptorAllocator;
     class CGemsVkDescriptorSetLayout;
 }
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkBuffer {
     public:
         CGemsVkBuffer(const CGemsVkContext& context, VkDeviceSize size, VkBufferUsageFlags bufferUsage, VmaMemoryUsage vmaMemoryUsage, VmaAllocationCreateFlags vmaFlags, VkMemoryPropertyFlags reqFlags);
@@ -106,7 +106,7 @@ namespace cgems::client::render::vk {
 
     CGemsVkTransferBufferData createIndicesBuffers(const CGemsVkContext& context, const asset::modelGen::CGemsAssetMeshData& rawMeshData, const std::filesystem::path& idxPath);
 
-    namespace buff_util {
+    namespace util {
         CGemsVkBuffer allocateHostVisibleBuffer(const CGemsVkContext& context, CGemsVkDescriptorAllocator& allocator, VkDeviceSize size, VkBufferUsageFlags usage, std::string_view id, const CGemsVkDescriptorSetLayout& layout);
 
         std::vector<CGemsVkBuffer> allocateHostVisibleBuffers(const CGemsVkContext& context, CGemsVkDescriptorAllocator& allocator, VkDeviceSize size, VkBufferUsageFlags usage, uint32_t buffersCount, std::string_view id,

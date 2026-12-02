@@ -21,13 +21,13 @@
 #include "CommonCore/Utility/Logging.h"
 
 namespace cgems::client::cache {
-    CGemsModelsCache::CGemsModelsCache(const render::vk::CGemsVkContext& context) : _context(context) {}
+    CGemsModelsCache::CGemsModelsCache(const vk::CGemsVkContext& context) : _context(context) {}
 
     CGemsModelsCache::~CGemsModelsCache() {
         log::debug("Cleaned up models cache");
     }
 
-    void CGemsModelsCache::loadModels(const std::vector<render::asset::modelGen::CGemsAssetModelData>& models, const render::vk::CGemsVkCommandPool& commandPool, const render::vk::CGemsVkQueue& queue) {
+    void CGemsModelsCache::loadModels(const std::vector<asset::modelGen::CGemsAssetModelData>& models, const vk::CGemsVkCommandPool& commandPool, const vk::CGemsVkQueue& queue) {
         log::debug("Loading {} models into Vulkan", models.size());
 
         if (models.empty()) {
@@ -35,9 +35,9 @@ namespace cgems::client::cache {
             return;
         }
 
-        std::vector<render::vk::CGemsVkBuffer> stagingBuffers{}; // LIFECYCLE SAVE
+        std::vector<vk::CGemsVkBuffer> stagingBuffers{}; // LIFECYCLE SAVE
 
-        render::vk::CGemsVkCommandBuffer commandBuffer{this->_context, commandPool, true, true};
+        vk::CGemsVkCommandBuffer commandBuffer{this->_context, commandPool, true, true};
         log::debug("Beginning model transfer command recording");
         commandBuffer.beginRecording();
 
@@ -47,7 +47,7 @@ namespace cgems::client::cache {
         for (const auto& [id, meshes, _materialsPath_Relative, _cachePath_Relative, _idxPath_Relative, _vtxPath_Relative]: models) {
             log::debug("Loading model '{}': meshes={}", id, meshes.size());
 
-            const auto [modelIt, inserted] = this->_modelsMap.emplace(id, render::structs::CGemsModel{id});
+            const auto [modelIt, inserted] = this->_modelsMap.emplace(id, render::CGemsModel{id});
             DEBUG::ASSERT(inserted, "Model '{}' is already loaded in Vulkan models cache", id);
 
             for (const auto& mesh: meshes) {
@@ -58,8 +58,8 @@ namespace cgems::client::cache {
                 const auto verticesPath = io::RS_RESOLVER / _vtxPath_Relative;
                 const auto indicesPath = io::RS_RESOLVER / _idxPath_Relative;
 
-                render::vk::CGemsVkTransferBufferData verticesBuffers = render::vk::createVerticesBuffer(this->_context, mesh, verticesPath);
-                render::vk::CGemsVkTransferBufferData indicesBuffer = render::vk::createIndicesBuffers(this->_context, mesh, indicesPath);
+                vk::CGemsVkTransferBufferData verticesBuffers = vk::createVerticesBuffer(this->_context, mesh, verticesPath);
+                vk::CGemsVkTransferBufferData indicesBuffer = vk::createIndicesBuffers(this->_context, mesh, indicesPath);
 
                 verticesBuffers.recordTransferCommand(commandBuffer);
                 indicesBuffer.recordTransferCommand(commandBuffer);
@@ -70,7 +70,7 @@ namespace cgems::client::cache {
                 totalStagingBytes += mesh._vtxSize + mesh._idxSize;
                 ++totalMeshes;
 
-                render::structs::CGemsMesh vulkanMesh{mesh._id, std::move(verticesBuffers._dst), std::move(indicesBuffer._dst), static_cast<uint32_t>(mesh._idxSize / sizeof(uint32_t)), mesh._materialId};
+                render::CGemsMesh vulkanMesh{mesh._id, std::move(verticesBuffers._dst), std::move(indicesBuffer._dst), static_cast<uint32_t>(mesh._idxSize / sizeof(uint32_t)), mesh._materialId};
                 modelIt->second.meshes().emplace_back(std::move(vulkanMesh));
 
                 log::debug("Mesh '{}' loaded into transfer queue: indexCount={}, stagingBuffers={}", mesh._id, mesh._idxSize / sizeof(uint32_t), stagingBuffers.size());
@@ -86,7 +86,7 @@ namespace cgems::client::cache {
         log::debug("Model loading completed: models={}, meshes={}, stagingBytes={}", models.size(), totalMeshes, totalStagingBytes);
     }
 
-    const render::structs::CGemsModel* CGemsModelsCache::getModel(const std::string_view id) const {
+    const render::CGemsModel* CGemsModelsCache::getModel(const std::string_view id) const {
         const auto it = this->_modelsMap.find(std::string{id});
         if (it == this->_modelsMap.end()) {
             return nullptr;
@@ -94,25 +94,25 @@ namespace cgems::client::cache {
         return &it->second;
     }
 
-    CGemsTexturesCache::CGemsTexturesCache(const render::vk::CGemsVkContext& context) : _context(context) {
+    CGemsTexturesCache::CGemsTexturesCache(const vk::CGemsVkContext& context) : _context(context) {
     }
 
     CGemsTexturesCache::~CGemsTexturesCache() {
         log::debug("Cleaned up textures cache");
     }
 
-    void CGemsTexturesCache::transitTextures(const render::vk::CGemsVkCommandPool& commandPool, const render::vk::CGemsVkQueue& queue) {
+    void CGemsTexturesCache::transitTextures(const vk::CGemsVkCommandPool& commandPool, const vk::CGemsVkQueue& queue) {
         static std::uint64_t counter = 0;
 
         log::debug("Transitioning textures cache layouts");
 
         const auto numTextures = this->_indexedTexturesMap.map().size();
-        log::debug("Texture cache contains {} textures, maximum={}", numTextures, renderConfig::MAX_TEXTURES_IN_CACHE);
+        log::debug("Texture cache contains {} textures, maximum={}", numTextures, config::MAX_TEXTURES_IN_CACHE);
 
-        DEBUG::ASSERT(numTextures <= renderConfig::MAX_TEXTURES_IN_CACHE, "Texture cache exceeds maximum capacity: current={}, maximum={}", numTextures, renderConfig::MAX_TEXTURES_IN_CACHE);
+        DEBUG::ASSERT(numTextures <= config::MAX_TEXTURES_IN_CACHE, "Texture cache exceeds maximum capacity: current={}, maximum={}", numTextures, config::MAX_TEXTURES_IN_CACHE);
 
-        if (numTextures < renderConfig::MAX_TEXTURES_IN_CACHE) {
-            const auto numDefaultTextures = renderConfig::MAX_TEXTURES_IN_CACHE - numTextures;
+        if (numTextures < config::MAX_TEXTURES_IN_CACHE) {
+            const auto numDefaultTextures = config::MAX_TEXTURES_IN_CACHE - numTextures;
             log::debug("Creating {} default textures", numDefaultTextures);
 
             for (std::size_t i = 0; i < numDefaultTextures; i++) {
@@ -124,7 +124,7 @@ namespace cgems::client::cache {
 
         log::debug("Recording texture layout transitions for {} textures", this->_indexedTexturesMap.map().size());
 
-        const render::vk::CGemsVkCommandBuffer commandBuffer{this->_context, commandPool, true, true};
+        const vk::CGemsVkCommandBuffer commandBuffer{this->_context, commandPool, true, true};
         commandBuffer.beginRecording();
 
         std::size_t transitionCount = 0;
@@ -147,17 +147,17 @@ namespace cgems::client::cache {
         log::debug("Transitioned texture cache layouts: textures={}", transitionCount);
     }
 
-    const render::asset::CGemsAssetTexture2D& CGemsTexturesCache::loadTexture(const std::string& id, const render::asset::CGemsAssetImageSrc& srcImage, const VkFormat& format) {
+    const asset::CGemsAssetTexture2D& CGemsTexturesCache::loadTexture(const std::string& id, const asset::CGemsAssetImageSrc& srcImage, const VkFormat& format) {
         if (const auto it = this->_indexedTexturesMap.map().find(id); it != this->_indexedTexturesMap.map().end()) {
             log::debug("Texture '{}' already exists in cache, reusing it", id);
             return it->second;
         }
 
-        DEBUG::ASSERT(this->_indexedTexturesMap.map().size() < renderConfig::MAX_TEXTURES_IN_CACHE, "Texture cache is full: cannot load texture '{}', current={}, maximum={}", id, this->_indexedTexturesMap.map().size(), renderConfig::MAX_TEXTURES_IN_CACHE);
+        DEBUG::ASSERT(this->_indexedTexturesMap.map().size() < config::MAX_TEXTURES_IN_CACHE, "Texture cache is full: cannot load texture '{}', current={}, maximum={}", id, this->_indexedTexturesMap.map().size(), config::MAX_TEXTURES_IN_CACHE);
 
         log::debug("Loading texture '{}': format={}", id, static_cast<uint32_t>(format));
 
-        auto texture = render::asset::CGemsAssetTexture2D{this->_context, id, srcImage, format};
+        auto texture = asset::CGemsAssetTexture2D{this->_context, id, srcImage, format};
         this->_indexedTexturesMap.emplace(id, std::move(texture));
 
         const auto it = this->_indexedTexturesMap.map().find(id);
@@ -167,7 +167,7 @@ namespace cgems::client::cache {
         return it->second;
     }
 
-    const render::asset::CGemsAssetTexture2D& CGemsTexturesCache::loadTexture(const std::string& id, const std::filesystem::path& texturePath, const VkFormat& format, const bool genMipMaps) {
+    const asset::CGemsAssetTexture2D& CGemsTexturesCache::loadTexture(const std::string& id, const std::filesystem::path& texturePath, const VkFormat& format, const bool genMipMaps) {
         if (const auto it = this->_indexedTexturesMap.map().find(id); it != this->_indexedTexturesMap.map().end()) {
             log::debug("Texture '{}' already exists in cache, reusing it", id);
             return it->second;
@@ -175,10 +175,10 @@ namespace cgems::client::cache {
 
         log::debug("Loading texture '{}' from '{}': format={}", id, texturePath.string(), static_cast<uint32_t>(format));
 
-        render::asset::CGemsAssetImageSrc srcImage = render::asset::imageLoad::loadImage(texturePath);
+        asset::CGemsAssetImageSrc srcImage = asset::imageLoad::loadImage(texturePath);
         srcImage._genMipMaps = genMipMaps;
 
-        const render::asset::CGemsAssetTexture2D& texture = this->loadTexture(id, srcImage, format);
+        const asset::CGemsAssetTexture2D& texture = this->loadTexture(id, srcImage, format);
         return texture;
     }
 
@@ -193,13 +193,13 @@ namespace cgems::client::cache {
         return res;
     }
 
-    CGemsMaterialsCache::CGemsMaterialsCache(const render::vk::CGemsVkContext& context) : _context(context) {}
+    CGemsMaterialsCache::CGemsMaterialsCache(const vk::CGemsVkContext& context) : _context(context) {}
 
     CGemsMaterialsCache::~CGemsMaterialsCache() {
         log::debug("Cleaned up materials cache");
     }
 
-    void CGemsMaterialsCache::loadMaterials(std::vector<render::asset::modelGen::CGemsAssetMaterialData>& materials, CGemsTexturesCache& texturesCache, const render::vk::CGemsVkCommandPool& commandPool, const render::vk::CGemsVkQueue& queue) {
+    void CGemsMaterialsCache::loadMaterials(std::vector<asset::modelGen::CGemsAssetMaterialData>& materials, CGemsTexturesCache& texturesCache, const vk::CGemsVkCommandPool& commandPool, const vk::CGemsVkQueue& queue) {
         const std::size_t numMaterials = materials.size();
         log::debug("Loading {} materials into Vulkan", numMaterials);
 
@@ -214,14 +214,14 @@ namespace cgems::client::cache {
         const VkDeviceSize bufferSize = static_cast<VkDeviceSize>(MAT_BUFFER_SIZE) * numMaterials;
         log::debug("Allocating materials storage buffer: materials={}, bufferSize={} bytes, materialSize={} bytes", numMaterials, bufferSize, MAT_BUFFER_SIZE);
 
-        render::vk::CGemsVkBuffer srcBuffer{this->_context, bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_AUTO,
+        vk::CGemsVkBuffer srcBuffer{this->_context, bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_AUTO,
             VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT};
-        render::vk::CGemsVkBuffer matBuffer{this->_context, bufferSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_AUTO, 0, 0};
+        vk::CGemsVkBuffer matBuffer{this->_context, bufferSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_AUTO, 0, 0};
 
-        const render::vk::CGemsVkCommandBuffer commandBuffer{this->_context, commandPool, true, true};
+        const vk::CGemsVkCommandBuffer commandBuffer{this->_context, commandPool, true, true};
         commandBuffer.beginRecording();
 
-        render::vk::CGemsVkTransferBufferData transferBufferData{
+        vk::CGemsVkTransferBufferData transferBufferData{
             ._src = std::move(srcBuffer),
             ._dst = std::move(matBuffer),
         };
@@ -252,7 +252,7 @@ namespace cgems::client::cache {
                 const std::filesystem::path texturePath = io::RS_RESOLVER / _texturePath;
 
                 if (std::filesystem::is_regular_file(texturePath)) {
-                    const render::asset::CGemsAssetTexture2D& texture2D = texturesCache.loadTexture(texturePath.string(), texturePath, VK_FORMAT_R8G8B8A8_SRGB, true);
+                    const asset::CGemsAssetTexture2D& texture2D = texturesCache.loadTexture(texturePath.string(), texturePath, VK_FORMAT_R8G8B8A8_SRGB, true);
                     _hasTransparency = texture2D.hasTransparency();
                     texturePos = texturesCache.getPosition(texturePath.string());
 
@@ -272,7 +272,7 @@ namespace cgems::client::cache {
                 _hasTransparency = _diffuseColor.w < 1.0f;
             }
 
-            const render::structs::CGemsMaterial material{._id = _id, ._hasTransparency = _hasTransparency};
+            const render::CGemsMaterial material{._id = _id, ._hasTransparency = _hasTransparency};
 
             if (this->_indexedMaterialsMap.map().contains(material._id)) {
                 log::warn("Material '{}' already exists in cache and will be replaced", material._id);
@@ -313,11 +313,11 @@ namespace cgems::client::cache {
         log::debug("Submitting materials buffer transfer and waiting for completion");
         commandBuffer.submitAndWait(queue);
 
-        this->_materialsBuffer = std::make_unique<render::vk::CGemsVkBuffer>(std::move(transferBufferData._dst));
+        this->_materialsBuffer = std::make_unique<vk::CGemsVkBuffer>(std::move(transferBufferData._dst));
         log::debug("Materials storage buffer uploaded successfully: materials={}, size={} bytes", numMaterials, bufferSize);
     }
 
-    const render::structs::CGemsMaterial* CGemsMaterialsCache::getMaterial(const std::string& id) const {
+    const render::CGemsMaterial* CGemsMaterialsCache::getMaterial(const std::string& id) const {
         const auto it = this->_indexedMaterialsMap.map().find(id);
         if (it == this->_indexedMaterialsMap.map().end()) {
             return nullptr;

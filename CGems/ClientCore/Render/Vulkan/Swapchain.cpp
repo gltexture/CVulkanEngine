@@ -19,9 +19,9 @@
 #include "CommonCore/Utility/Logging.h"
 #include "ClientCore/Render/GLFW/GLFWWindow.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     CGemsVkSwapChain::CGemsVkSwapChain(const CGemsVkContext& context, const VkSurfaceKHR& vkSurface, const VkSurfaceCapabilitiesKHR& vkSurfaceCapabilities, const VkFormat& vkFormat, const VkColorSpaceKHR& vkColorSpace) : _context{context} {
-        constexpr uint32_t requestedImages = renderConfig::SWAP_CHAIN_IMAGES;
+        constexpr uint32_t requestedImages = config::SWAP_CHAIN_IMAGES;
 
         uint32_t imageCount = -1;
 
@@ -59,7 +59,7 @@ namespace cgems::client::render::vk {
         swapChainCreateInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
         swapChainCreateInfo.clipped = VK_TRUE;
 
-        if (renderConfig::VSYNC) {
+        if (config::VSYNC) {
             swapChainCreateInfo.presentMode = VK_PRESENT_MODE_FIFO_KHR;
         } else {
             swapChainCreateInfo.presentMode = VK_PRESENT_MODE_IMMEDIATE_KHR;
@@ -128,7 +128,7 @@ namespace cgems::client::render::vk {
         }
     }
 
-    uint32_t CGemsVkSwapChain::acquireSwapChainNextImage(const sync::CGemsVkSemaphore& semaphore) const {
+    uint32_t CGemsVkSwapChain::acquireSwapChainNextImage(const CGemsVkSemaphore& semaphore) const {
         uint32_t imageIndex = 0;
         switch (VkResult result = vkAcquireNextImageKHR(this->_context.device().vkDevice(), this->_vkSwapChain, UINT64_MAX, semaphore.vkSemaphore(), nullptr, &imageIndex)) {
             case VK_ERROR_OUT_OF_DATE_KHR:
@@ -143,7 +143,7 @@ namespace cgems::client::render::vk {
         return imageIndex;
     }
 
-    bool CGemsVkSwapChain::presentImage(const CGemsVkQueue& queue, const sync::CGemsVkSemaphore& renderCompleteSemaphore, const uint32_t& imageIndex) const {
+    bool CGemsVkSwapChain::presentImage(const CGemsVkQueue& queue, const CGemsVkSemaphore& renderCompleteSemaphore, const uint32_t& imageIndex) const {
         const VkSemaphore vkSemaphore = renderCompleteSemaphore.vkSemaphore();
         const VkPresentInfoKHR presentInfo{
             .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,

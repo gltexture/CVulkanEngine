@@ -15,7 +15,7 @@
 
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkCommandBuffer;
     class CGemsVkContext;
     class CGemsVkBuffer;
@@ -23,7 +23,7 @@ namespace cgems::client::render::vk {
     class CGemsVkImage2D;
 }
 
-namespace cgems::client::render::asset {
+namespace cgems::client::asset {
     struct CGemsAssetImageSrc {
         ~CGemsAssetImageSrc();
 

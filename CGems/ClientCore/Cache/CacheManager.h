@@ -7,16 +7,17 @@
 #include <string>
 #include <vector>
 
+#include "ClientAPI/APIDefs.hpp"
 #include "Cache.h"
 #include "ClientAPI/Assets/Assets.h"
 #include "CommonCore/Utility/IO.h"
 
-namespace cgems::client::cache::manager {
+namespace cgems::client::cache {
     struct CGemsModelPreloadRequest {
         io::CGemsResourcePath _path;
         std::string _id {};
 
-        explicit CGemsModelPreloadRequest(const api::assets::ModelPreloadRequest& request)
+        explicit CGemsModelPreloadRequest(const cgems::client::api::assets::ModelPreloadRequest& request)
             : _path(static_cast<io::CGemsResourcePath>(request._path)), _id(request._id.value) {}
     };
 
@@ -24,13 +25,13 @@ namespace cgems::client::cache::manager {
         io::CGemsResourcePath _path;
         std::string _id {};
 
-        explicit CGemsTexturePreloadRequest(const api::assets::TexturePreloadRequest& request)
+        explicit CGemsTexturePreloadRequest(const cgems::client::api::assets::TexturePreloadRequest& request)
             : _path(static_cast<io::CGemsResourcePath>(request._path)), _id(request._id.value) {}
     };
 
     class CGemsCacheCollection {
     public:
-        explicit CGemsCacheCollection(const render::vk::CGemsVkContext& context) : _context{context}, _modelCache{context}, _texturesCache{context}, _materialsCache{context} {};
+        explicit CGemsCacheCollection(const vk::CGemsVkContext& context) : _context{context}, _modelCache{context}, _texturesCache{context}, _materialsCache{context} {};
         ~CGemsCacheCollection() = default;
 
         CLASS_NO_COPY_NO_MOVEASSIGN(CGemsCacheCollection)
@@ -60,7 +61,7 @@ namespace cgems::client::cache::manager {
         }
 
     private:
-        const render::vk::CGemsVkContext& _context;
+        const vk::CGemsVkContext& _context;
         CGemsModelsCache _modelCache;
         CGemsTexturesCache _texturesCache;
         CGemsMaterialsCache _materialsCache;
@@ -68,7 +69,7 @@ namespace cgems::client::cache::manager {
 
     class CGemsClientCacheManager {
     public:
-        explicit CGemsClientCacheManager(render::vk::CGemsVkContext& context) : _context{context}, _caches{context} {}
+        explicit CGemsClientCacheManager(vk::CGemsVkContext& context) : _context{context}, _caches{context} {}
         ~CGemsClientCacheManager() = default;
 
         CLASS_NO_COPY_NO_MOVE(CGemsClientCacheManager)
@@ -81,7 +82,7 @@ namespace cgems::client::cache::manager {
             this->_texturesPreloadRequests.emplace_back(request);
         }
 
-        void loadRequestsIntoCache(const render::vk::CGemsVkQueue& graphicsQueue);
+        void loadRequestsIntoCache(const vk::CGemsVkQueue& graphicsQueue);
 
         [[nodiscard]] const CGemsCacheCollection& caches() const {
             return _caches;
@@ -92,7 +93,7 @@ namespace cgems::client::cache::manager {
         }
 
     private:
-        const render::vk::CGemsVkContext& _context;
+        const vk::CGemsVkContext& _context;
         CGemsCacheCollection _caches;
         std::vector<CGemsModelPreloadRequest> _modelsPreloadRequests;
         std::vector<CGemsTexturePreloadRequest> _texturesPreloadRequests;

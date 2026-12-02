@@ -14,8 +14,8 @@
 #include "ClientCore/Render/Vulkan/RenderCore.h"
 #include "ClientCore/Render/Scene/MultipleRenderTargets.h"
 
-namespace cgems::client::render::debug::imgui {
-    CGemsImguiDebugWindowRenderer::CGemsImguiDebugWindowRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const scene::mrt::CGemsMultipleRenderTargets& multipleRenderTargets)
+namespace cgems::client::debug {
+    CGemsImguiDebugWindowRenderer::CGemsImguiDebugWindowRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const render::CGemsMultipleRenderTargets& multipleRenderTargets)
         : _context(context), _descriptorAllocator(descriptorAllocator), _multipleRenderTargets(multipleRenderTargets) {
         this->_textureLayout = std::make_unique<vk::CGemsVkDescriptorSetLayout>(this->_context, vk::CGemsLayoutInfo {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 0, 1, VK_SHADER_STAGE_FRAGMENT_BIT});
 
@@ -62,7 +62,7 @@ namespace cgems::client::render::debug::imgui {
         }
     }
 
-    void createDebugImguiRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const scene::mrt::CGemsMultipleRenderTargets& multipleRenderTargets) {
+    void createDebugImguiRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const render::CGemsMultipleRenderTargets& multipleRenderTargets) {
         ImguiDebugWindowRenderer = std::make_unique<CGemsImguiDebugWindowRenderer>(context, descriptorAllocator, multipleRenderTargets);
     }
 

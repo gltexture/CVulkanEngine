@@ -6,7 +6,7 @@
 
 #include "ClientAPI/Entities/Entities.h"
 
-namespace cgems::client::render::entity {
+namespace cgems::client::entity {
     struct CGemsEntityTransform;
     class CGemsSceneEntity;
     class CGemsSceneEntitiesCollection;
@@ -14,21 +14,21 @@ namespace cgems::client::render::entity {
 
 namespace cgems::client::api::entities {
     struct CEntityTransform::Impl {
-        explicit Impl(render::entity::CGemsEntityTransform& transform) : _transform{transform} {}
-        render::entity::CGemsEntityTransform& _transform;
+        explicit Impl(entity::CGemsEntityTransform& transform) : _transform{transform} {}
+        entity::CGemsEntityTransform& _transform;
     };
 
     struct CSceneEntity::Impl {
-        explicit Impl(render::entity::CGemsSceneEntity& entity): _entity{entity}, _transform{std::make_unique<CEntityTransform::Impl>(entityTransform())} {}
+        explicit Impl(entity::CGemsSceneEntity& entity): _entity{entity}, _transform{std::make_unique<CEntityTransform::Impl>(entityTransform())} {}
 
-        [[nodiscard]] render::entity::CGemsEntityTransform& entityTransform();
+        [[nodiscard]] entity::CGemsEntityTransform& entityTransform();
 
-        render::entity::CGemsSceneEntity& _entity;
+        entity::CGemsSceneEntity& _entity;
         CEntityTransform _transform;
     };
 
     struct CSceneEntitiesCollection::Impl {
-        explicit Impl(render::entity::CGemsSceneEntitiesCollection& entities) : _entities{entities} {}
-        render::entity::CGemsSceneEntitiesCollection& _entities;
+        explicit Impl(entity::CGemsSceneEntitiesCollection& entities) : _entities{entities} {}
+        entity::CGemsSceneEntitiesCollection& _entities;
     };
 }

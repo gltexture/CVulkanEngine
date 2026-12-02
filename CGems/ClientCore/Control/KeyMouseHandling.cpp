@@ -15,7 +15,7 @@ namespace cgems::client::input {
         if (action != GLFW_PRESS && action != GLFW_RELEASE) {
             return;
         }
-        this->_eventQueue.push({button, action});
+        this->_eventQueue.push({._key = button, ._action = action});
 
         const auto [begin, end] = this->_buttonCallbacks.equal_range(button);
 
@@ -40,7 +40,7 @@ namespace cgems::client::input {
         }
 
         if (action == GLFW_PRESS || action == GLFW_RELEASE) {
-            this->_eventQueue.push({key, action});
+            this->_eventQueue.push({._key = key, ._action = action});
         }
 
         const auto [begin, end] = this->_keyCallbacks.equal_range(key);
@@ -62,7 +62,7 @@ namespace cgems::client::input {
     void CGemsKeyboard::onCharCallback(const unsigned int codepoint) const {
         for (const auto& callback : this->_charCallbacks) {
             if (callback != nullptr) {
-                callback(codepoint);
+                callback(static_cast<int>(codepoint));
             }
         }
     }

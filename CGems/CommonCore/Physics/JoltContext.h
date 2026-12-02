@@ -6,7 +6,7 @@
 
 #include "JoltCore.h"
 
-namespace cgems::physics::context {
+namespace cgems::physics {
     class CGemsJoltContext {
     public:
         CGemsJoltContext();
@@ -14,24 +14,24 @@ namespace cgems::physics::context {
 
         CLASS_NO_COPY_NO_MOVE(CGemsJoltContext);
 
-        [[nodiscard]] core::CGemsJoltSystem& joltSystem() {
+        [[nodiscard]] CGemsJoltSystem& joltSystem() {
             return _joltSystem;
         }
 
-        [[nodiscard]] core::CGemsPhysicsWorld& joltWorld() {
+        [[nodiscard]] CGemsPhysicsWorld& joltWorld() {
             return _joltWorld;
         }
 
-        [[nodiscard]] const core::CGemsJoltSystem& joltSystem() const {
+        [[nodiscard]] const CGemsJoltSystem& joltSystem() const {
             return _joltSystem;
         }
 
-        [[nodiscard]] const core::CGemsPhysicsWorld& joltWorld() const {
+        [[nodiscard]] const CGemsPhysicsWorld& joltWorld() const {
             return _joltWorld;
         }
 
     private:
-        core::CGemsJoltSystem _joltSystem {};
-        core::CGemsPhysicsWorld _joltWorld {};
+        CGemsJoltSystem _joltSystem {};
+        CGemsPhysicsWorld _joltWorld {};
     };
 }

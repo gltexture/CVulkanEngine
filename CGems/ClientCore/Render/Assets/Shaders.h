@@ -17,15 +17,12 @@ namespace cgems::io {
     class CGemsResourcePath;
 }
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkContext;
-}
-
-namespace cgems::client::render::shader {
     class CGemsVkShaderModule;
 }
 
-namespace cgems::client::render::asset {
+namespace cgems::client::asset {
     [[nodiscard]] inline shaderc_shader_kind toShadercKind(const VkShaderStageFlagBits stage) {
         switch (stage) {
             case VK_SHADER_STAGE_VERTEX_BIT:
@@ -52,6 +49,6 @@ namespace cgems::client::render::asset {
     }
 
     namespace shaderLoad {
-        shader::CGemsVkShaderModule compileAndLoadShader(const vk::CGemsVkContext& context, const io::CGemsResourcePath& shaderSourceFile, VkShaderStageFlagBits vkStage, const VkSpecializationInfo* vkSpecializationInfo);
+        vk::CGemsVkShaderModule compileAndLoadShader(const vk::CGemsVkContext& context, const io::CGemsResourcePath& shaderSourceFile, VkShaderStageFlagBits vkStage, const VkSpecializationInfo* vkSpecializationInfo);
     }
 }

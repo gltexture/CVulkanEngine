@@ -6,7 +6,7 @@
 #include "SpecConstants.h"
 #include "CommonCore/Utility/Logging.h"
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     template<ValidSpecConst... Args>
     CGemsVkSpecConstants<Args...>::CGemsVkSpecConstants(Args... args) {
         uint32_t offset = 0;

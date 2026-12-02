@@ -11,11 +11,7 @@
 #include "ClientAPI/API.h"
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::client::api_bridge {
-    class CGemsClientRuntimeAPIBridge;
-}
-
-DECLARE_BRIDGE_FS
+DECLARE_BRIDGE_FORWARD_STRUCTURE
 
 namespace cgems::client::api::input {
     using GLFW_Key = int;

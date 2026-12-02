@@ -4,7 +4,7 @@
 
 #include "MultipleRenderTargets.h"
 
-namespace cgems::client::render::scene::mrt {
+namespace cgems::client::render {
     CGemsMultipleRenderTargets::CGemsMultipleRenderTargets(const vk::CGemsVkContext& context) : _context{context} {
         this->createPtrs();
     }

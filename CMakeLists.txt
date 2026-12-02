@@ -344,14 +344,14 @@ add_library(cgems_client_core STATIC
         CGems/ClientCore/Render/Vulkan/Transformation.cpp
 
         CGems/ClientCore/Render/Scene/MultipleRenderTargets.cpp
-        CGems/ClientCore/Render/Scene/RenderDeferredGeometryPass.cpp
-        CGems/ClientCore/Render/Scene/RenderDeferredGeometryPassContext.cpp
-        CGems/ClientCore/Render/Scene/RenderDeferredLightPass.cpp
-        CGems/ClientCore/Render/Scene/RenderImGui.cpp
+        CGems/ClientCore/Render/Scene/Conveyor/RenderDeferredGeometryPass.cpp
+        CGems/ClientCore/Render/Scene/Conveyor/RenderDeferredGeometryPassContext.cpp
+        CGems/ClientCore/Render/Scene/Conveyor/RenderDeferredLightPass.cpp
+        CGems/ClientCore/Render/Scene/Conveyor/RenderImGui.cpp
         CGems/ClientCore/Render/Scene/RenderLoop.cpp
-        CGems/ClientCore/Render/Scene/RenderPostFX.cpp
+        CGems/ClientCore/Render/Scene/Conveyor/RenderPostFX.cpp
         CGems/ClientCore/Render/Scene/RenderStructures.cpp
-        CGems/ClientCore/Render/Scene/RenderSwapchain.cpp
+        CGems/ClientCore/Render/Scene/Conveyor/RenderSwapchain.cpp
         CGems/ClientCore/Render/Scene/SceneObjects.cpp
 
         CGems/ClientCore/Render/Debugging/ImGuiDebugWindow.cpp
@@ -383,6 +383,7 @@ add_library(cgems_client_core STATIC
         CGems/ClientCore/ClientAPIBridge.h
 
         CGems/ClientAPI/Scene/Camera/Camera.cpp
+        CGems/ClientAPI/APIDefs.hpp
 )
 
 add_library(CGems::ClientCore ALIAS cgems_client_core)

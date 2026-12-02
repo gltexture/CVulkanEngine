@@ -9,15 +9,17 @@
 #include "Render/Vulkan/RenderCore.h"
 
 namespace cgems::client {
-    CGemsClientRuntime::CGemsClientRuntime(std::unique_ptr<api::IClientGame> clientGame, api::CClientRuntimeSettings data)
+    std::unique_ptr<api::bridge::CGemsClientAPIBridge> ApiBridge{};
+
+    CGemsClientRuntime::CGemsClientRuntime(std::unique_ptr<api::IClientGame> clientGame, cgems::client::api::CClientRuntimeSettings data)
         : _engineData(std::move(data)) {
-        ApiBridge = std::make_unique<api_bridge::CGemsClientRuntimeAPIBridge>(std::move(clientGame));
+        ApiBridge = std::make_unique<api::bridge::CGemsClientAPIBridge>(std::move(clientGame));
         window::createWindow(this->_engineData);
         input::setupInput(*window::GlfwWindow);
         {
             ApiBridge->initializeClientInput(*input::ClientInput);
         }
-        render::vk::createRenderCore(*window::GlfwWindow);
+        vk::createRenderCore(*window::GlfwWindow);
         this->runClientLoop();
         this->_initialized = true;
     }
@@ -26,7 +28,7 @@ namespace cgems::client {
         if (!this->_initialized) {
             return;
         }
-        render::vk::cleanRenderCore();
+        vk::cleanRenderCore();
         input::destroyInput();
         window::destroyWindow();
         {
@@ -43,7 +45,7 @@ namespace cgems::client {
             const double DeltaTime = Time - LastTime;
             LastTime = Time;
             input::updateInput(DeltaTime);
-            render::vk::tickRender(DeltaTime);
+            vk::tickRender(DeltaTime);
         }
     }
 }

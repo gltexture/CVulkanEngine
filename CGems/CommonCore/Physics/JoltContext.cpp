@@ -4,7 +4,7 @@
 
 #include "JoltContext.h"
 
-namespace cgems::physics::context {
+namespace cgems::physics {
     CGemsJoltContext::CGemsJoltContext() {
     }
 

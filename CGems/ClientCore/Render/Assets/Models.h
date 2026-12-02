@@ -22,7 +22,7 @@ struct aiMesh;
 struct aiScene;
 struct aiMaterial;
 
-namespace cgems::client::render::asset {
+namespace cgems::client::asset {
     inline constexpr uint32_t GEN_VER = 1;
 
     constexpr bool INVALID = true;

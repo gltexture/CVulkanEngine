@@ -23,40 +23,38 @@
 #include "ClientCore/Render/Vulkan/Commands.h"
 #include "ClientCore/Render/Vulkan/Transformation.h"
 
-
-namespace cgems::client::cache::manager {
+namespace cgems::client::cache {
     class CGemsClientCacheManager;
-     class CGemsCacheCollection;
+    class CGemsCacheCollection;
 }
 
-
-namespace cgems::client::render::camera {
+namespace cgems::client::camera {
     class CGemsCamera;
 }
 
-namespace cgems::client::render::entity {
+namespace cgems::client::entity {
     class CGemsSceneEntitiesCollection;
     class CGemsSceneEntity;
 }
 
-namespace cgems::client::render::loop {
+namespace cgems::client::render {
     class CGemsVkRenderLoop;
 }
 
-namespace cgems::client::render::transform {
+namespace cgems::client::transform {
     class CGemsSceneProjection;
 }
 
-namespace cgems::client::render::asset::modelLoad {
+namespace cgems::client::asset::modelLoad {
     struct CGemsAssetLoadedModelData;
 }
 
-namespace cgems::client::render::asset::modelGen {
+namespace cgems::client::asset::modelGen {
     struct CGemsAssetMaterialData;
     struct CGemsAssetModelData;
 }
 
-namespace cgems::client::render::vk {
+namespace cgems::client::vk {
     class CGemsVkAttachment2D;
     class CGemsVkBuffer;
     class CGemsVkCommandBuffer;
@@ -72,7 +70,7 @@ struct CGemsPushConstants {
     uint32_t materialId;
 };
 
-namespace cgems::client::render::scene::deferred {
+namespace cgems::client::render {
     namespace context {
         class CGemsDeferredRenderSceneContext {
         public:
@@ -84,10 +82,10 @@ namespace cgems::client::render::scene::deferred {
 
             void loadResources(vk::CGemsVkDescriptorAllocator& descriptorAllocator);
 
-            void renderContext(const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkDescriptorAllocator& descriptorAllocator, const entity::CGemsSceneEntitiesCollection& entitiesCollection, const cache::manager::CGemsClientCacheManager& cacheManager,
+            void renderContext(const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkDescriptorAllocator& descriptorAllocator, const entity::CGemsSceneEntitiesCollection& entitiesCollection, const cache::CGemsClientCacheManager& cacheManager,
                                uint32_t currentFrame) const;
 
-            void renderEntities(const vk::CGemsVkCommandBuffer& commandBuffer, const entity::CGemsSceneEntitiesCollection& entitiesCollection, const cache::manager::CGemsClientCacheManager& cacheManager, bool transparent) const;
+            void renderEntities(const vk::CGemsVkCommandBuffer& commandBuffer, const entity::CGemsSceneEntitiesCollection& entitiesCollection, const cache::CGemsClientCacheManager& cacheManager, bool transparent) const;
 
             void onResize();
 
@@ -152,7 +150,7 @@ namespace cgems::client::render::scene::deferred {
 
         class CGemsVkSceneRendererLPass {
         public:
-            CGemsVkSceneRendererLPass(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const mrt::CGemsMultipleRenderTargets& multipleRenderTargets);
+            CGemsVkSceneRendererLPass(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, const CGemsMultipleRenderTargets& multipleRenderTargets);
             ~CGemsVkSceneRendererLPass();
 
             CLASS_NO_COPY(CGemsVkSceneRendererLPass);
@@ -171,7 +169,7 @@ namespace cgems::client::render::scene::deferred {
         private:
             const vk::CGemsVkContext& _context;
             vk::CGemsVkDescriptorAllocator& _descriptorAllocator;
-            const mrt::CGemsMultipleRenderTargets& _multipleRenderTargets;
+            const CGemsMultipleRenderTargets& _multipleRenderTargets;
             std::unique_ptr<vk::CGemsVkDescriptorSetLayout> _descTextureLayout{};
             std::unique_ptr<vk::CGemsVkSampler> _textureSampler{};
             std::unique_ptr<vk::CGemsVkAttachment2D> _colorAttachment {};
@@ -182,10 +180,10 @@ namespace cgems::client::render::scene::deferred {
     }
 
     namespace gpass {
-        constexpr inline std::string_view DESC_ID_MAT = "SCN_DESC_ID_MAT";
-        constexpr inline std::string_view DESC_ID_PRJ = "SCN_DESC_ID_PRJ";
-        constexpr inline std::string_view DESC_ID_VIEW = "SCN_DESC_ID_VIEW";
-        constexpr inline std::string_view DESC_ID_TEXT = "SCN_DESC_ID_TEXT";
+        constexpr inline std::string_view SCN_DESC_ID_MAT = "SCN_DESC_ID_MAT";
+        constexpr inline std::string_view SCN_DESC_ID_PRJ = "SCN_DESC_ID_PRJ";
+        constexpr inline std::string_view SCN_DESC_ID_VIEW = "SCN_DESC_ID_VIEW";
+        constexpr inline std::string_view SCN_DESC_ID_TEXT = "SCN_DESC_ID_TEXT";
 
         constexpr VkClearValue CLEAR_COLOR {
             .color = {.float32 = {0.5f, 0.7f, 0.9f, 1.0f}}
@@ -196,7 +194,7 @@ namespace cgems::client::render::scene::deferred {
 
         class CGemsVkSceneRendererGPass {
         public:
-            CGemsVkSceneRendererGPass(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, cache::manager::CGemsClientCacheManager& cacheManager);
+            CGemsVkSceneRendererGPass(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, cache::CGemsClientCacheManager& cacheManager);
             ~CGemsVkSceneRendererGPass();
 
             CLASS_NO_COPY(CGemsVkSceneRendererGPass);
@@ -221,7 +219,7 @@ namespace cgems::client::render::scene::deferred {
                 return _entitiesCollection;
             }
 
-            [[nodiscard]] const mrt::CGemsMultipleRenderTargets& multipleRenderTargets() const {
+            [[nodiscard]] const CGemsMultipleRenderTargets& multipleRenderTargets() const {
                 return _multipleRenderTargets;
             }
 
@@ -232,8 +230,8 @@ namespace cgems::client::render::scene::deferred {
         private:
             const vk::CGemsVkContext& _context;
             vk::CGemsVkDescriptorAllocator& _descriptorAllocator;
-            cache::manager::CGemsClientCacheManager& _cacheManager;
-            mrt::CGemsMultipleRenderTargets _multipleRenderTargets;
+            cache::CGemsClientCacheManager& _cacheManager;
+            CGemsMultipleRenderTargets _multipleRenderTargets;
             context::CGemsDeferredRenderSceneContext _sceneContext;
             entity::CGemsSceneEntitiesCollection _entitiesCollection{};
             std::vector<VkRenderingAttachmentInfo> _vkAttachmentColorInfos {};
@@ -244,7 +242,7 @@ namespace cgems::client::render::scene::deferred {
 
     class CGemsVkSceneRenderer {
     public:
-        CGemsVkSceneRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, cache::manager::CGemsClientCacheManager& cacheManager);
+        CGemsVkSceneRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, cache::CGemsClientCacheManager& cacheManager);
         ~CGemsVkSceneRenderer() = default;
 
         void renderScene(const vk::CGemsVkCommandBuffer& commandBuffer, uint32_t currentFrame) const;
@@ -319,7 +317,7 @@ namespace cgems::client::render::scene::deferred {
         lpass::CGemsVkSceneRendererLPass _lightPassRendering;
     };
 
-    inline CGemsVkSceneRenderer::CGemsVkSceneRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, cache::manager::CGemsClientCacheManager& cacheManager)
+    inline CGemsVkSceneRenderer::CGemsVkSceneRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, cache::CGemsClientCacheManager& cacheManager)
         : _geometryPassRendering(context, descriptorAllocator, cacheManager), _lightPassRendering(context, descriptorAllocator, _geometryPassRendering.multipleRenderTargets()){
     }
 

@@ -12,11 +12,7 @@
 #include "ClientAPI/Assets/Assets.h"
 #include "ClientAPI/API.h"
 
-namespace cgems::client::api_bridge {
-    class CGemsClientRuntimeAPIBridge;
-}
-
-DECLARE_BRIDGE_FS
+DECLARE_BRIDGE_FORWARD_STRUCTURE
 
 namespace cgems::client::api::entities {
     class CEntityTransform {

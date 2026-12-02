@@ -14,7 +14,7 @@
 
 #include "CommonCore/Utility/System.h"
 
-namespace cgems::client::render::entity {
+namespace cgems::client::entity {
     struct CGemsEntityTransform {
         glm::vec3 _position{0.0f, 0.0f, 0.0f};
         glm::quat _rotation{1.0f, 0.0f, 0.0f, 0.0f};

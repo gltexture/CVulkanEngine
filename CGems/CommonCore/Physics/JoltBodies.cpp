@@ -27,8 +27,8 @@
 
 #include "CommonCore/Utility/Debug.h"
 
-namespace cgems::physics::body {
-    CGemsPhysicsBody::CGemsPhysicsBody(core::CGemsPhysicsWorld& world, const JPH::BodyID bodyID)
+namespace cgems::physics {
+    CGemsPhysicsBody::CGemsPhysicsBody(CGemsPhysicsWorld& world, const JPH::BodyID bodyID)
     : _physicsWorld(world), _bodyID(bodyID) {}
 
     glm::vec3 CGemsPhysicsBody::position() const {
@@ -105,7 +105,7 @@ namespace cgems::physics::body {
         return CGemsPhysicsShape(result.Get());
     }
 
-    CGemsPhysicsShape body_utils::createBox(const glm::vec3& halfExtent) {
+    CGemsPhysicsShape util::createBox(const glm::vec3& halfExtent) {
         return CGemsPhysicsShape(new JPH::BoxShape(JPH::Vec3(
                     halfExtent.x,
                     halfExtent.y,
@@ -115,19 +115,19 @@ namespace cgems::physics::body {
         );
     }
 
-    CGemsPhysicsShape body_utils::createSphere(const float radius) {
+    CGemsPhysicsShape util::createSphere(const float radius) {
         return CGemsPhysicsShape(new JPH::SphereShape(radius));
     }
 
-    CGemsPhysicsShape body_utils::createCapsule(const float halfHeight, const float radius) {
+    CGemsPhysicsShape util::createCapsule(const float halfHeight, const float radius) {
         return CGemsPhysicsShape(new JPH::CapsuleShape(halfHeight, radius));
     }
 
-    CGemsPhysicsShape body_utils::createCylinder(const float halfHeight, const float radius) {
+    CGemsPhysicsShape util::createCylinder(const float halfHeight, const float radius) {
         return CGemsPhysicsShape(new JPH::CylinderShape(halfHeight, radius));
     }
 
-    CGemsPhysicsShape body_utils::createTaperedCapsule(const float halfHeight, const float topRadius, const float bottomRadius) {
+    CGemsPhysicsShape util::createTaperedCapsule(const float halfHeight, const float topRadius, const float bottomRadius) {
         const JPH::TaperedCapsuleShapeSettings settings(
             halfHeight,
             topRadius,
@@ -136,7 +136,7 @@ namespace cgems::physics::body {
         return createShape(settings);
     }
 
-    CGemsPhysicsShape body_utils::createTaperedCylinder(const float halfHeight, const float topRadius, const float bottomRadius) {
+    CGemsPhysicsShape util::createTaperedCylinder(const float halfHeight, const float topRadius, const float bottomRadius) {
         const JPH::TaperedCylinderShapeSettings settings(
             halfHeight,
             topRadius,
@@ -145,7 +145,7 @@ namespace cgems::physics::body {
         return createShape(settings);
     }
 
-    CGemsPhysicsShape body_utils::createConvexHull(const std::vector<glm::vec3>& points) {
+    CGemsPhysicsShape util::createConvexHull(const std::vector<glm::vec3>& points) {
         DEBUG::ASSERT(points.size() >= 4, "Convex hull requires at least 4 points");
         JPH::Array<JPH::Vec3> joltPoints;
         joltPoints.reserve(points.size());
@@ -160,7 +160,7 @@ namespace cgems::physics::body {
         return createShape(settings);
     }
 
-    CGemsPhysicsShape body_utils::createMesh(const std::vector<glm::vec3>& vertices, const std::vector<uint32_t>& indices) {
+    CGemsPhysicsShape util::createMesh(const std::vector<glm::vec3>& vertices, const std::vector<uint32_t>& indices) {
         DEBUG::ASSERT(!(vertices.empty() || indices.empty()), "Mesh requires vertices and indices");
         DEBUG::ASSERT(indices.size() % 3 == 0, "Mesh indices count must be divisible by 3");
         JPH::VertexList joltVertices;
@@ -185,7 +185,7 @@ namespace cgems::physics::body {
         return createShape(settings);
     }
 
-    CGemsPhysicsShape body_utils::createPlane(const glm::vec3& normal, const float distance) {
+    CGemsPhysicsShape util::createPlane(const glm::vec3& normal, const float distance) {
         const float normalLength = glm::length(normal);
         DEBUG::ASSERT(normalLength >= std::numeric_limits<float>::epsilon(), "Plane normal cannot be zero");
         const glm::vec3 normalizedNormal = normal / normalLength;
@@ -198,7 +198,7 @@ namespace cgems::physics::body {
         return CGemsPhysicsShape(new JPH::PlaneShape(plane));
     }
 
-    JPH::BodyCreationSettings body_utils::buildSettings(const JPH::Shape* shape, const settings::CGemsPhysicsBodyCreationSettings& settings, const JPH::ObjectLayer objectLayer) {
+    JPH::BodyCreationSettings util::buildSettings(const JPH::Shape* shape, const CGemsPhysicsBodyCreationSettings& settings, const JPH::ObjectLayer objectLayer) {
         JPH::BodyCreationSettings bodySettings(shape, JPH::RVec3(
                 settings.position.x,
                 settings.position.y,
