@@ -8,6 +8,7 @@
 
 #include "ClientAPI/Assets/Assets_Impl.hpp"
 #include "ClientCore/ClientAPIBridge.h"
+#include "ClientCore/Runtime.h"
 #include "ClientCore/Render/Vulkan/Config.hpp"
 #include "ClientCore/Render/Vulkan/RenderCore.h"
 #include "ClientCore/Render/Vulkan/Commands.h"
@@ -18,14 +19,13 @@
 #include "ClientCore/Render/Scene/Conveyor/RenderSwapchain.h"
 #include "Conveyor/RenderImGui.h"
 #include "ClientCore/Render/GLFW/GLFWWindow.h"
-#include "ClientCore/Runtime.h"
 #include "ClientCore/Render/Debugging/ImGuiDebugWindow.h"
 
 #include "CommonCore/Utility/Exceptions.h"
 
 namespace cgems::client::render {
 
-    CGemsVkRenderLoop::CGemsVkRenderLoop(vk::CGemsVkContext& context) : _context{context}, _cacheManager{context}, _descriptorAllocator{context} {
+    CGemsRenderLoop::CGemsRenderLoop(vk::CGemsVkContext& context, input::CGemsInput& input) : _context{context}, _cacheManager{context}, _descriptorAllocator{context} {
         this->_graphicsQueueFamilyIndex = vk::util::findQueueFamilyIndex(context, vk::CGemsVkQueueFamilyBitMasks::GRAPHICS);
         this->_presentationQueueFamilyIndex = vk::util::findQueueFamilyIndex(context, vk::CGemsVkQueueFamilyBitMasks::PRESENT);
 
@@ -83,6 +83,8 @@ namespace cgems::client::render {
             this->_imguiSceneRenderer = std::make_unique<CGemsVkImGuiRenderer>(context, *this->_graphicsQueue, this->_descriptorAllocator, this->_postSceneRenderer->colorAttachment(), this->_cacheManager);
         }
 
+        this->_imguiSceneRenderer->initCallbacks(input);
+
         {
             if constexpr (system::debug_mode) {
                 debug::createDebugImguiRenderer(context, this->_descriptorAllocator, this->_deferredSceneRenderer->geometryPassRendering().multipleRenderTargets());
@@ -90,13 +92,13 @@ namespace cgems::client::render {
         }
     }
 
-    CGemsVkRenderLoop::~CGemsVkRenderLoop() {
+    CGemsRenderLoop::~CGemsRenderLoop() {
         if constexpr (system::debug_mode) {
             debug::destroyDebugImguiRenderer();
         }
     }
 
-    void CGemsVkRenderLoop::tickRenderLoop(const double deltaTime) {
+    void CGemsRenderLoop::tickRenderLoop(CGemsRuntimeContext& context) {
         const vk::CGemsVkCommandPool& commandPool = this->_commandPools[this->_currentFrame];
         const vk::CGemsVkCommandBuffer& commandBuffer = this->_commandBuffers[this->_currentFrame];
 
@@ -105,26 +107,26 @@ namespace cgems::client::render {
 
         const uint32_t imageIndex = this->_context.swapChain().acquireSwapChainNextImage(this->_presentationCompleteSemaphores[this->_currentFrame]);
         if (this->_shouldBeResized || imageIndex == UINT32_MAX) {
-            recordingStop(commandBuffer);
+            this->recordingStop(commandBuffer);
             this->resize();
             return;
         }
 
         {
-            this->_deferredSceneRenderer->renderScene(commandBuffer, this->_currentFrame);
-            this->_postSceneRenderer->renderPostFX(commandBuffer, this->_deferredSceneRenderer->lightPassRendering().colorAttachment());
-            this->_imguiSceneRenderer->renderImGui(commandBuffer, this->_postSceneRenderer->colorAttachment(), this->_currentFrame);
-            this->_swapchainSceneRenderer->renderSwapchain(commandBuffer, this->_postSceneRenderer->colorAttachment(), imageIndex, this->_graphicsQueueFamilyIndex, this->_presentationQueueFamilyIndex);
+            this->_deferredSceneRenderer->renderScene(context, commandBuffer, this->_currentFrame);
+            this->_postSceneRenderer->renderPostFX(context, commandBuffer, this->_deferredSceneRenderer->lightPassRendering().colorAttachment());
+            this->_imguiSceneRenderer->renderImGui(context, commandBuffer, this->_postSceneRenderer->colorAttachment(), this->_currentFrame);
+            this->_swapchainSceneRenderer->renderSwapchain(context, commandBuffer, this->_postSceneRenderer->colorAttachment(), imageIndex, this->_graphicsQueueFamilyIndex, this->_presentationQueueFamilyIndex);
         }
 
-        recordingStop(commandBuffer);
+        this->recordingStop(commandBuffer);
         this->submit(commandBuffer, imageIndex);
 
         this->_shouldBeResized = this->_context.swapChain().presentImage(*this->_presentationQueue, this->_renderCompleteSemaphores[imageIndex], imageIndex);
         this->_currentFrame = (this->_currentFrame + 1) % config::MAX_FRAMES_IN_FLIGHT;
     }
 
-    void CGemsVkRenderLoop::resize() {
+    void CGemsRenderLoop::resize() {
         if (const glm::vec2 windowSize = this->_context.glfwWindow().size(); windowSize.x * windowSize.y <= 0) {
             return;
         }
@@ -150,20 +152,20 @@ namespace cgems::client::render {
         this->_shouldBeResized = false;
     }
 
-    void CGemsVkRenderLoop::recordingStart(const vk::CGemsVkCommandPool& commandPool, const vk::CGemsVkCommandBuffer& commandBuffer) {
+    void CGemsRenderLoop::recordingStart(const vk::CGemsVkCommandPool& commandPool, const vk::CGemsVkCommandBuffer& commandBuffer) {
         commandPool.reset();
         commandBuffer.beginRecording();
     }
 
-    void CGemsVkRenderLoop::recordingStop(const vk::CGemsVkCommandBuffer& commandBuffer) {
+    void CGemsRenderLoop::recordingStop(const vk::CGemsVkCommandBuffer& commandBuffer) {
         commandBuffer.endRecording();
     }
 
-    void CGemsVkRenderLoop::waitForFence() const {
+    void CGemsRenderLoop::waitForFence() const {
         this->_fences[this->_currentFrame].wait();
     }
 
-    void CGemsVkRenderLoop::submit(const vk::CGemsVkCommandBuffer& commandBuffer, const uint32_t& imageIndex) const {
+    void CGemsRenderLoop::submit(const vk::CGemsVkCommandBuffer& commandBuffer, const uint32_t& imageIndex) const {
         const vk::CGemsVkFence& fence = this->_fences[this->_currentFrame];
         fence.reset();
         const VkCommandBufferSubmitInfo commands{
@@ -184,23 +186,5 @@ namespace cgems::client::render {
         const std::vector v_waitSemaphores{waitSemaphores};
         const std::vector v_signalSemaphores{signalSemaphores};
         this->_graphicsQueue->submitQueue(v_commandSubmitInfos, &v_waitSemaphores, &v_signalSemaphores, &fence);
-    }
-
-    std::unique_ptr<CGemsVkRenderLoop> RenderLoop;
-
-    void createRendering(vk::CGemsVkContext& context) {
-        RenderLoop = std::make_unique<CGemsVkRenderLoop> (context);
-    }
-
-    void runRendering(const double deltaTime) {
-        if (RenderLoop != nullptr) {
-            RenderLoop->tickRenderLoop(deltaTime);
-        }
-    }
-
-    void destroyRendering() {
-        if (RenderLoop != nullptr) {
-            RenderLoop.reset();
-        }
     }
 }

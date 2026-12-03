@@ -93,9 +93,5 @@ namespace cgems::client::api::bridge {
 }
 
 namespace cgems::client {
-    namespace api::bridge {
-        class CGemsClientAPIBridge;
-    }
-
     extern std::unique_ptr<api::bridge::CGemsClientAPIBridge> ApiBridge;
 }

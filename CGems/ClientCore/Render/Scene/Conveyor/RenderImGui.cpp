@@ -11,6 +11,7 @@
 
 #include "RenderDeferred.h"
 #include "ClientCore/ClientAPIBridge.h"
+#include "ClientCore/Runtime.h"
 #include "ClientCore/Cache/Cache.h"
 #include "ClientCore/Cache/CacheManager.h"
 #include "ClientCore/Render/Vulkan/RenderCore.h"
@@ -66,14 +67,14 @@ namespace cgems::client::render {
 
     CGemsVkImGuiRenderer::~CGemsVkImGuiRenderer() = default;
 
-    void CGemsVkImGuiRenderer::renderImGuiWindow() {
+    void CGemsVkImGuiRenderer::renderImGuiWindow(const CGemsRuntimeContext& context) {
         ImGui::NewFrame();
         {
             ImGuiIO& io = ImGui::GetIO();
-            io.AddMousePosEvent(client::input::ClientInput->mouse().currentPosition().x, client::input::ClientInput->mouse().currentPosition().y);
-            io.AddMouseButtonEvent(0, client::input::ClientInput->mouse().isDown(0));
-            io.AddMouseButtonEvent(1, client::input::ClientInput->mouse().isDown(1));
-            io.AddMouseButtonEvent(2, client::input::ClientInput->mouse().isDown(2));
+            io.AddMousePosEvent(context.input.mouse().currentPosition().x, context.input.mouse().currentPosition().y);
+            io.AddMouseButtonEvent(0, context.input.mouse().isDown(0));
+            io.AddMouseButtonEvent(1, context.input.mouse().isDown(1));
+            io.AddMouseButtonEvent(2, context.input.mouse().isDown(2));
 
         }
         {
@@ -89,8 +90,50 @@ namespace cgems::client::render {
         ImGui::Render();
     }
 
-    void CGemsVkImGuiRenderer::renderImGui(const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkAttachment2D& dstAttachment, const uint32_t imageIndex) {
-        this->renderImGuiWindow();
+    void CGemsVkImGuiRenderer::initCallbacks(input::CGemsInput& input) {
+        input.keyboard().registerUniversalKeyCallback([](const int key, const int action) {
+            ImGuiIO& _io = ImGui::GetIO();
+            if (!_io.WantCaptureKeyboard) {
+                return;
+            }
+            const ImGuiKey imKey = imgui_utils::getImKey(key);
+            if (imKey == ImGuiKey_None) {
+                return;
+            }
+            if (action == GLFW_PRESS) {
+                _io.AddKeyEvent(imKey, true);
+            } else if (action == GLFW_RELEASE) {
+                _io.AddKeyEvent(imKey, false);
+            }
+        });
+
+        input.keyboard().registerCharCallback([](const unsigned int codepoint) {
+            ImGui::GetIO().AddInputCharacter(codepoint);
+        });
+
+        input.mouse().registerUniversalButtonCallback([](const int button, const int action) {
+            ImGuiIO& _io = ImGui::GetIO();
+            if (!_io.WantCaptureMouse) {
+                return;
+            }
+            if (action == GLFW_PRESS) {
+                _io.AddMouseButtonEvent(button, true);
+            } else if (action == GLFW_RELEASE) {
+                _io.AddMouseButtonEvent(button, false);
+            }
+        });
+
+        input.mouse().registerScrollCallback([](const double xOffset, const double yOffset) {
+            ImGuiIO& _io = ImGui::GetIO();
+            if (!_io.WantCaptureMouse) {
+                return;
+            }
+            _io.AddMouseWheelEvent(static_cast<float>(xOffset), static_cast<float>(yOffset));
+        });
+    }
+
+    void CGemsVkImGuiRenderer::renderImGui(const CGemsRuntimeContext& context, const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkAttachment2D& dstAttachment, const uint32_t imageIndex) {
+        this->renderImGuiWindow(context);
         this->updateBuffers(imageIndex);
         if (this->_vtxBuffers.at(imageIndex) == nullptr) {
             return;
@@ -243,46 +286,6 @@ namespace cgems::client::render {
         this->_fontTexture->recordTextureTransition(tempCommandBuffer);
         tempCommandBuffer.endRecording();
         tempCommandBuffer.submitAndWait(graphicsQueue);
-
-        input::ClientInput->keyboard().registerUniversalKeyCallback([](const int key, const int action) {
-            ImGuiIO& _io = ImGui::GetIO();
-            if (!_io.WantCaptureKeyboard) {
-                return;
-            }
-            const ImGuiKey imKey = imgui_utils::getImKey(key);
-            if (imKey == ImGuiKey_None) {
-                return;
-            }
-            if (action == GLFW_PRESS) {
-                _io.AddKeyEvent(imKey, true);
-            } else if (action == GLFW_RELEASE) {
-                _io.AddKeyEvent(imKey, false);
-            }
-        });
-
-        input::ClientInput->keyboard().registerCharCallback([](const unsigned int codepoint) {
-            ImGui::GetIO().AddInputCharacter(codepoint);
-        });
-
-        input::ClientInput->mouse().registerUniversalButtonCallback([](const int button, const int action) {
-            ImGuiIO& _io = ImGui::GetIO();
-            if (!_io.WantCaptureMouse) {
-                return;
-            }
-            if (action == GLFW_PRESS) {
-                _io.AddMouseButtonEvent(button, true);
-            } else if (action == GLFW_RELEASE) {
-                _io.AddMouseButtonEvent(button, false);
-            }
-        });
-
-        input::ClientInput->mouse().registerScrollCallback([](const double xOffset, const double yOffset) {
-            ImGuiIO& _io = ImGui::GetIO();
-            if (!_io.WantCaptureMouse) {
-                return;
-            }
-            _io.AddMouseWheelEvent(static_cast<float>(xOffset), static_cast<float>(yOffset));
-        });
 
         if (auto* ptr = ApiBridge->getHandlersRegistry().imGuiRenderHandler()) {
             ptr->onInitImGui();

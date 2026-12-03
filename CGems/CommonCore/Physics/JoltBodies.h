@@ -98,6 +98,6 @@ namespace cgems::physics {
         CGemsPhysicsShape createConvexHull(const std::vector<glm::vec3>& points);
         CGemsPhysicsShape createMesh(const std::vector<glm::vec3>& vertices, const std::vector<uint32_t>& indices);
         CGemsPhysicsShape createPlane(const glm::vec3& normal, float distance);
-        [[nodiscard]] static JPH::BodyCreationSettings buildSettings(const JPH::Shape *shape, const CGemsPhysicsBodyCreationSettings &settings, JPH::ObjectLayer objectLayer);
+        [[nodiscard]] JPH::BodyCreationSettings buildSettings(const JPH::Shape *shape, const CGemsPhysicsBodyCreationSettings &settings, JPH::ObjectLayer objectLayer);
     }
 }

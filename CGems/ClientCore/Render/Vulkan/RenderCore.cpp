@@ -373,6 +373,8 @@ namespace cgems::client::vk {
                                                                        _pipelineCache{*this} {
     }
 
+    CGemsVkContext::~CGemsVkContext() = default;
+
     void CGemsVkContext::resize() {
         {
             this->_swapChain.reset();
@@ -509,63 +511,6 @@ namespace cgems::client::vk {
             }
         }
         return UINT32_MAX;
-    }
-
-    void createRenderCore(const window::CGemsGlfwWindow& window) {
-        constexpr CGemsVkContextBuildData contextBuildData{
-            system::debug_mode
-        };
-
-        constexpr CGemsVkInstanceBuildData instanceBuildData{
-            {},
-            {}
-        };
-
-        const CGemsVkPhysicalDeviceBuildData physicalDeviceBuildData{
-            {},
-            {EXT_VK_KHR_SWAPCHAIN_EXTENSION_NAME()}
-        };
-
-        const CGemsVkLogicalDeviceBuildData logicalDeviceBuildData{
-            std::vector<CGemsQueueFamilyCreationRequest>{
-                {
-                    ._bitMask = CGemsVkQueueFamilyBitMasks::GRAPHICS,
-                    ._queueCount = 1,
-                    ._priorities = {1.0f}
-                },
-                {
-                    ._bitMask = CGemsVkQueueFamilyBitMasks::PRESENT,
-                    ._queueCount = 1,
-                    ._priorities = {1.0f}
-                },
-                {
-                    ._bitMask = CGemsVkQueueFamilyBitMasks::TRANSFER,
-                    ._queueCount = 1,
-                    ._priorities = {1.0f}
-                },
-            }
-        };
-
-        VulkanContext = std::make_unique<CGemsVkContext>(
-            window,
-            contextBuildData,
-            instanceBuildData,
-            physicalDeviceBuildData,
-            logicalDeviceBuildData
-        );
-        render::createRendering(*VulkanContext);
-    }
-
-    void tickRender(const double deltaTime) {
-        render::runRendering(deltaTime);
-    }
-
-    void cleanRenderCore() {
-        VulkanContext->device().deviceWaitIdle();
-        {
-            render::destroyRendering();
-        }
-        VulkanContext.reset();
     }
 
     uint32_t util::getMemoryTypeIndexFromProperties(const VkPhysicalDeviceMemoryProperties& memoryProperties, uint32_t typeBits, const uint32_t& reqMask) {

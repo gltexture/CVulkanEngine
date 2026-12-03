@@ -16,6 +16,14 @@
 
 #include "CommonCore/Utility/System.h"
 
+namespace cgems::client {
+    namespace input {
+        class CGemsInput;
+    }
+
+    struct CGemsRuntimeContext;
+}
+
 namespace cgems::client::vk {
     class CGemsVkContext;
     class CGemsVkQueue;
@@ -29,15 +37,15 @@ namespace cgems::client::render {
 }
 
 namespace cgems::client::render {
-    class CGemsVkRenderLoop {
+    class CGemsRenderLoop {
     public:
-        explicit CGemsVkRenderLoop(vk::CGemsVkContext& context);
+        explicit CGemsRenderLoop(vk::CGemsVkContext& context, input::CGemsInput& input);
 
-        ~CGemsVkRenderLoop();
+        ~CGemsRenderLoop();
 
-        CLASS_NO_COPY(CGemsVkRenderLoop)
+        CLASS_NO_COPY(CGemsRenderLoop)
 
-        void tickRenderLoop(double deltaTime);
+        void tickRenderLoop(CGemsRuntimeContext& context);
 
         [[nodiscard]] const std::vector<vk::CGemsVkCommandPool>& commandPools() const {
             return _commandPools;
@@ -113,9 +121,9 @@ namespace cgems::client::render {
         void resize();
 
     protected:
-        static void recordingStart(const vk::CGemsVkCommandPool& commandPool, const vk::CGemsVkCommandBuffer& commandBuffer);
+        void recordingStart(const vk::CGemsVkCommandPool& commandPool, const vk::CGemsVkCommandBuffer& commandBuffer);
 
-        static void recordingStop(const vk::CGemsVkCommandBuffer& commandBuffer);
+        void recordingStop(const vk::CGemsVkCommandBuffer& commandBuffer);
 
         void waitForFence() const;
 
@@ -144,12 +152,4 @@ namespace cgems::client::render {
         uint32_t _presentationQueueFamilyIndex {};
         uint32_t _graphicsQueueFamilyIndex {};
     };
-
-    extern std::unique_ptr<CGemsVkRenderLoop> RenderLoop;
-
-    void createRendering(vk::CGemsVkContext& context);
-
-    void runRendering(double deltaTime);
-
-    void destroyRendering();
 }

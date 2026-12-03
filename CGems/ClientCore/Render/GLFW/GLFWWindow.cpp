@@ -2,8 +2,8 @@
 
 #include <utility>
 
+#include "ClientAPI/API.h"
 #include "CommonCore/Utility/Exceptions.h"
-#include "ClientCore/Runtime.h"
 
 namespace cgems::client::window {
     std::unique_ptr<CGemsGlfwWindow> GlfwWindow;
@@ -45,15 +45,5 @@ namespace cgems::client::window {
 
     bool CGemsGlfwWindow::shouldBeClosed() const {
         return glfwWindowShouldClose(this->_glfwWindowDescriptor) == GLFW_TRUE;
-    }
-
-    void createWindow(const api::CClientRuntimeSettings& engineData) {
-        GlfwWindow = std::make_unique<CGemsGlfwWindow>(engineData);
-    }
-
-    void destroyWindow() {
-        if (GlfwWindow != nullptr) {
-            GlfwWindow.reset();
-        }
     }
 }

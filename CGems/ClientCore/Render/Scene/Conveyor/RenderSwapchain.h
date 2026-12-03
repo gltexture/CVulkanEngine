@@ -14,6 +14,10 @@
 #include "ClientCore/Render/Vulkan/Config.hpp"
 #include "CommonCore/Utility/System.h"
 
+namespace cgems::client {
+    struct CGemsRuntimeContext;
+}
+
 namespace cgems::client::vk {
     class CGemsVkDescriptorSetLayout;
     class CGemsVkPipeline;
@@ -38,7 +42,7 @@ namespace cgems::client::render {
 
         CLASS_NO_COPY_NO_MOVE(CGemsVkSwapchainRenderer)
 
-        void renderSwapchain(const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkAttachment2D& srcAttachment, uint32_t imageIndex, uint32_t graphicQueueFamilyIndex, uint32_t presentationQueueFamilyIndex) const;
+        void renderSwapchain(CGemsRuntimeContext& context, const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkAttachment2D& srcAttachment, uint32_t imageIndex, uint32_t graphicQueueFamilyIndex, uint32_t presentationQueueFamilyIndex) const;
 
         void onResize(const vk::CGemsVkAttachment2D& srcAttachment);
 

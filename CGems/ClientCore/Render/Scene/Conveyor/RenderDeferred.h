@@ -38,7 +38,7 @@ namespace cgems::client::entity {
 }
 
 namespace cgems::client::render {
-    class CGemsVkRenderLoop;
+    class CGemsRenderLoop;
 }
 
 namespace cgems::client::transform {
@@ -65,6 +65,10 @@ namespace cgems::client::vk {
     class CGemsVkSampler;
 }
 
+namespace cgems::client {
+    struct CGemsRuntimeContext;
+}
+
 struct CGemsPushConstants {
     glm::mat4 model;
     uint32_t materialId;
@@ -82,7 +86,7 @@ namespace cgems::client::render {
 
             void loadResources(vk::CGemsVkDescriptorAllocator& descriptorAllocator);
 
-            void renderContext(const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkDescriptorAllocator& descriptorAllocator, const entity::CGemsSceneEntitiesCollection& entitiesCollection, const cache::CGemsClientCacheManager& cacheManager,
+            void renderContext(CGemsRuntimeContext& context, const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkDescriptorAllocator& descriptorAllocator, const entity::CGemsSceneEntitiesCollection& entitiesCollection, const cache::CGemsClientCacheManager& cacheManager,
                                uint32_t currentFrame) const;
 
             void renderEntities(const vk::CGemsVkCommandBuffer& commandBuffer, const entity::CGemsSceneEntitiesCollection& entitiesCollection, const cache::CGemsClientCacheManager& cacheManager, bool transparent) const;
@@ -155,7 +159,7 @@ namespace cgems::client::render {
 
             CLASS_NO_COPY(CGemsVkSceneRendererLPass);
 
-            void renderScene(const vk::CGemsVkCommandBuffer& commandBuffer, uint32_t currentFrame) const;
+            void renderScene(CGemsRuntimeContext& context, const vk::CGemsVkCommandBuffer& commandBuffer, uint32_t currentFrame) const;
 
             void onResize();
 
@@ -199,7 +203,7 @@ namespace cgems::client::render {
 
             CLASS_NO_COPY(CGemsVkSceneRendererGPass);
 
-            void renderScene(const vk::CGemsVkCommandBuffer& commandBuffer, uint32_t currentFrame) const;
+            void renderScene(CGemsRuntimeContext& context, const vk::CGemsVkCommandBuffer& commandBuffer, uint32_t currentFrame) const;
 
             void onResize();
 
@@ -245,7 +249,7 @@ namespace cgems::client::render {
         CGemsVkSceneRenderer(const vk::CGemsVkContext& context, vk::CGemsVkDescriptorAllocator& descriptorAllocator, cache::CGemsClientCacheManager& cacheManager);
         ~CGemsVkSceneRenderer() = default;
 
-        void renderScene(const vk::CGemsVkCommandBuffer& commandBuffer, uint32_t currentFrame) const;
+        void renderScene(CGemsRuntimeContext& context, const vk::CGemsVkCommandBuffer& commandBuffer, uint32_t currentFrame) const;
         void onResize();
 
         [[nodiscard]] const gpass::CGemsVkSceneRendererGPass& geometryPassRendering() const {
@@ -321,9 +325,9 @@ namespace cgems::client::render {
         : _geometryPassRendering(context, descriptorAllocator, cacheManager), _lightPassRendering(context, descriptorAllocator, _geometryPassRendering.multipleRenderTargets()){
     }
 
-    inline void CGemsVkSceneRenderer::renderScene(const vk::CGemsVkCommandBuffer& commandBuffer, const uint32_t currentFrame) const {
-        this->_geometryPassRendering.renderScene(commandBuffer, currentFrame);
-        this->_lightPassRendering.renderScene(commandBuffer, currentFrame);
+    inline void CGemsVkSceneRenderer::renderScene(CGemsRuntimeContext& context, const vk::CGemsVkCommandBuffer& commandBuffer, const uint32_t currentFrame) const {
+        this->_geometryPassRendering.renderScene(context, commandBuffer, currentFrame);
+        this->_lightPassRendering.renderScene(context, commandBuffer, currentFrame);
     }
 
     inline void CGemsVkSceneRenderer::onResize() {

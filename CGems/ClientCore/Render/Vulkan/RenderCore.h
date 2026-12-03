@@ -236,7 +236,7 @@ namespace cgems::client::vk {
             const CGemsVkPhysicalDeviceBuildData& physicalDeviceBuildData,
             const CGemsVkLogicalDeviceBuildData& logicalDeviceBuildData);
 
-        ~CGemsVkContext() = default;
+        ~CGemsVkContext();
 
         CLASS_NO_COPY(CGemsVkContext)
 
@@ -304,8 +304,6 @@ namespace cgems::client::vk {
         return "VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME";
     }
 
-    extern std::unique_ptr<CGemsVkContext> VulkanContext;
-
     std::unordered_set<std::string> availableInstanceExtensions();
 
     std::unordered_set<std::string> availableInstanceLayers();
@@ -317,12 +315,6 @@ namespace cgems::client::vk {
     std::unordered_set<std::string> getGLFWExtensions();
 
     uint32_t findVulkanQueueFamily(QueueFamilyBitMask bitmask, const CGemsVkPhysicalDevice& device, VkSurfaceKHR surface);
-
-    void createRenderCore(const window::CGemsGlfwWindow& window);
-
-    void tickRender(double deltaTime);
-
-    void cleanRenderCore();
 
     namespace util {
         [[nodiscard]] uint32_t getMemoryTypeIndexFromProperties(const VkPhysicalDeviceMemoryProperties& memoryProperties, uint32_t typeBits, const uint32_t& reqMask);

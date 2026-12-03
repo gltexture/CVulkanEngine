@@ -8,10 +8,9 @@
 #include "../SceneObjects.h"
 #include "../Camera/Camera.h"
 #include "ClientCore/ClientAPIBridge.h"
+#include "ClientCore/Runtime.h"
 
 #include "ClientCore/Cache/Cache.h"
-#include "ClientCore/Runtime.h"
-#include "ClientCore/Runtime.h"
 #include "ClientCore/Cache/CacheManager.h"
 
 #include "ClientCore/Render/Scene/Camera/Camera.h"
@@ -79,7 +78,7 @@ namespace cgems::client::render::context {
         }
     }
 
-    void CGemsDeferredRenderSceneContext::renderContext(const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkDescriptorAllocator& descriptorAllocator, const entity::CGemsSceneEntitiesCollection& entitiesCollection,
+    void CGemsDeferredRenderSceneContext::renderContext(CGemsRuntimeContext& context, const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkDescriptorAllocator& descriptorAllocator, const entity::CGemsSceneEntitiesCollection& entitiesCollection,
                                             const cache::CGemsClientCacheManager& cacheManager, const uint32_t currentFrame) const {
         std::vector<VkDescriptorSet> descriptorSets{};
         descriptorSets.reserve(3);

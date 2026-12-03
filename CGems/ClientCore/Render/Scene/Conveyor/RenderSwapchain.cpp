@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "RenderDeferred.h"
+#include "ClientCore/Runtime.h"
 
 #include "ClientCore/Render/Vulkan/Buffers.h"
 #include "ClientCore/Render/Vulkan/Commands.h"
@@ -51,7 +52,7 @@ namespace cgems::client::render {
         log::info("Destroying swapchain scene_geometry renderer");
     }
 
-    void CGemsVkSwapchainRenderer::renderSwapchain(const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkAttachment2D& srcAttachment, const uint32_t imageIndex, const uint32_t graphicQueueFamilyIndex, const uint32_t presentationQueueFamilyIndex) const {
+    void CGemsVkSwapchainRenderer::renderSwapchain(CGemsRuntimeContext& context, const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkAttachment2D& srcAttachment, const uint32_t imageIndex, const uint32_t graphicQueueFamilyIndex, const uint32_t presentationQueueFamilyIndex) const {
         const bool differentQueueFamilies {graphicQueueFamilyIndex != presentationQueueFamilyIndex};
         vk::util::imageBarrier(commandBuffer.vkCommandBuffer(), this->_context.swapChain().imageViews().at(imageIndex).vkImage(),
         VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,

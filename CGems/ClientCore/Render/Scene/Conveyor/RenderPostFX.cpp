@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "RenderDeferred.h"
+#include "ClientCore/Runtime.h"
 
 #include "ClientCore/Render/Vulkan/Buffers.h"
 #include "ClientCore/Render/Vulkan/Commands.h"
@@ -61,7 +62,7 @@ namespace cgems::client::render {
         log::info("Destroying postfx scene_geometry renderer");
     }
 
-    void CGemsVkPostFXRenderer::renderPostFX(const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkAttachment2D& srcAttachment) const {
+    void CGemsVkPostFXRenderer::renderPostFX(CGemsRuntimeContext& context, const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkAttachment2D& srcAttachment) const {
         vk::util::imageBarrier(commandBuffer.vkCommandBuffer(), srcAttachment.image().vkImage(),
             VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
             VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,

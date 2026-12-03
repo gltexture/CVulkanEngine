@@ -10,6 +10,10 @@
 
 #include "CommonCore/Utility/System.h"
 
+namespace cgems::client {
+    struct CGemsRuntimeContext;
+}
+
 namespace cgems::client::vk {
     class CGemsVkBuffer;
     class CGemsVkSampler;
@@ -37,7 +41,7 @@ namespace cgems::client::render {
 
         CLASS_NO_COPY_NO_MOVE(CGemsVkPostFXRenderer)
 
-        void renderPostFX(const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkAttachment2D& srcAttachment) const;
+        void renderPostFX(CGemsRuntimeContext& context, const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkAttachment2D& srcAttachment) const;
 
         void onResize(const vk::CGemsVkAttachment2D& srcAttachment);
 

@@ -180,17 +180,8 @@ namespace cgems::client::input {
     private:
         CGemsKeyboard _keyboard;
         CGemsMouse _mouse;
-
         std::unique_ptr<CGemsGlfwInputAdapter> _glfwAdapter;
     };
-
-    extern std::unique_ptr<CGemsInput> ClientInput;
-
-    void setupInput(const window::CGemsGlfwWindow& window);
-
-    void updateInput(double deltaTime);
-
-    void destroyInput();
 }
 
 namespace cgems::client::imgui_utils {

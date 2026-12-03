@@ -4,7 +4,6 @@
 #include <unordered_map>
 #include <utility>
 
-#include "ClientCore/Runtime.h"
 #include "ClientCore/Render/GLFW/GLFWWindow.h"
 #include "ClientAPI/Input/Input.h"
 #include "ClientCore/ClientAPIBridge.h"
@@ -235,29 +234,11 @@ namespace cgems::client::input {
     }
 
     void CGemsInput::update(const double deltaTime) {
+        glfwPollEvents();
         this->_keyboard.update(deltaTime);
         this->_mouse.update(deltaTime);
-    }
-
-    std::unique_ptr<CGemsInput> ClientInput{};
-
-    void setupInput(const window::CGemsGlfwWindow& window) {
-        ClientInput = std::make_unique<CGemsInput>(window);
-    }
-
-    void updateInput(const double deltaTime) {
-        if (ClientInput == nullptr) {
-            return;
-        }
-        glfwPollEvents();
-        ClientInput->update(deltaTime);
-
         if (auto* ptr = ApiBridge->getHandlersRegistry().inputHandler()) {
             ptr->onUpdateInput(deltaTime);
         }
-    }
-
-    void destroyInput() {
-        ClientInput.reset();
     }
 }

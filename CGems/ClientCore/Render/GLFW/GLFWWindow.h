@@ -39,10 +39,4 @@ namespace cgems::client::window {
         GLFWwindow* _glfwWindowDescriptor;
         glm::uvec2 glfwWindowSize{};
     };
-
-    extern std::unique_ptr<CGemsGlfwWindow> GlfwWindow;
-
-    void createWindow(const api::CClientRuntimeSettings& engineData);
-
-    void destroyWindow();
 }

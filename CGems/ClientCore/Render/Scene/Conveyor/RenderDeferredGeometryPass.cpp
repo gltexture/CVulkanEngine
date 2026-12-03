@@ -42,7 +42,7 @@ namespace cgems::client::render::gpass {
         log::info("Destroying gpass scene_geometry renderer");
     }
 
-    void CGemsVkSceneRendererGPass::renderScene(const vk::CGemsVkCommandBuffer& commandBuffer, const uint32_t currentFrame) const {
+    void CGemsVkSceneRendererGPass::renderScene(CGemsRuntimeContext& context, const vk::CGemsVkCommandBuffer& commandBuffer, const uint32_t currentFrame) const {
         vk::util::imageBarrier(commandBuffer.vkCommandBuffer(), this->_multipleRenderTargets.colorAlbedoAttachment().image().vkImage(),
                                    VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                                    VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
@@ -58,7 +58,7 @@ namespace cgems::client::render::gpass {
 
         vkCmdBeginRendering(commandBuffer.vkCommandBuffer(), &this->_vkRenderingInfo);
         CGemsVkSceneRenderer::setViewportAndScissor(commandBuffer, this->_context.swapChain().vkExtent2D());
-        this->_sceneContext.renderContext(commandBuffer, this->_descriptorAllocator, this->_entitiesCollection, this->_cacheManager, currentFrame);
+        this->_sceneContext.renderContext(context, commandBuffer, this->_descriptorAllocator, this->_entitiesCollection, this->_cacheManager, currentFrame);
         vkCmdEndRendering(commandBuffer.vkCommandBuffer());
     }
 

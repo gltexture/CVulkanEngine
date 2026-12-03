@@ -20,6 +20,14 @@
 #include "CommonCore/Utility/IO.h"
 #include "CommonCore/Utility/System.h"
 
+namespace cgems::client {
+    namespace input {
+        class CGemsInput;
+    }
+
+    struct CGemsRuntimeContext;
+}
+
 namespace cgems::client::cache {
     class CGemsClientCacheManager;
     class CGemsCacheCollection;
@@ -67,14 +75,16 @@ namespace cgems::client::render {
 
         CLASS_NO_COPY_NO_MOVE(CGemsVkImGuiRenderer);
 
-        void renderImGui(const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkAttachment2D& dstAttachment, uint32_t imageIndex);
+        void initCallbacks(input::CGemsInput& input);
+
+        void renderImGui(const CGemsRuntimeContext& context, const vk::CGemsVkCommandBuffer& commandBuffer, const vk::CGemsVkAttachment2D& dstAttachment, uint32_t imageIndex);
 
         void onResize(const vk::CGemsVkAttachment2D& dstAttachment);
 
         void loadTextures(std::span<CGemsVkImGuiTextureData> textures);
 
     protected:
-        void renderImGuiWindow();
+        void renderImGuiWindow(const CGemsRuntimeContext& context);
 
         void createRenderingData(const vk::CGemsVkAttachment2D& dstAttachment);
         void initImGui(const vk::CGemsVkQueue& graphicsQueue);

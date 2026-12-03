@@ -3,6 +3,7 @@
 //
 
 #include "RenderDeferred.h"
+#include "ClientCore/Runtime.h"
 
 #include "ClientCore/Render/Vulkan/Commands.h"
 #include "ClientCore/Render/Vulkan/Descriptors.h"
@@ -79,7 +80,7 @@ namespace cgems::client::render::lpass {
     }
 
 
-    void CGemsVkSceneRendererLPass::renderScene(const vk::CGemsVkCommandBuffer& commandBuffer, uint32_t currentFrame) const {
+    void CGemsVkSceneRendererLPass::renderScene(CGemsRuntimeContext& context, const vk::CGemsVkCommandBuffer& commandBuffer, uint32_t currentFrame) const {
         vk::util::imageBarrier(commandBuffer.vkCommandBuffer(), this->_colorAttachment->image().vkImage(),
             VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
             VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
