@@ -44,10 +44,10 @@ namespace cgems::client {
     }
 
     struct CGemsRuntimeContext {
-        input::CGemsInput& input;
-        window::CGemsGlfwWindow& window;
-        double deltaTime{};
-        double totalTime{};
+        input::CGemsInput& _input;
+        window::CGemsGlfwWindow& _window;
+        double _deltaTime{};
+        double _totalTime{};
     };
 
     class CGemsClientRuntime {
@@ -57,7 +57,7 @@ namespace cgems::client {
 
         CLASS_NO_COPY_NO_MOVE(CGemsClientRuntime)
 
-        void runClientLoop();
+        void runClientLoop() const;
 
     private:
         const api::CClientRuntimeSettings _engineData;

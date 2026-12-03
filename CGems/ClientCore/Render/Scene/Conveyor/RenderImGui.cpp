@@ -71,10 +71,10 @@ namespace cgems::client::render {
         ImGui::NewFrame();
         {
             ImGuiIO& io = ImGui::GetIO();
-            io.AddMousePosEvent(context.input.mouse().currentPosition().x, context.input.mouse().currentPosition().y);
-            io.AddMouseButtonEvent(0, context.input.mouse().isDown(0));
-            io.AddMouseButtonEvent(1, context.input.mouse().isDown(1));
-            io.AddMouseButtonEvent(2, context.input.mouse().isDown(2));
+            io.AddMousePosEvent(context._input.mouse().currentPosition().x, context._input.mouse().currentPosition().y);
+            io.AddMouseButtonEvent(0, context._input.mouse().isDown(0));
+            io.AddMouseButtonEvent(1, context._input.mouse().isDown(1));
+            io.AddMouseButtonEvent(2, context._input.mouse().isDown(2));
 
         }
         {

@@ -75,7 +75,7 @@ namespace cgems::client {
         this->_initialized = false;
     }
 
-    void CGemsClientRuntime::runClientLoop() {
+    void CGemsClientRuntime::runClientLoop() const {
         while (!this->_glfwWindow->shouldBeClosed()) {
             static double TotalTime = 0.0f;
             static double LastTime = glfwGetTime();
