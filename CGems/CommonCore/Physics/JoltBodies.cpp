@@ -28,8 +28,14 @@
 #include "CommonCore/Utility/Debug.h"
 
 namespace cgems::physics {
-    CGemsPhysicsBody::CGemsPhysicsBody(CGemsPhysicsWorld& world, const JPH::BodyID bodyID)
-    : _physicsWorld(world), _bodyID(bodyID) {}
+    CGemsPhysicsBody::CGemsPhysicsBody(CGemsPhysicsWorld& world, const std::string_view name, const JPH::BodyID bodyID)
+        : _name{name}, _physicsWorld(world), _bodyID(bodyID) {
+        log::debug("Created jolt object {}", name);
+    }
+
+    CGemsPhysicsBody::~CGemsPhysicsBody() {
+        log::debug("Destroyed jolt object {}", this->_name);
+    }
 
     glm::vec3 CGemsPhysicsBody::position() const {
         const JPH::BodyInterface& bodyInterface =this->_physicsWorld.bodyInterface();
@@ -91,6 +97,16 @@ namespace cgems::physics {
 
     void CGemsPhysicsBody::deactivate() const {
         this->_physicsWorld.bodyInterface().DeactivateBody(this->_bodyID);
+    }
+
+    std::string CGemsPhysicsBody::toString() const {
+        const auto pos = this->position();
+        const auto rot = this->rotation();
+        return fmt::format("Obj {}, pos: ({}, {}, {}), rot: ({}, {}, {}, {})",
+            this->_name,
+            pos.x, pos.y, pos.z,
+            rot.w, rot.x, rot.y, rot.z
+        );
     }
 
     CGemsPhysicsShape::CGemsPhysicsShape(JPH::RefConst<JPH::Shape> shape) :_shape(std::move(shape)) {

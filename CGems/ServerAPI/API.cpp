@@ -3,3 +3,7 @@
 //
 
 #include "server_api.h"
+
+namepsace cgems::server::api {
+
+}

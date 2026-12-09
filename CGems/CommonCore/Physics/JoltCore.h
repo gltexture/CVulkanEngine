@@ -79,10 +79,8 @@ namespace cgems::physics {
 
         void update(float deltaTime);
 
-        [[nodiscard]] CGemsPhysicsBody createBody(const CGemsPhysicsBodyCreationSettings &settings, const CGemsPhysicsShape &shape, JPH::EMotionType
-                                                          motionType = JPH::EMotionType::Dynamic);
-
-        [[nodiscard]] CGemsPhysicsBody createBox(const glm::vec3& halfExtent, const glm::vec3& position, JPH::EMotionType motionType = JPH::EMotionType::Dynamic);
+        [[nodiscard]] CGemsPhysicsBody createBody(std::string_view name, const CGemsPhysicsBodyCreationSettings& settings, const CGemsPhysicsShape& shape, JPH::EMotionType motionType = JPH::EMotionType::Dynamic);
+        [[nodiscard]] CGemsPhysicsBody createBox(std::string_view name, const glm::vec3& halfExtent, const glm::vec3& position, JPH::EMotionType motionType = JPH::EMotionType::Dynamic);
 
         void destroyBody(JPH::BodyID bodyID);
 

@@ -3,6 +3,7 @@
 #include <memory>
 #include <utility>
 
+#include "CommonCore/Utility/Logging.h"
 #include "ClientAPIBridge.h"
 #include "Control/KeyMouseInput.h"
 #include "Render/GLFW/GLFWWindow.h"
@@ -14,6 +15,7 @@ namespace cgems::client {
 
     CGemsClientRuntime::CGemsClientRuntime(std::unique_ptr<api::IClientGame> clientGame, api::CClientRuntimeSettings data)
         : _engineData(std::move(data)) {
+        log::info("Initializing client runtime {}", data._title);
         ApiBridge = std::make_unique<api::bridge::CGemsClientAPIBridge>(std::move(clientGame));
         this->_glfwWindow = std::make_unique<window::CGemsGlfwWindow>(data);
         this->_input = std::make_unique<input::CGemsInput>(*this->_glfwWindow);
@@ -76,6 +78,7 @@ namespace cgems::client {
     }
 
     void CGemsClientRuntime::runClientLoop() const {
+        log::info("Running client loop");
         while (!this->_glfwWindow->shouldBeClosed()) {
             static double TotalTime = 0.0f;
             static double LastTime = glfwGetTime();
@@ -84,10 +87,10 @@ namespace cgems::client {
             LastTime = Time;
             TotalTime += DeltaTime;
             CGemsRuntimeContext context = {
-                *this->_input,
-                *this->_glfwWindow,
-                DeltaTime,
-                TotalTime
+                ._input = *this->_input,
+                ._window = *this->_glfwWindow,
+                ._deltaTime = DeltaTime,
+                ._totalTime = TotalTime
             };
             this->_input->update(DeltaTime);
             this->_renderLoop->tickRenderLoop(context);

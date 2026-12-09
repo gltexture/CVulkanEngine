@@ -66,16 +66,16 @@ namespace cgems::physics {
         this->_physicsSystem.SetGravity(JPH::Vec3(0.0f, -9.81f, 0.0f));
     }
 
-    CGemsPhysicsBody CGemsPhysicsWorld::createBody(const CGemsPhysicsBodyCreationSettings& settings, const CGemsPhysicsShape& shape, JPH::EMotionType motionType) {
+    CGemsPhysicsBody CGemsPhysicsWorld::createBody(const std::string_view name, const CGemsPhysicsBodyCreationSettings& settings, const CGemsPhysicsShape& shape, JPH::EMotionType motionType) {
         const JPH::RefConst<JPH::Shape> shape1 = shape.shape();
         const JPH::ObjectLayer objectLayer = motionType == JPH::EMotionType::Static ? layers::object::NON_MOVING : layers::object::MOVING;
         const JPH::BodyCreationSettings settings1 = util::buildSettings(shape1, settings, objectLayer);
         JPH::BodyInterface& bodyInterface = this->_physicsSystem.GetBodyInterface();
         const JPH::BodyID bodyId = bodyInterface.CreateAndAddBody(settings1, motionType == JPH::EMotionType::Static ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
-        return CGemsPhysicsBody{*this, bodyId};
+        return CGemsPhysicsBody{*this, name, bodyId};
     }
 
-    CGemsPhysicsBody CGemsPhysicsWorld::createBox(const glm::vec3& halfExtent, const glm::vec3& position, const JPH::EMotionType motionType) {
+    CGemsPhysicsBody CGemsPhysicsWorld::createBox(const std::string_view name, const glm::vec3& halfExtent, const glm::vec3& position, const JPH::EMotionType motionType) {
         const JPH::RefConst<JPH::Shape> _shape = util::createBox(halfExtent).shape();
         const JPH::ObjectLayer objectLayer = motionType == JPH::EMotionType::Static ? layers::object::NON_MOVING : layers::object::MOVING;
         const JPH::BodyCreationSettings _settings(
@@ -83,7 +83,7 @@ namespace cgems::physics {
         );
         JPH::BodyInterface& bodyInterface = this->_physicsSystem.GetBodyInterface();
         const JPH::BodyID bodyId = bodyInterface.CreateAndAddBody(_settings, motionType == JPH::EMotionType::Static ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
-        return CGemsPhysicsBody{*this, bodyId};
+        return CGemsPhysicsBody{*this, name, bodyId};
     }
 
     void CGemsPhysicsWorld::destroyBody(const JPH::BodyID bodyID) {

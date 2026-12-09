@@ -50,12 +50,11 @@ namespace cgems::physics {
 
     class CGemsPhysicsBody {
     public:
-        CGemsPhysicsBody(CGemsPhysicsWorld& world, JPH::BodyID bodyID);
-        ~CGemsPhysicsBody() = default;
+        CGemsPhysicsBody(CGemsPhysicsWorld& world, std::string_view name, JPH::BodyID bodyID);
+        ~CGemsPhysicsBody();
 
         CLASS_NO_COPY_NO_MOVEASSIGN(CGemsPhysicsBody)
-        CGemsPhysicsBody(CGemsPhysicsBody&& other) noexcept
-            : _physicsWorld(other._physicsWorld), _bodyID(other._bodyID) {}
+        CGemsPhysicsBody(CGemsPhysicsBody&& other) noexcept : _physicsWorld(other._physicsWorld), _bodyID(other._bodyID) {}
 
         explicit operator JPH::BodyID() const {
             return _bodyID;
@@ -83,7 +82,14 @@ namespace cgems::physics {
         void activate() const;
         void deactivate() const;
 
+        [[nodiscard]] std::string toString() const;
+
+        [[nodiscard]] const std::string& name() const {
+            return _name;
+        }
+
     private:
+        std::string _name;
         CGemsPhysicsWorld& _physicsWorld;
         JPH::BodyID _bodyID;
     };

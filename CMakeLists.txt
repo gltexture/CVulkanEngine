@@ -235,8 +235,10 @@ add_library(cgems_common_core STATIC
         CGems/CommonCore/Utility/Collections.hpp
 
         CGems/CommonCore/Physics/JoltCore.cpp
-        CGems/CommonCore/Physics/JoltContext.cpp
         CGems/CommonCore/Physics/JoltBodies.cpp
+        CGems/CommonCore/ECS/ECS.cpp
+        CGems/CommonCore/ECS/ECS.h
+        CGems/CommonCore/ECS/ECS.tpp
 )
 
 add_library(CGems::CommonCore ALIAS cgems_common_core)
@@ -432,6 +434,12 @@ target_link_libraries(cgems_server_api INTERFACE
 add_library(cgems_server_core STATIC
         CGems/ServerCore/Runtime.cpp
         CGems/ServerCore/Runtime.h
+        CGems/ServerCore/Simulation/PhysicsSimulation.cpp
+        CGems/ServerCore/Simulation/PhysicsSimulation.h
+        CGems/ServerCore/Service/ServerService.cpp
+        CGems/ServerCore/Service/ServerService.h
+        CGems/ServerAPI/API.cpp
+        CGems/ServerAPI/API.h
 )
 
 add_library(CGems::ServerCore ALIAS cgems_server_core)
@@ -460,4 +468,12 @@ add_executable(client_app
 
 target_link_libraries(client_app PRIVATE
         CGems::ClientCore
+)
+
+add_executable(server_app
+        TestSRV/main.cpp
+)
+
+target_link_libraries(server_app PRIVATE
+        CGems::ServerCore
 )
