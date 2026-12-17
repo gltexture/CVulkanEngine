@@ -1,0 +1,198 @@
+//
+// Created by ded on 14.12.2026.
+//
+
+#pragma once
+
+namespace cgems::ecs::query {
+    template<ECSQueryFilter... Filters>
+    CGemsQueryDescriptor CGemsQueryDescriptorBuilder::build() {
+        CGemsQueryDescriptor descriptor;
+        (this->appendFilter<Filters>(descriptor), ...);
+        this->normalize(descriptor);
+        this->validate(descriptor);
+        return descriptor;
+    }
+
+    template<registry::ECSComponent Component>
+    registry::ComponentTypeID CGemsQueryDescriptorBuilder::getTypeID() const {
+        const auto typeID = this->_componentsRegistry.getTypeID<Component>();
+        if (!typeID.has_value()) {
+            throw exc::CGemsException("Component type is not registered: {}", typeid(Component).name() );
+        }
+        return *typeID;
+    }
+
+    template<typename ... Components>
+    void CGemsQueryDescriptorBuilder::appendAnyOf(CGemsQueryDescriptor& descriptor, std::tuple<Components...>) {
+        std::vector<registry::ComponentTypeID> group;
+        group.reserve(sizeof...(Components));
+        (group.push_back(this->getTypeID<Components>()), ...);
+        descriptor._anyOf.push_back(std::move(group));
+    }
+
+    template<typename Filter>
+    void CGemsQueryDescriptorBuilder::appendFilter(CGemsQueryDescriptor& descriptor) {
+        constexpr auto kind = QueryFilterTraits<Filter>::Kind;
+
+        if constexpr (kind == QueryFilterKind::Required) {
+            using Component = typename QueryFilterTraits<Filter>::ComponentType;
+            descriptor._required.push_back(this->getTypeID<Component>());
+        } else if constexpr (kind == QueryFilterKind::Excluded) {
+            using Component = typename QueryFilterTraits<Filter>::ComponentType;
+            descriptor._excluded.push_back(this->getTypeID<Component>());
+        } else if constexpr (kind == QueryFilterKind::Read) {
+            using Component = typename QueryFilterTraits<Filter>::ComponentType;
+            const auto typeID = this->getTypeID<Component>();
+            descriptor._required.push_back(typeID);
+            descriptor._access.push_back({typeID, QueryAccessMode::Read});
+        } else if constexpr (kind == QueryFilterKind::Write) {
+            using Component = typename QueryFilterTraits<Filter>::ComponentType;
+            const auto typeID = this->getTypeID<Component>();
+            descriptor._required.push_back(typeID);
+            descriptor._access.push_back({typeID, QueryAccessMode::Write});
+        } else if constexpr (kind == QueryFilterKind::AnyOf) {
+            using ComponentsTypes = typename QueryFilterTraits<Filter>::ComponentsTypes;
+            this->appendAnyOf(descriptor, ComponentsTypes{});
+        }
+    }
+
+    template<typename ReadTypes, typename WriteTypes>
+    template<registry::ECSComponent Component> requires ECSComponentContainsInCheck<Component, ReadTypes>::value
+    const Component& CGemsQueryContext<ReadTypes, WriteTypes>::read() {
+        auto typeId = this->_componentsRegistry.getTypeID<Component>();
+        if (typeId == std::nullopt) {
+            throw exc::CGemsException("TypeId is not registered {}", typeid(Component).name());
+        }
+        const storage::IComponentStorage* componentStorageRaw = this->_archetype->getComponentStorage(*typeId);
+        const auto* componentStorage = dynamic_cast<storage::CGemsComponentStorage<Component>*>(componentStorageRaw);
+        if (componentStorage == nullptr) {
+            throw exc::CGemsException("Incompatible component storage type");
+        }
+        return componentStorage->at(this->_entityIndex);
+    }
+
+    template<typename ReadTypes, typename WriteTypes>
+    template<registry::ECSComponent Component> requires ECSComponentContainsInCheck<Component, WriteTypes>::value
+    Component& CGemsQueryContext<ReadTypes, WriteTypes>::write() {
+        auto typeId = this->_componentsRegistry.getTypeID<Component>();
+        if (typeId == std::nullopt) {
+            throw exc::CGemsException("TypeId is not registered {}", typeid(Component).name());
+        }
+        storage::IComponentStorage* componentStorageRaw = this->_archetype->getComponentStorage(*typeId);
+        auto* componentStorage = dynamic_cast<storage::CGemsComponentStorage<Component>*>(componentStorageRaw);
+        if (componentStorage == nullptr) {
+            throw exc::CGemsException("Incompatible component storage type");
+        }
+        return componentStorage->at(this->_entityIndex);
+    }
+
+    template<ECSQueryFilter... Filters>
+    template<typename Function>
+    void CGemsQuery<Filters...>::forEach(Function&& function) {
+        using ReadTypes = typename QueryAccessTypes<QueryAccessKind::Read, Filters...>::Type;
+        using WriteTypes = typename QueryAccessTypes<QueryAccessKind::Write, Filters...>::Type;
+        using Context = CGemsQueryContext<ReadTypes, WriteTypes>;
+        for (auto* archetype : this->_archetypes) {
+            for (std::size_t i = 0; i < archetype->getEntityCount(); ++i) {
+                Context context{this->_componentsRegistry, archetype, i};
+                std::invoke(function, context);
+            }
+        }
+    }
+
+    template<ECSQueryFilter... Filters>
+    ICGemsQuery& CGemsQueryManager::query() {
+        auto descriptor = CGemsQueryDescriptorBuilder(this->_componentsRegistry).build<Filters...>();
+        auto existingQueryIt = this->_cache.find(descriptor);
+        if (existingQueryIt != this->_cache.end()) {
+            if (auto& query = existingQueryIt->second; !this->shouldBeInvalidated<Filters...>(query)) {
+                return query;
+            }
+        }
+        using GeneratedTypes = QueryGetTypesForGenerationCheck<Filters...>;
+        using TypesExcluded = typename QueryDeduplicateGroupOfTypes<typename GeneratedTypes::TypesExcluded>::Type;
+        using TypesRequired = typename QueryDeduplicateGroupOfTypes<typename GeneratedTypes::TypesRequired>::Type;
+        using TypesAny = typename QueryDeduplicateGroups<typename GeneratedTypes::TypesAny>::Type;
+
+        auto requiredComponentTypes = this->getComponentTypeIDs(this->_componentsRegistry, TypesRequired{});
+        auto excludedComponentTypes = this->getComponentTypeIDs(this->_componentsRegistry, TypesExcluded{});
+
+        std::vector<archetype::CGemsArchetype*> result {};
+
+        for (const auto& [fst, snd] : this->_archetypesManager.archetypes()) {
+            if (!std::ranges::includes(fst, requiredComponentTypes)) {
+                continue;
+            }
+            if (std::ranges::includes(fst, excludedComponentTypes)) {
+                continue;
+            }
+            bool includesAnyOf {false};
+            std::apply([&]<typename... Groups>(const Groups&... groups) {
+                ([&] {
+                    if (!includesAnyOf) {
+                        return;
+                    }
+                    for (auto componentTypes = this->getComponentTypeIDs(this->_componentsRegistry, groups); registry::ComponentTypeID typeID : componentTypes) {
+                        if (std::ranges::includes(fst, std::vector{typeID})) {
+                            includesAnyOf = true;
+                            break;
+                        }
+                    }
+                }(), ...);
+            }, TypesAny{});
+            if (!includesAnyOf) {
+                continue;
+            }
+            result.emplace_back(snd.get());
+        }
+
+        CGemsQuery<Filters...> cgemsQuery;
+    }
+
+    template<typename... AccessTypes>
+    std::vector<registry::ComponentTypeID> CGemsQueryManager::getComponentTypeIDs(const std::tuple<AccessTypes...>&) const {
+        std::vector<registry::ComponentTypeID> result;
+        result.reserve(sizeof...(AccessTypes));
+        (
+            result.push_back(this->_componentsRegistry.getTypeID<QueryComponentType<AccessTypes>>()), ...
+        );
+        std::ranges::sort(result);
+        return result;
+    }
+
+    template<ECSQueryFilter... Filters>
+    bool CGemsQueryManager::shouldBeInvalidated(ICGemsQuery& query) {
+        using GeneratedTypes = QueryGetTypesForGenerationCheck<Filters...>;
+        using TypesRequired = typename QueryDeduplicateGroupOfTypes<typename GeneratedTypes::TypesRequired>::Type;
+        using TypesAny = typename QueryDeduplicateGroups<typename GeneratedTypes::TypesAny>::Type;
+        const auto& [_components, _archetypesGeneration] = query._generation;
+        if constexpr (std::tuple_size_v<TypesRequired> > 0) {
+            for (auto componentTypes = this->getComponentTypeIDs(this->_componentsRegistry, TypesRequired{}); auto typeID : componentTypes) {
+                const auto it = _components.find(typeID);
+                if (it == _components.end() || it->second != this->_archetypesManager.getComponentGeneration(typeID)) {
+                    return true;
+                }
+            }
+            return false;
+        } else if constexpr (std::tuple_size_v<TypesAny> > 0) {
+            bool invalidated = false;
+            std::apply([&]<typename... Groups>(const Groups&... groups) {
+            ([&] {
+                if (invalidated) {
+                    return;
+                }
+                for (auto componentTypes = this->getComponentTypeIDs(this->_componentsRegistry, groups); registry::ComponentTypeID typeID : componentTypes) {
+                    if (const auto it = _components.find(typeID); it == _components.end() || it->second != this->_archetypesManager.getComponentGeneration(typeID)) {
+                        invalidated = true;
+                        break;
+                    }
+                }
+            }(), ...);
+        }, TypesAny{});
+            return invalidated;
+        } else {
+            return _archetypesGeneration != this->_archetypesManager.generation();
+        }
+    }
+}

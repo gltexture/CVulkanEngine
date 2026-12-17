@@ -1,0 +1,102 @@
+//
+// Created by ded on 12.12.2026.
+//
+#pragma once
+
+#include "ECSArchetypes.h"
+#include "ECSArchetypes.h"
+#include "ECSEntity.h"
+#include "ECSStorage.h"
+
+namespace cgems::ecs::world {
+    using WorldID = std::uint64_t;
+
+    class CGemsECSWorldsFactory;
+
+    //struct EntityIDHash {
+    //    std::size_t operator()(const entity::EntityID& id) const noexcept {
+    //        std::size_t seed = std::hash<entity::EntityIndex>{}(id._index);
+    //        seed ^= std::hash<std::uint32_t>{}(id._generation) + 0x9e3779b9 + (seed << 6) + (seed >> 2);
+    //        seed ^= std::hash<std::size_t>{}(id._worldId) + 0x9e3779b9 + (seed << 6) + (seed >> 2);
+    //        return seed;
+    //    }
+    //};
+
+    class CGemsECSWorld {
+    public:
+        ~CGemsECSWorld() = default;
+
+        CLASS_NO_COPY_NO_MOVE(CGemsECSWorld);
+
+        [[nodiscard]] WorldID worldID() const noexcept {
+            return this->_worldID;
+        }
+
+        template<registry::ECSComponent>
+        registry::ComponentTypeID registerComponent();
+
+        [[nodiscard]] entity::EntityID createEntity();
+
+        bool destroyEntity(const entity::EntityID& entityID);
+
+        [[nodiscard]] bool hasEntity(const entity::EntityID& entityID) const noexcept;
+
+        template<registry::ECSComponent Component>
+        Component& addComponent(const entity::EntityID& entityID);
+
+        template<registry::ECSComponent Component>
+        bool removeComponent(const entity::EntityID& entityID);
+
+        template<registry::ECSComponent Component>
+        [[nodiscard]] Component* getComponent(const entity::EntityID& entityID);
+
+        template<registry::ECSComponent Component>
+        [[nodiscard]] const Component* getComponent(const entity::EntityID& entityID) const;
+
+        template<typename... Filters>
+        [[nodiscard]] auto query();
+
+        template<registry::ECSComponent... Components>
+        requires registry::ECSUniqueObjects<Components...>::value
+        [[nodiscard]] archetype::ArchetypeSignature getArchetypeSignatureBasedOn(archetype::ArchetypeSignature signature = {});
+
+        template<registry::ECSComponent... Components>
+        requires registry::ECSUniqueObjects<Components...>::value
+        [[nodiscard]] archetype::ArchetypeSignature getNewArchetypeSignatureWithoutComponents(archetype::ArchetypeSignature signature);
+
+        void serialize(registry::BinaryWriter& writer) const;
+        void deserialize(registry::BinaryReader& reader);
+
+    private :
+        friend class CGemsECSWorldsFactory;
+
+        explicit CGemsECSWorld(const WorldID worldID)
+            : _worldID(worldID) {}
+
+        struct EntityLocation {
+            archetype::CGemsArchetype* _archetype;
+            archetype::ArchetypeEntityIndex _archetypeEntityIndex;
+        };
+
+        archetype::ArchetypeEntityIndex migrateEntity(archetype::CGemsArchetype& source, archetype::CGemsArchetype& destination, archetype::ArchetypeEntityIndex sourceIndex);
+
+        WorldID _worldID{};
+
+        registry::CGemsComponentsRegistry _componentsRegistry {};
+        entity::CGemsEntityManager _entityManager {};
+        archetype::CGemsArchetypesManager _archetypesManager {_componentsRegistry};
+        //query::CGemsQueryManager _queryManager;
+        std::unordered_map<entity::EntityIndex, EntityLocation> _entityLocations;
+    };
+
+    class CGemsECSWorldsFactory {
+    public:
+        [[nodiscard]] static std::unique_ptr<CGemsECSWorld> createWorld();
+
+    private:
+        inline static std::mutex _mutex{};
+        inline static WorldID _nextWorldID{};
+    };
+}
+
+#include "ECSWorld.tpp"

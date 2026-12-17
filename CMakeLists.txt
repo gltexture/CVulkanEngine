@@ -236,9 +236,22 @@ add_library(cgems_common_core STATIC
 
         CGems/CommonCore/Physics/JoltCore.cpp
         CGems/CommonCore/Physics/JoltBodies.cpp
-        CGems/CommonCore/ECS/ECS.cpp
-        CGems/CommonCore/ECS/ECS.h
-        CGems/CommonCore/ECS/ECS.tpp
+        CGems/CommonCore/ECS/ECSRegistry.cpp
+        CGems/CommonCore/ECS/ECSRegistry.h
+        CGems/CommonCore/ECS/ECSComponentFlags.h
+        CGems/CommonCore/ECS/ECSSerialization.h
+        CGems/CommonCore/ECS/ECSRegistry.tpp
+        CGems/CommonCore/ECS/ECSStorage.cpp
+        CGems/CommonCore/ECS/ECSStorage.h
+        CGems/CommonCore/ECS/ECSArchetypes.cpp
+        CGems/CommonCore/ECS/ECSArchetypes.h
+        CGems/CommonCore/ECS/ECSEntity.h
+        CGems/CommonCore/ECS/ECSWorld.cpp
+        CGems/CommonCore/ECS/ECSWorld.h
+        CGems/CommonCore/ECS/ECSEntity.cpp
+        CGems/CommonCore/ECS/ECSQuery.cpp
+        CGems/CommonCore/ECS/ECSQuery.h
+        CGems/CommonCore/ECS/ECSQuery.tpp
 )
 
 add_library(CGems::CommonCore ALIAS cgems_common_core)
