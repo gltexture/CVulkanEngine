@@ -252,6 +252,8 @@ add_library(cgems_common_core STATIC
         CGems/CommonCore/ECS/ECSQuery.cpp
         CGems/CommonCore/ECS/ECSQuery.h
         CGems/CommonCore/ECS/ECSQuery.tpp
+        CGems/CommonCore/ECS/ECSBuffer.cpp
+        CGems/CommonCore/ECS/ECSBuffer.h
 )
 
 add_library(CGems::CommonCore ALIAS cgems_common_core)

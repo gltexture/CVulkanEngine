@@ -6,12 +6,12 @@
 
 #include <concepts>
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <memory>
 #include <typeindex>
 #include <type_traits>
 #include <unordered_map>
-#include <deque>
 
 #include "ECSComponentFlags.h"
 #include "ECSSerialization.h"

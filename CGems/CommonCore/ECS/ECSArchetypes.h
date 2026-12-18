@@ -11,7 +11,7 @@
 
 namespace cgems::ecs::query {
     template<typename ReadTypes, typename WriteTypes>
-    class CGemsQueryContext;
+    class CGemsECSQueryContext;
 }
 
 namespace cgems::ecs::world {
@@ -66,7 +66,7 @@ namespace cgems::ecs::archetype {
 
     private:
         template<typename ReadTypes, typename WriteTypes>
-        friend class query::CGemsQueryContext;
+        friend class query::CGemsECSQueryContext;
 
         ArchetypeSignature _signature;
         std::vector<std::unique_ptr<storage::IComponentStorage>> _storages;

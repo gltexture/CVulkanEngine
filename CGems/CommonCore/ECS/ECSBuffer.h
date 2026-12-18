@@ -1,0 +1,149 @@
+//
+// Created by gltex on 18.12.2026.
+//
+
+#pragma once
+
+#include "ECSEntity.h"
+
+namespace cgems::ecs::buffer {
+    class CGemsECSCommandBuffer;
+
+    struct DeferredEntityID {
+        std::size_t _index{};
+        bool operator==(const DeferredEntityID&) const = default;
+    };
+
+    using EntityReference = std::variant<entity::EntityID, DeferredEntityID>;
+
+    class ICommand {
+    public:
+        virtual ~ICommand() = default;
+
+        virtual void execute(world::CGemsECSWorld& world, CGemsECSCommandBuffer& commandBuffer) = 0;
+    };
+
+    class CreateEntityCommand final : public ICommand {
+    public:
+        explicit CreateEntityCommand(const DeferredEntityID deferredID)
+            : _deferredID(deferredID) {}
+
+        void execute(world::CGemsECSWorld& world, CGemsECSCommandBuffer& commandBuffer) override;
+
+    private:
+        DeferredEntityID _deferredID;
+    };
+
+    class DestroyEntityCommand final : public ICommand {
+    public:
+        explicit DestroyEntityCommand(const EntityReference& entity)
+            : _entity(entity) {}
+
+        void execute(world::CGemsECSWorld& world, CGemsECSCommandBuffer& commandBuffer) override;
+
+    private:
+        EntityReference _entity;
+    };
+
+    template<registry::ECSComponent Component>
+    class AddComponentCommand final : public ICommand {
+    public:
+        AddComponentCommand(const EntityReference& entity, Component component)
+            : _entity(entity), _component(std::move(component)) {}
+
+        void execute(world::CGemsECSWorld& world, CGemsECSCommandBuffer& commandBuffer) override;
+
+    private:
+        EntityReference _entity;
+        Component _component;
+    };
+
+    template<registry::ECSComponent Component>
+    class RemoveComponentCommand final : public ICommand {
+    public:
+        explicit RemoveComponentCommand(const EntityReference& entity)
+            : _entity(entity) {}
+
+        void execute(world::CGemsECSWorld& world,CGemsECSCommandBuffer& commandBuffer) override;
+
+    private:
+        EntityReference _entity;
+    };
+
+    class CGemsECSCommandBuffer {
+    public:
+        explicit CGemsECSCommandBuffer(world::CGemsECSWorld& world) : _world(world) {}
+        ~CGemsECSCommandBuffer() = default;
+
+        CLASS_NO_COPY_NO_MOVE(CGemsECSCommandBuffer);
+
+        [[nodiscard]] DeferredEntityID createEntity() {
+            const DeferredEntityID deferredID{
+                ._index = this->_deferredEntities.size()
+            };
+            this->_deferredEntities.emplace_back(std::nullopt);
+            this->_commands.push_back(std::make_unique<CreateEntityCommand>(deferredID));
+            return deferredID;
+        }
+
+        [[nodiscard]] entity::EntityID resolveEntity(const EntityReference& reference) const {
+            return std::visit(
+                [this]<typename T0>(const T0& value) -> entity::EntityID {
+                    using T = std::decay_t<T0>;
+                    if constexpr (std::is_same_v<T, entity::EntityID>) {
+                        return value;
+                    } else {
+                        return this->_deferredEntities.at(value._index).value();
+                    }
+                }, reference
+            );
+        }
+
+        template<registry::ECSComponent Component, typename... Args>
+        void addComponent(EntityReference entity, Args&&... args) {
+            this->_commands.push_back(
+                std::make_unique<AddComponentCommand<Component>>(std::move(entity), Component{std::forward<Args>(args)...})
+            );
+        }
+
+        template<registry::ECSComponent Component>
+        void removeComponent(EntityReference entity) {
+            this->_commands.push_back(std::make_unique<RemoveComponentCommand<Component>>(std::move(entity)));
+        }
+
+        void destroyEntity(EntityReference entity) {
+            this->_commands.push_back(std::make_unique<DestroyEntityCommand>(entity));
+        }
+
+        void execute() {
+            for (const auto& command : this->_commands) {
+                command->execute(this->_world, *this);
+            }
+            this->_commands.clear();
+            this->_deferredEntities.clear();
+        }
+
+        void clear() noexcept {
+            this->_commands.clear();
+        }
+
+        [[nodiscard]]
+        bool empty() const noexcept {
+            return this->_commands.empty();
+        }
+
+        [[nodiscard]]
+        std::size_t size() const noexcept {
+            return this->_commands.size();
+        }
+
+    private:
+        friend CreateEntityCommand;
+
+        world::CGemsECSWorld& _world;
+        std::vector<std::unique_ptr<ICommand>> _commands;
+        std::vector<std::optional<entity::EntityID>> _deferredEntities;
+    };
+}
+
+#include "ECSBuffer.tpp"

@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "ECSQuery.h"
 #include "ECSRegistry.h"
 #include "CommonCore/Utility/Exceptions.h"
 
@@ -15,6 +16,7 @@ namespace cgems::ecs::world {
 
     template<registry::ECSComponent Component>
     Component& CGemsECSWorld::addComponent(const entity::EntityID& entityID) {
+        this->checkStructuralOperation();
         const auto typeIdOpt = this->_componentsRegistry.getTypeID<Component>();
         if (!typeIdOpt.has_value()) {
             throw exc::CGemsException("TypeId is not registered: {}", typeid(Component).name() );
@@ -54,6 +56,7 @@ namespace cgems::ecs::world {
 
     template<registry::ECSComponent Component>
     bool CGemsECSWorld::removeComponent(const entity::EntityID& entityID) {
+        this->checkStructuralOperation();
         const auto typeIdOpt = this->_componentsRegistry.getTypeID<Component>();
         if (!typeIdOpt.has_value()) {
             throw exc::CGemsException("TypeId is not registered: {}", typeid(Component).name() );
@@ -147,8 +150,8 @@ namespace cgems::ecs::world {
     }
 
     template<typename... Filters>
-    auto CGemsECSWorld::query() {
-
+    query::CGemsECSQuery<Filters...> CGemsECSWorld::query() {
+        return this->_queryManager.query<Filters...>(this->_blockOperation);
     }
 
     template<registry::ECSComponent... Components>

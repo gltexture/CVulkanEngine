@@ -90,6 +90,7 @@ namespace cgems::ecs::query {
     template<ECSQueryFilter... Filters>
     template<typename Function>
     void CGemsQuery<Filters...>::forEach(Function&& function) {
+        ECSOperationGuard guard(this->_blockOperation);
         using ReadTypes = typename QueryAccessTypes<QueryAccessKind::Read, Filters...>::Type;
         using WriteTypes = typename QueryAccessTypes<QueryAccessKind::Write, Filters...>::Type;
         using Context = CGemsQueryContext<ReadTypes, WriteTypes>;
@@ -102,7 +103,30 @@ namespace cgems::ecs::query {
     }
 
     template<ECSQueryFilter... Filters>
-    ICGemsQuery& CGemsQueryManager::query() {
+    ICGemsQuery& CGemsQueryManager::query(bool& blockOperationInWorld) {
+        static auto hasIntersection = [](const auto& lhs, const auto& rhs) {
+            auto itL = lhs.begin();
+            auto itR = rhs.begin();
+
+            while (itL != lhs.end() && itR != rhs.end()) {
+                if (*itL < *itR) {
+                    ++itL;
+                } else if (*itR < *itL) {
+                    ++itR;
+                } else {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+        QueryGeneration generation {};
+        auto registerGeneration = [&](const auto& typeIds) {
+            for (auto typeID : typeIds) {
+                generation._componentsGeneration.emplace(typeID, this->_archetypesManager.getComponentGeneration(typeID));
+            }
+        };
+
         auto descriptor = CGemsQueryDescriptorBuilder(this->_componentsRegistry).build<Filters...>();
         auto existingQueryIt = this->_cache.find(descriptor);
         if (existingQueryIt != this->_cache.end()) {
@@ -117,46 +141,60 @@ namespace cgems::ecs::query {
 
         auto requiredComponentTypes = this->getComponentTypeIDs(this->_componentsRegistry, TypesRequired{});
         auto excludedComponentTypes = this->getComponentTypeIDs(this->_componentsRegistry, TypesExcluded{});
+        registerGeneration(requiredComponentTypes);
+        registerGeneration(excludedComponentTypes);
 
         std::vector<archetype::CGemsArchetype*> result {};
-
+        std::vector<std::vector<registry::ComponentTypeID>> anyOfComponentTypes;
+        std::apply([&]<typename... Groups>(const Groups&... groups) {
+            ([&] {
+                auto typeIds = this->getComponentTypeIDs(this->_componentsRegistry,groups);
+                registerGeneration(typeIds);
+                anyOfComponentTypes.emplace_back(std::move(typeIds));
+            }(), ...);
+        }, TypesAny{});
         for (const auto& [fst, snd] : this->_archetypesManager.archetypes()) {
             if (!std::ranges::includes(fst, requiredComponentTypes)) {
                 continue;
             }
-            if (std::ranges::includes(fst, excludedComponentTypes)) {
+            if (hasIntersection(fst, excludedComponentTypes)) {
                 continue;
             }
-            bool includesAnyOf {false};
-            std::apply([&]<typename... Groups>(const Groups&... groups) {
-                ([&] {
-                    if (!includesAnyOf) {
-                        return;
-                    }
-                    for (auto componentTypes = this->getComponentTypeIDs(this->_componentsRegistry, groups); registry::ComponentTypeID typeID : componentTypes) {
-                        if (std::ranges::includes(fst, std::vector{typeID})) {
-                            includesAnyOf = true;
-                            break;
-                        }
-                    }
-                }(), ...);
-            }, TypesAny{});
-            if (!includesAnyOf) {
-                continue;
+            bool invalid {false};
+            for (const auto& group : anyOfComponentTypes) {
+                if (!hasIntersection(fst, group)) {
+                    invalid = true;
+                    break;
+                }
             }
-            result.emplace_back(snd.get());
+            if (!invalid) {
+                result.emplace_back(snd.get());
+            }
         }
-
-        CGemsQuery<Filters...> cgemsQuery;
+        auto cgemsQuery = std::make_unique<CGemsQuery<Filters...>>(
+            blockOperationInWorld,
+            std::move(result),
+            this->_componentsRegistry
+        );
+        generation._archetypesGeneration = this->_archetypesManager.generation();
+        cgemsQuery->_generation = std::move(generation);
+        auto& cachedQuery = this->_cache[descriptor];
+        cachedQuery = std::move(cgemsQuery);
+        return *cachedQuery;
     }
 
     template<typename... AccessTypes>
-    std::vector<registry::ComponentTypeID> CGemsQueryManager::getComponentTypeIDs(const std::tuple<AccessTypes...>&) const {
+    std::vector<registry::ComponentTypeID>
+    CGemsQueryManager::getComponentTypeIDs(const std::tuple<AccessTypes...>&) const {
         std::vector<registry::ComponentTypeID> result;
         result.reserve(sizeof...(AccessTypes));
-        (
-            result.push_back(this->_componentsRegistry.getTypeID<QueryComponentType<AccessTypes>>()), ...
-        );
+        ([&]<typename T>() {
+                const auto typeID = this->_componentsRegistry.getTypeID<QueryComponentType<T>>();
+                if (!typeID.has_value()) {
+                    throw exc::CGemsException(std::format("Component type '{}' is not registered.",typeid(QueryComponentType<T>).name()));
+                }
+                result.push_back(*typeID);
+            }. template operator()<AccessTypes>(), ...);
         std::ranges::sort(result);
         return result;
     }
@@ -166,16 +204,17 @@ namespace cgems::ecs::query {
         using GeneratedTypes = QueryGetTypesForGenerationCheck<Filters...>;
         using TypesRequired = typename QueryDeduplicateGroupOfTypes<typename GeneratedTypes::TypesRequired>::Type;
         using TypesAny = typename QueryDeduplicateGroups<typename GeneratedTypes::TypesAny>::Type;
-        const auto& [_components, _archetypesGeneration] = query._generation;
+        const auto& [_componentsGeneration, _archetypesGeneration] = query._generation;
         if constexpr (std::tuple_size_v<TypesRequired> > 0) {
             for (auto componentTypes = this->getComponentTypeIDs(this->_componentsRegistry, TypesRequired{}); auto typeID : componentTypes) {
-                const auto it = _components.find(typeID);
-                if (it == _components.end() || it->second != this->_archetypesManager.getComponentGeneration(typeID)) {
+                const auto it = _componentsGeneration.find(typeID);
+                if (it == _componentsGeneration.end() || it->second != this->_archetypesManager.getComponentGeneration(typeID)) {
                     return true;
                 }
             }
-            return false;
-        } else if constexpr (std::tuple_size_v<TypesAny> > 0) {
+            //return false;
+        }
+        if constexpr (std::tuple_size_v<TypesAny> > 0) {
             bool invalidated = false;
             std::apply([&]<typename... Groups>(const Groups&... groups) {
             ([&] {
@@ -183,16 +222,20 @@ namespace cgems::ecs::query {
                     return;
                 }
                 for (auto componentTypes = this->getComponentTypeIDs(this->_componentsRegistry, groups); registry::ComponentTypeID typeID : componentTypes) {
-                    if (const auto it = _components.find(typeID); it == _components.end() || it->second != this->_archetypesManager.getComponentGeneration(typeID)) {
+                    if (const auto it = _componentsGeneration.find(typeID); it == _componentsGeneration.end() || it->second != this->_archetypesManager.getComponentGeneration(typeID)) {
                         invalidated = true;
                         break;
                     }
                 }
             }(), ...);
         }, TypesAny{});
-            return invalidated;
-        } else {
+            if (invalidated) {
+                return true;
+            }
+        }
+        if constexpr (std::tuple_size_v<TypesRequired> <= 0 && std::tuple_size_v<TypesAny> <= 0) {
             return _archetypesGeneration != this->_archetypesManager.generation();
         }
+        return false;
     }
 }

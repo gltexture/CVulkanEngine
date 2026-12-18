@@ -18,6 +18,7 @@ namespace cgems::ecs::query {
             std::ranges::sort(t.begin(), t.end());
             t.erase(std::ranges::unique(t).begin(), t.end());
         }
+        std::ranges::sort(descriptor._anyOf);
         descriptor._required.erase(std::ranges::unique(descriptor._required).begin(), descriptor._required.end());
         descriptor._excluded.erase(std::ranges::unique(descriptor._excluded).begin(), descriptor._excluded.end());
         descriptor._access.erase(std::ranges::unique(descriptor._access).begin(), descriptor._access.end());

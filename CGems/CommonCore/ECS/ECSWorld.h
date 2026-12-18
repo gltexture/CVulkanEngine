@@ -4,9 +4,14 @@
 #pragma once
 
 #include "ECSArchetypes.h"
-#include "ECSArchetypes.h"
+#include "ECSBuffer.h"
 #include "ECSEntity.h"
+#include "ECSQuery.h"
 #include "ECSStorage.h"
+
+namespace cgems::ecs::entity {
+    struct EntityID;
+}
 
 namespace cgems::ecs::world {
     using WorldID = std::uint64_t;
@@ -54,7 +59,7 @@ namespace cgems::ecs::world {
         [[nodiscard]] const Component* getComponent(const entity::EntityID& entityID) const;
 
         template<typename... Filters>
-        [[nodiscard]] auto query();
+        [[nodiscard]] query::CGemsECSQuery<Filters...> query();
 
         template<registry::ECSComponent... Components>
         requires registry::ECSUniqueObjects<Components...>::value
@@ -63,6 +68,10 @@ namespace cgems::ecs::world {
         template<registry::ECSComponent... Components>
         requires registry::ECSUniqueObjects<Components...>::value
         [[nodiscard]] archetype::ArchetypeSignature getNewArchetypeSignatureWithoutComponents(archetype::ArchetypeSignature signature);
+
+        buffer::CGemsECSCommandBuffer createCommandBuffer() {
+            return buffer::CGemsECSCommandBuffer {*this};
+        }
 
         void serialize(registry::BinaryWriter& writer) const;
         void deserialize(registry::BinaryReader& reader);
@@ -78,14 +87,20 @@ namespace cgems::ecs::world {
             archetype::ArchetypeEntityIndex _archetypeEntityIndex;
         };
 
+        void checkStructuralOperation() const {
+            if (this->_blockOperation) {
+                throw exc::CGemsException("Tried to execute world operations in forEach! Use command buffer instead!");
+            }
+        }
+
         archetype::ArchetypeEntityIndex migrateEntity(archetype::CGemsArchetype& source, archetype::CGemsArchetype& destination, archetype::ArchetypeEntityIndex sourceIndex);
 
         WorldID _worldID{};
-
+        bool _blockOperation {false};
         registry::CGemsComponentsRegistry _componentsRegistry {};
         entity::CGemsEntityManager _entityManager {};
         archetype::CGemsArchetypesManager _archetypesManager {_componentsRegistry};
-        //query::CGemsQueryManager _queryManager;
+        query::CGemsECSQueryManager _queryManager {_archetypesManager, _componentsRegistry};
         std::unordered_map<entity::EntityIndex, EntityLocation> _entityLocations;
     };
 

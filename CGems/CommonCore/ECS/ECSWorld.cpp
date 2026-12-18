@@ -8,6 +8,7 @@
 
 namespace cgems::ecs::world {
     entity::EntityID CGemsECSWorld::createEntity() {
+        this->checkStructuralOperation();
         const entity::EntityID entityId = this->_entityManager.createEntity(this->_worldID);
         archetype::CGemsArchetype* archetype = nullptr;
         std::optional<archetype::ArchetypeEntityIndex> archetypeEntityIndex {};
@@ -34,6 +35,7 @@ namespace cgems::ecs::world {
     }
 
     bool CGemsECSWorld::destroyEntity(const entity::EntityID& entityID) {
+        this->checkStructuralOperation();
         if (!this->hasEntity(entityID)) {
             return false;
         }

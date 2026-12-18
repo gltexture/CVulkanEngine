@@ -8,6 +8,22 @@
 #include "ECSRegistry.h"
 
 namespace cgems::ecs::query {
+    class ECSOperationGuard {
+    public:
+        explicit ECSOperationGuard(bool& blockOperation) : _blockOperation(blockOperation) {
+           // if (this->_blockOperation) {
+           //     throw exc::CGemsException("ECS World is already locked");
+           // }
+            this->_blockOperation = true;
+        }
+        ~ECSOperationGuard() {
+            this->_blockOperation = false;
+        }
+        CLASS_NO_COPY_NO_MOVE(ECSOperationGuard);
+    private:
+        bool& _blockOperation;
+    };
+
     template<registry::ECSComponent Component>
     struct With {};
 
@@ -42,6 +58,8 @@ namespace cgems::ecs::query {
         std::vector<registry::ComponentTypeID> _excluded;
         std::vector<std::vector<registry::ComponentTypeID>> _anyOf;
         std::vector<QueryComponentAccess> _access;
+
+        bool operator==(const CGemsQueryDescriptor&) const = default;
     };
 
     struct QueryComponentAccessHash {
@@ -64,7 +82,7 @@ namespace cgems::ecs::query {
             for (const auto t : descriptor._excluded) {
                 combine(std::hash<registry::ComponentTypeID>{}(t));
             }
-            for (const auto t : descriptor._anyOf) {
+            for (const auto& t : descriptor._anyOf) {
                 combine(t.size());
                 for (const auto t_inner : t) {
                     combine(std::hash<registry::ComponentTypeID>{}(t_inner));
@@ -181,7 +199,7 @@ namespace cgems::ecs::query {
     template<typename Component, typename... Rest>
     struct QueryGetTypesForGenerationCheck<With<Component>, Rest...> {
         using Remaining = QueryGetTypesForGenerationCheck<Rest...>;
-        using TypesExcluded = std::tuple<>;
+        using TypesExcluded = typename Remaining::TypesExcluded;
         using TypesRequired = decltype(std::tuple_cat(
             std::declval<std::tuple<Component>>(),
             std::declval<typename Remaining::TypesRequired>()
@@ -203,7 +221,7 @@ namespace cgems::ecs::query {
     template<typename... Components, typename... Rest>
     struct QueryGetTypesForGenerationCheck<AnyOf<Components...>, Rest...> {
         using Remaining = QueryGetTypesForGenerationCheck<Rest...>;
-        using TypesExcluded = std::tuple<>;
+        using TypesExcluded = typename Remaining::TypesExcluded;
         using TypesRequired = typename Remaining::TypesRequired;
         using TypesAny = decltype(std::tuple_cat(
             std::declval<std::tuple<std::tuple<Components...>>>(),
@@ -214,7 +232,7 @@ namespace cgems::ecs::query {
     template<typename Component, typename... Rest>
     struct QueryGetTypesForGenerationCheck<Write<Component>, Rest...> {
         using Remaining = QueryGetTypesForGenerationCheck<Rest...>;
-        using TypesExcluded = std::tuple<>;
+        using TypesExcluded = typename Remaining::TypesExcluded;
         using TypesRequired = decltype(std::tuple_cat(
             std::declval<std::tuple<Component>>(),
             std::declval<typename Remaining::TypesRequired>()
@@ -225,7 +243,7 @@ namespace cgems::ecs::query {
     template<typename Component, typename... Rest>
     struct QueryGetTypesForGenerationCheck<Read<Component>, Rest...> {
         using Remaining = QueryGetTypesForGenerationCheck<Rest...>;
-        using TypesExcluded = std::tuple<>;
+        using TypesExcluded = typename Remaining::TypesExcluded;
         using TypesRequired = decltype(std::tuple_cat(
             std::declval<std::tuple<Component>>(),
             std::declval<typename Remaining::TypesRequired>()
@@ -303,6 +321,8 @@ namespace cgems::ecs::query {
         explicit CGemsQueryDescriptorBuilder(const registry::CGemsComponentsRegistry& componentsRegistry)
             : _componentsRegistry(componentsRegistry) {}
 
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsQueryDescriptorBuilder);
+
         template<ECSQueryFilter... Filters>
         CGemsQueryDescriptor build();
 
@@ -323,11 +343,13 @@ namespace cgems::ecs::query {
     };
 
     template<typename ReadTypes, typename WriteTypes>
-    class CGemsQueryContext {
+    class CGemsECSQueryContext {
     public:
-        CGemsQueryContext(const registry::CGemsComponentsRegistry& componentsRegistry, archetype::CGemsArchetype* archetype, const archetype::ArchetypeEntityIndex entityIndex)
+        CGemsECSQueryContext(const registry::CGemsComponentsRegistry& componentsRegistry, archetype::CGemsArchetype* archetype, const archetype::ArchetypeEntityIndex entityIndex)
             : _componentsRegistry(componentsRegistry), _archetype(archetype), _entityIndex(entityIndex) {}
-        ~CGemsQueryContext() = default;
+        ~CGemsECSQueryContext() = default;
+
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsECSQueryContext);
 
         template<registry::ECSComponent Component>
         requires ECSComponentContainsInCheck<Component, ReadTypes>::value
@@ -344,7 +366,7 @@ namespace cgems::ecs::query {
     };
 
     struct QueryGeneration {
-        std::unordered_map<registry::ComponentTypeID, uint64_t> _components;
+        std::unordered_map<registry::ComponentTypeID, uint64_t> _componentsGeneration;
         uint64_t _archetypesGeneration {0};
     };
 
@@ -355,27 +377,32 @@ namespace cgems::ecs::query {
     };
 
     template<ECSQueryFilter... Filters>
-    class CGemsQuery : public ICGemsQuery {
+    class CGemsECSQuery : public ICGemsQuery {
     public:
-        CGemsQuery(std::vector<archetype::CGemsArchetype*>&& archetypes, const registry::CGemsComponentsRegistry& componentsRegistry)
-            : _componentsRegistry(componentsRegistry), _archetypes(std::move(archetypes)) {}
-        ~CGemsQuery() override = default;
+        CGemsECSQuery(std::vector<archetype::CGemsArchetype*>&& archetypes, const registry::CGemsComponentsRegistry& componentsRegistry, bool& blockOperationInWorld)
+            : _blockOperationInWorld(blockOperationInWorld), _componentsRegistry(componentsRegistry), _archetypes(std::move(archetypes)) {}
+        ~CGemsECSQuery() override = default;
+
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsECSQuery);
 
         template<typename Function>
         void forEach(Function&& function);
 
     private:
+         bool& _blockOperationInWorld;
         const registry::CGemsComponentsRegistry& _componentsRegistry;
         std::vector<archetype::CGemsArchetype*> _archetypes;
     };
 
-    class CGemsQueryManager {
+    class CGemsECSQueryManager {
     public:
-        explicit CGemsQueryManager(const archetype::CGemsArchetypesManager& archetypesManager, const registry::CGemsComponentsRegistry& componentsRegistry)
+        explicit CGemsECSQueryManager(const archetype::CGemsArchetypesManager& archetypesManager, const registry::CGemsComponentsRegistry& componentsRegistry)
             : _archetypesManager(archetypesManager), _componentsRegistry(componentsRegistry) {}
 
+        CLASS_NO_COPY_NO_MOVE(CGemsECSQueryManager);
+
         template<ECSQueryFilter... Filters>
-        ICGemsQuery& query();
+        ICGemsQuery& query(bool& blockOperationInWorld);
 
         template<typename... AccessTypes>
         std::vector<registry::ComponentTypeID> getComponentTypeIDs(const std::tuple<AccessTypes...>&) const;
