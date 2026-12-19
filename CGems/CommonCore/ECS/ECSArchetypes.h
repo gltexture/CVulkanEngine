@@ -6,8 +6,13 @@
 #include <utility>
 #include <vector>
 
+#include "ECSComponent.h"
 #include "ECSEntity.h"
 #include "ECSStorage.h"
+
+namespace cgems::ecs::registry {
+    class CGemsComponentsRegistry;
+}
 
 namespace cgems::ecs::query {
     template<typename ReadTypes, typename WriteTypes>

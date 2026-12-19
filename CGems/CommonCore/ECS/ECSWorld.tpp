@@ -4,8 +4,6 @@
 
 #pragma once
 
-#include "ECSQuery.h"
-#include "ECSRegistry.h"
 #include "CommonCore/Utility/Exceptions.h"
 
 namespace cgems::ecs::world {
@@ -150,7 +148,7 @@ namespace cgems::ecs::world {
     }
 
     template<typename... Filters>
-    query::CGemsECSQuery<Filters...> CGemsECSWorld::query() {
+    query::CGemsECSQuery<Filters...>& CGemsECSWorld::query() {
         return this->_queryManager.query<Filters...>(this->_blockOperation);
     }
 
@@ -164,7 +162,7 @@ namespace cgems::ecs::world {
                   throw exc::CGemsException("TypeId is not registered {}", typeid(Components).name());
               }
               signature.push_back(*typeOpt);
-          }(), ...);
+        }(), ...);
         std::ranges::sort(signature);
         signature.erase(std::ranges::unique(signature).begin(), signature.end());
         return signature;
@@ -181,7 +179,7 @@ namespace cgems::ecs::world {
                   throw exc::CGemsException("TypeId is not registered {}", typeid(Components).name());
               }
               signatureExcluded.push_back(*typeOpt);
-          }(), ...);
+        }(), ...);
         archetype::ArchetypeSignature result {};
         std::ranges::sort(signature);
         std::ranges::sort(signatureExcluded);

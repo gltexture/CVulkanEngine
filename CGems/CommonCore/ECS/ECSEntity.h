@@ -6,7 +6,6 @@
 
 #include <cstdint>
 
-#include "ECSWorld.h"
 #include "CommonCore/Utility/System.h"
 
 namespace cgems::ecs::entity {
@@ -26,6 +25,10 @@ namespace cgems::ecs::entity {
         ~CGemsEntityManager() = default;
 
         CLASS_NO_COPY_NO_MOVE(CGemsEntityManager);
+
+        void reserveFreeIndex() {
+            this->_freeIndices.reserve(this->_freeIndices.size() + 1);
+        }
 
         EntityID createEntity(std::size_t worldId);
         bool removeEntity(const EntityID& entityId);

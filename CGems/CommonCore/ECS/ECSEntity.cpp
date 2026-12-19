@@ -15,7 +15,8 @@ namespace cgems::ecs::entity {
             _active = true;
             return {
                 ._index = freeId,
-                ._generation = _generation
+                ._generation = _generation,
+                ._worldId = worldId
             };
         }
         const auto nextEntityId = this->_entities.size();
@@ -37,12 +38,12 @@ namespace cgems::ecs::entity {
         if (!this->hasEntity(entityId)) {
             return false;
         }
+        this->_freeIndices.emplace_back(entityId._index);
         {
             auto& [_generation, _active] = this->_entities[entityId._index];
             _active = false;
             _generation++;
         }
-        this->_freeIndices.emplace_back(entityId._index);
         return true;
     }
 

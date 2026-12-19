@@ -7,7 +7,7 @@
 namespace cgems::ecs::storage {
     template<registry::ECSComponent T>
     void CGemsComponentStorage<T>::validateReplacementFrom(IComponentStorage& source, std::size_t sourceIndex) {
-        CGemsComponentStorage* moveFrom = dynamic_cast<CGemsComponentStorage*>(&source);
+        auto* moveFrom = dynamic_cast<CGemsComponentStorage*>(&source);
         if (moveFrom == nullptr) {
             throw exc::CGemsException("Incompatible component storage type");
         }
@@ -21,7 +21,7 @@ namespace cgems::ecs::storage {
 
     template<registry::ECSComponent T>
     void CGemsComponentStorage<T>::replaceBackFrom(IComponentStorage& source, std::size_t sourceIndex) noexcept {
-        CGemsComponentStorage* moveFrom = dynamic_cast<CGemsComponentStorage*>(&source);
+        auto* moveFrom = dynamic_cast<CGemsComponentStorage*>(&source);
         if (moveFrom == nullptr) {
             return;
         }

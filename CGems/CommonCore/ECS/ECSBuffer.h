@@ -4,7 +4,12 @@
 
 #pragma once
 
+#include "ECSComponent.h"
 #include "ECSEntity.h"
+
+namespace cgems::ecs::world {
+    class CGemsECSWorld;
+}
 
 namespace cgems::ecs::buffer {
     class CGemsECSCommandBuffer;
@@ -82,7 +87,12 @@ namespace cgems::ecs::buffer {
                 ._index = this->_deferredEntities.size()
             };
             this->_deferredEntities.emplace_back(std::nullopt);
-            this->_commands.push_back(std::make_unique<CreateEntityCommand>(deferredID));
+            try {
+                this->_commands.push_back(std::make_unique<CreateEntityCommand>(deferredID));
+            } catch (...) {
+                this->_deferredEntities.pop_back();
+                throw;
+            }
             return deferredID;
         }
 
@@ -116,8 +126,14 @@ namespace cgems::ecs::buffer {
         }
 
         void execute() {
-            for (const auto& command : this->_commands) {
-                command->execute(this->_world, *this);
+            auto it = this->_commands.begin();
+            try {
+                for (; it != this->_commands.end(); ++it) {
+                    (*it)->execute(this->_world, *this);
+                }
+            } catch (...) {
+                this->_commands.erase(this->_commands.begin(), it);
+                throw;
             }
             this->_commands.clear();
             this->_deferredEntities.clear();
@@ -125,6 +141,7 @@ namespace cgems::ecs::buffer {
 
         void clear() noexcept {
             this->_commands.clear();
+            this->_deferredEntities.clear();
         }
 
         [[nodiscard]]
@@ -145,5 +162,3 @@ namespace cgems::ecs::buffer {
         std::vector<std::optional<entity::EntityID>> _deferredEntities;
     };
 }
-
-#include "ECSBuffer.tpp"

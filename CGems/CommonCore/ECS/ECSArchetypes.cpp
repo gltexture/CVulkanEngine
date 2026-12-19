@@ -4,6 +4,12 @@
 
 #include "ECSArchetypes.h"
 
+#include <ranges>
+
+#include "ECSEntity.h"
+#include "ECSRegistry.h"
+#include "ECSStorage.h"
+
 #include "CommonCore/Utility/Exceptions.h"
 #include "CommonCore/Utility/Logging.inl"
 
@@ -18,24 +24,21 @@ namespace cgems::ecs::archetype {
 
     ArchetypeEntityIndex CGemsArchetype::addEntity(const entity::EntityIndex entity) {
         const ArchetypeEntityIndex index = this->_entities.size();
-        std::size_t addedStorages = 0;
+        std::vector<storage::IComponentStorage*> addedStorages;
+        addedStorages.reserve(this->_storages.size());
         try {
             for (auto& componentStorage : this->_storages) {
-                if (componentStorage != nullptr) {
-                    componentStorage->emplaceDefault();
-                    ++addedStorages;
+                if (componentStorage == nullptr) {
+                    continue;
                 }
+                componentStorage->emplaceDefault();
+                addedStorages.emplace_back(componentStorage.get());
             }
             this->_entities.push_back(entity);
-        } catch (...) {
-            if (this->_entities.size() > index) {
-                this->_entities.pop_back();
-            }
-            for (auto it = this->_storages.rbegin(); it != this->_storages.rend() && addedStorages > 0; ++it) {
-                if (*it != nullptr) {
-                    (*it)->eraseSwap(index);
-                    --addedStorages;
-                }
+        }
+        catch (...) {
+            for (const auto & addedStorage : std::views::reverse(addedStorages)) {
+                addedStorage->eraseSwap(index);
             }
             throw;
         }
@@ -47,8 +50,7 @@ namespace cgems::ecs::archetype {
             return std::nullopt;
         }
         MovedEntityData movedEntityData {};
-        const ArchetypeEntityIndex lastIndex = this->_entities.size() - 1;
-        if (index != lastIndex) {
+        if (const ArchetypeEntityIndex lastIndex = this->_entities.size() - 1; index != lastIndex) {
             const entity::EntityIndex lastEntity = this->_entities.back();
             this->_entities[index] = lastEntity;
             movedEntityData = {lastEntity, index};

@@ -3,6 +3,7 @@
 //
 
 #include "ECSWorld.h"
+#include "ECSBuffer.tpp"
 
 #include "CommonCore/Utility/Exceptions.h"
 
@@ -28,6 +29,7 @@ namespace cgems::ecs::world {
             if (archetype != nullptr && archetypeEntityIndex != std::nullopt) {
                 archetype->removeEntity(*archetypeEntityIndex);
             }
+            this->_entityManager.reserveFreeIndex();
             this->_entityManager.removeEntity(entityId);
             throw;
         }
@@ -60,6 +62,7 @@ namespace cgems::ecs::world {
                 throw exc::CGemsException("Moved entity location is inconsistent");
             }
         }
+        this->_entityManager.reserveFreeIndex();
         archetype->removeEntity(archetypeEntityIndex);
         this->_entityLocations.erase(entityIt);
         this->_entityManager.removeEntity(entityID);

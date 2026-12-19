@@ -4,7 +4,5 @@
 
 #include <stdexcept>
 
-#include "ECSStorage.h"
-
 namespace cgems::ecs::storage {
 }

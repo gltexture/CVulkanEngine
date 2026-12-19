@@ -5,9 +5,8 @@
 
 #include "ECSArchetypes.h"
 #include "ECSBuffer.h"
-#include "ECSEntity.h"
+#include "ECSComponent.h"
 #include "ECSQuery.h"
-#include "ECSStorage.h"
 
 namespace cgems::ecs::entity {
     struct EntityID;
@@ -59,7 +58,7 @@ namespace cgems::ecs::world {
         [[nodiscard]] const Component* getComponent(const entity::EntityID& entityID) const;
 
         template<typename... Filters>
-        [[nodiscard]] query::CGemsECSQuery<Filters...> query();
+        [[nodiscard]] query::CGemsECSQuery<Filters...>& query();
 
         template<registry::ECSComponent... Components>
         requires registry::ECSUniqueObjects<Components...>::value

@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include <functional>
 #include <filesystem>
+#include <functional>
 
 namespace cgems::system {
 #define CLASS_NO_COPY(Type) \

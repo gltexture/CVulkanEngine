@@ -4,6 +4,8 @@
 
 #include "ECSRegistry.h"
 
+#include "ECSComponent.h"
+
 namespace cgems::ecs::registry {
     std::optional<ComponentTypeID> CGemsComponentsRegistry::getTypeID(const ComponentGUID guid) const {
         if (const auto it = this->_guidToID.find(guid); it != this->_guidToID.end()) {

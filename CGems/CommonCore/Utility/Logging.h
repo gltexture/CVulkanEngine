@@ -1,8 +1,8 @@
 #pragma once
 
 #include <filesystem>
-#include <string>
 #include <stacktrace>
+#include <string>
 
 namespace cgems::log {
     template<typename... Args>

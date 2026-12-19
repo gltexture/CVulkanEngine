@@ -5,15 +5,22 @@
 #pragma once
 
 #include "ECSArchetypes.h"
-#include "ECSRegistry.h"
+#include "ECSComponent.h"
+
+#include "CommonCore/Utility/Exceptions.h"
+#include "CommonCore/Utility/System.h"
+
+namespace cgems::ecs::registry {
+    class CGemsComponentsRegistry;
+}
 
 namespace cgems::ecs::query {
     class ECSOperationGuard {
     public:
         explicit ECSOperationGuard(bool& blockOperation) : _blockOperation(blockOperation) {
-           // if (this->_blockOperation) {
-           //     throw exc::CGemsException("ECS World is already locked");
-           // }
+            if (this->_blockOperation) {
+                throw exc::CGemsException("ECS World is already locked");
+            }
             this->_blockOperation = true;
         }
         ~ECSOperationGuard() {
@@ -112,6 +119,7 @@ namespace cgems::ecs::query {
         static constexpr auto Kind = QueryFilterKind::Required;
 
         using ComponentType = Component;
+        using AccessType = void;
     };
 
     template<registry::ECSComponent Component>
@@ -120,6 +128,7 @@ namespace cgems::ecs::query {
         static constexpr auto Kind = QueryFilterKind::Excluded;
 
         using ComponentType = Component;
+        using AccessType = void;
     };
 
     template<registry::ECSComponent... Components>
@@ -130,6 +139,7 @@ namespace cgems::ecs::query {
         static constexpr auto Kind = QueryFilterKind::AnyOf;
 
         using ComponentsTypes = std::tuple<Components...>;
+        using AccessType = void;
     };
 
     template<registry::ECSComponent Component>
@@ -314,7 +324,7 @@ namespace cgems::ecs::query {
 
     template<typename Component, typename... Types>
     struct ECSComponentContainsInCheck<Component, std::tuple<Types...>>
-        : std::bool_constant<(std::is_same_v<Component, Types> || ...)> {};
+        : std::bool_constant<(std::is_same_v<Component, std::remove_cvref_t<Types>> || ...)> {};
 
     class CGemsQueryDescriptorBuilder {
     public:
@@ -372,7 +382,7 @@ namespace cgems::ecs::query {
 
     class ICGemsQuery {
     public:
-        virtual ~ICGemsQuery() = 0;
+        virtual ~ICGemsQuery() = default;
         QueryGeneration _generation {};
     };
 
@@ -402,7 +412,7 @@ namespace cgems::ecs::query {
         CLASS_NO_COPY_NO_MOVE(CGemsECSQueryManager);
 
         template<ECSQueryFilter... Filters>
-        ICGemsQuery& query(bool& blockOperationInWorld);
+        CGemsECSQuery<Filters...>& query(bool& blockOperationInWorld);
 
         template<typename... AccessTypes>
         std::vector<registry::ComponentTypeID> getComponentTypeIDs(const std::tuple<AccessTypes...>&) const;

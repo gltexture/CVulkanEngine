@@ -19,12 +19,16 @@ namespace cgems::ecs::registry {
         return static_cast<ComponentFlags>(static_cast<std::uint32_t>(lhs) | static_cast<std::uint32_t>(rhs));
     }
 
-    [[nodiscard]] constexpr ComponentFlags operator&(ComponentFlags lhs,ComponentFlags rhs) noexcept {
+    constexpr ComponentFlags operator&(ComponentFlags lhs,ComponentFlags rhs) noexcept {
         return static_cast<ComponentFlags>(static_cast<std::uint32_t>(lhs) &static_cast<std::uint32_t>(rhs));
     }
 
-    [[nodiscard]] constexpr ComponentFlags operator~(ComponentFlags flags) noexcept {
+    constexpr ComponentFlags operator~(ComponentFlags flags) noexcept {
         return static_cast<ComponentFlags>(~static_cast<std::uint32_t>(flags));
+    }
+
+    constexpr ComponentFlags& operator^=(ComponentFlags& lhs, const ComponentFlags rhs) noexcept {
+        return lhs = static_cast<ComponentFlags>(static_cast<uint32_t>(lhs) ^ static_cast<uint32_t>(rhs));
     }
 
     constexpr ComponentFlags& operator|=(ComponentFlags& lhs, const ComponentFlags rhs) noexcept {
@@ -34,6 +38,7 @@ namespace cgems::ecs::registry {
     constexpr ComponentFlags& operator&=(ComponentFlags& lhs, const ComponentFlags rhs) noexcept {
         return lhs = lhs & rhs;
     }
+
 
     [[nodiscard]] constexpr bool isEmpty(const ComponentFlags flags) noexcept {
         return flags == ComponentFlags::None;

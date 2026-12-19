@@ -8,6 +8,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(FetchContent)
+include(CTest)
+
+option(CGEMS_BUILD_TESTS "Build CGems tests" ${BUILD_TESTING})
 
 set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
@@ -26,6 +29,15 @@ set(TARGET_UNIT_TESTS OFF CACHE BOOL "" FORCE)
 set(TARGET_SAMPLES OFF CACHE BOOL "" FORCE)
 set(TARGET_PERFORMANCE_TEST OFF CACHE BOOL "" FORCE)
 set(TARGET_VIEWER OFF CACHE BOOL "" FORCE)
+
+if(CGEMS_BUILD_TESTS)
+FetchContent_Declare(
+        googletest
+        GIT_REPOSITORY https://github.com/google/googletest
+        GIT_TAG v1.18.0
+        GIT_SHALLOW TRUE
+)
+endif()
 
 FetchContent_Declare(
         glm
@@ -143,6 +155,12 @@ FetchContent_MakeAvailable(
         fmt
 )
 
+if(CGEMS_BUILD_TESTS)
+    FetchContent_MakeAvailable(
+            googletest
+    )
+endif()
+
 add_library(imgui STATIC
         ${imgui_SOURCE_DIR}/imgui.cpp
         ${imgui_SOURCE_DIR}/imgui_draw.cpp
@@ -254,6 +272,7 @@ add_library(cgems_common_core STATIC
         CGems/CommonCore/ECS/ECSQuery.tpp
         CGems/CommonCore/ECS/ECSBuffer.cpp
         CGems/CommonCore/ECS/ECSBuffer.h
+        CGems/CommonCore/ECS/ECSComponent.h
 )
 
 add_library(CGems::CommonCore ALIAS cgems_common_core)
@@ -492,3 +511,30 @@ add_executable(server_app
 target_link_libraries(server_app PRIVATE
         CGems::ServerCore
 )
+
+
+# Test
+# Auto Tests
+if(CGEMS_BUILD_TESTS)
+    enable_testing()
+
+    add_executable(cgems_common_auto_test
+            CGems/AutoTest/ECSTests/WorldTests.cpp
+            CGems/AutoTest/ECSTests/WorldExceptionTests.cpp
+    )
+
+    target_link_libraries(cgems_common_auto_test
+            PRIVATE
+            CGems::CommonCore
+            GTest::gtest_main
+    )
+
+    target_include_directories(cgems_common_auto_test
+            PRIVATE
+            ${PROJECT_SOURCE_DIR}/CGems
+            ${PROJECT_SOURCE_DIR}/libs
+    )
+
+    include(GoogleTest)
+    gtest_discover_tests(cgems_common_auto_test)
+endif()

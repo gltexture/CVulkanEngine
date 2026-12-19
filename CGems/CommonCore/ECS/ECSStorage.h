@@ -4,10 +4,9 @@
 
 #pragma once
 
-#include <vector>
 #include <utility>
+#include <vector>
 
-#include "ECSRegistry.h"
 #include "CommonCore/Utility/Exceptions.h"
 
 namespace cgems::ecs::storage {
@@ -41,9 +40,6 @@ namespace cgems::ecs::storage {
         CLASS_NO_COPY_NO_MOVEASSIGN(CGemsComponentStorage);
 
         void replaceBack(T&& component) noexcept {
-            if (this->_data.empty()) {
-                throw exc::CGemsException("Component storage is empty");
-            }
             this->_data.back() = std::move(component);
         }
 
@@ -61,18 +57,18 @@ namespace cgems::ecs::storage {
         }
 
         T& at(std::size_t index) noexcept {
-            return &this->_data[index];
+            return this->_data[index];
         }
 
         const T& at(std::size_t index) const noexcept {
-            return &this->_data[index];
+            return this->_data[index];
         }
 
         void* dataAt(std::size_t index) noexcept override {
             return &this->_data[index];
         }
 
-        const void* dataAt(std::size_t index) const noexcept override {
+        [[nodiscard]] const void* dataAt(std::size_t index) const noexcept override {
             return &this->_data[index];
         }
 
