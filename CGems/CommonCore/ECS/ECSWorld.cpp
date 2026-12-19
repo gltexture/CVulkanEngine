@@ -14,18 +14,28 @@ namespace cgems::ecs::world {
         archetype::CGemsArchetype* archetype = nullptr;
         std::optional<archetype::ArchetypeEntityIndex> archetypeEntityIndex {};
         try {
+            {
+                this->checkFailurePoint(failure_point::AFTER_ENTITY_MANAGER_CREATE);
+            }
             archetype = &this->_archetypesManager.getOrCreate(archetype::ArchetypeSignature{});
             archetypeEntityIndex = archetype->addEntity(entityId._index);
+            {
+                this->checkFailurePoint(failure_point::AFTER_ARCHETYPE_ADD);
+            }
             const auto [it, inserted] = this->_entityLocations.emplace(entityId._index,
                 EntityLocation {
                     ._archetype = archetype,
                     ._archetypeEntityIndex = *archetypeEntityIndex
                 }
             );
+            {
+                this->checkFailurePoint(failure_point::AFTER_ENTITY_LOCATION_INSERT);
+            }
             if (!inserted) {
                 throw exc::CGemsException("Entity location already exists in world {}, entityId: {}", this->_worldID, entityId._index);
             }
         } catch (...) {
+            this->_entityLocations.erase(entityId._index);
             if (archetype != nullptr && archetypeEntityIndex != std::nullopt) {
                 archetype->removeEntity(*archetypeEntityIndex);
             }

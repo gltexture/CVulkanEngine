@@ -215,6 +215,12 @@ function(configure_engine_target target)
             GLM_ENABLE_EXPERIMENTAL
     )
 
+    if(CGEMS_BUILD_TESTS)
+        target_compile_definitions(${target} PUBLIC
+                CGEMS_BUILD_TESTS
+        )
+    endif()
+
     target_compile_options(${target} PRIVATE
             $<$<AND:$<CONFIG:Release>,$<CXX_COMPILER_ID:GNU,Clang>>:-O3>
             $<$<AND:$<CONFIG:Release>,$<CXX_COMPILER_ID:GNU,Clang>>:-g>
@@ -273,6 +279,7 @@ add_library(cgems_common_core STATIC
         CGems/CommonCore/ECS/ECSBuffer.cpp
         CGems/CommonCore/ECS/ECSBuffer.h
         CGems/CommonCore/ECS/ECSComponent.h
+        CGems/CommonCore/ECS/ECSTestFailurePoints.h
 )
 
 add_library(CGems::CommonCore ALIAS cgems_common_core)
@@ -512,7 +519,6 @@ target_link_libraries(server_app PRIVATE
         CGems::ServerCore
 )
 
-
 # Test
 # Auto Tests
 if(CGEMS_BUILD_TESTS)
@@ -521,6 +527,8 @@ if(CGEMS_BUILD_TESTS)
     add_executable(cgems_common_auto_test
             CGems/AutoTest/ECSTests/WorldTests.cpp
             CGems/AutoTest/ECSTests/WorldExceptionTests.cpp
+            CGems/AutoTest/ECSTests/EntityComponentsTest.cpp
+            CGems/AutoTest/ECSTests/ComponentsRegistryTest.cpp
     )
 
     target_link_libraries(cgems_common_auto_test

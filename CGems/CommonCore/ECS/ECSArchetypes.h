@@ -70,6 +70,10 @@ namespace cgems::ecs::archetype {
         }
 
     private:
+#ifdef CGEMS_BUILD_TESTS
+        friend class world::ECSWorldExceptionTests;
+#endif
+        
         template<typename ReadTypes, typename WriteTypes>
         friend class query::CGemsECSQueryContext;
 
@@ -114,6 +118,10 @@ namespace cgems::ecs::archetype {
         }
 
     private:
+#ifdef CGEMS_BUILD_TESTS
+        friend class world::ECSWorldExceptionTests;
+#endif
+
         const registry::CGemsComponentsRegistry& _componentsRegistry;
         std::unordered_map<ArchetypeSignature, std::unique_ptr<CGemsArchetype>, ArchetypeSignatureHash> _archetypes;
 

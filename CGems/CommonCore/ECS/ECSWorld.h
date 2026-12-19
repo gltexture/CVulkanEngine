@@ -7,6 +7,7 @@
 #include "ECSBuffer.h"
 #include "ECSComponent.h"
 #include "ECSQuery.h"
+#include "ECSTestFailurePoints.h"
 
 namespace cgems::ecs::entity {
     struct EntityID;
@@ -75,7 +76,23 @@ namespace cgems::ecs::world {
         void serialize(registry::BinaryWriter& writer) const;
         void deserialize(registry::BinaryReader& reader);
 
+#ifdef CGEMS_BUILD_TESTS
+        ECSAutoTestFailurePoint _failurePoint{0};
+#endif
+
+        void checkFailurePoint(const ECSAutoTestFailurePoint point) {
+#ifdef CGEMS_BUILD_TESTS
+            if (this->_failurePoint == point) {
+                this->_failurePoint = 0;
+                throw std::runtime_error("Injected ECS failure");
+            }
+#endif
+        }
+
     private :
+#ifdef CGEMS_BUILD_TESTS
+        friend class ECSWorldExceptionTests;
+#endif
         friend class CGemsECSWorldsFactory;
 
         explicit CGemsECSWorld(const WorldID worldID)

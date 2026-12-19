@@ -8,6 +8,12 @@
 
 #include "CommonCore/Utility/System.h"
 
+#ifdef CGEMS_BUILD_TESTS
+namespace cgems::ecs::world {
+    class ECSWorldExceptionTests;
+}
+#endif
+
 namespace cgems::ecs::entity {
     using EntityIndex = std::size_t;
 
@@ -30,12 +36,20 @@ namespace cgems::ecs::entity {
             this->_freeIndices.reserve(this->_freeIndices.size() + 1);
         }
 
+        [[nodiscard]] size_t size() const noexcept {
+            return this->_entities.size();
+        }
+
         EntityID createEntity(std::size_t worldId);
         bool removeEntity(const EntityID& entityId);
 
-        bool hasEntity(const EntityID& entityId) const noexcept;
+        [[nodiscard]] bool hasEntity(const EntityID& entityId) const noexcept;
 
     private:
+#ifdef CGEMS_BUILD_TESTS
+        friend class world::ECSWorldExceptionTests;
+#endif
+
         struct EntityRecord {
             std::uint32_t _generation {};
             bool _active {};
