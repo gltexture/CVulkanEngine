@@ -15,6 +15,40 @@
 
 using namespace cgems::ecs;
 
+namespace {
+    namespace {
+        struct Position {
+            float x{};
+            float y{};
+            bool operator==(const Position&) const = default;
+        };
+    }
+
+    namespace {
+        struct Velocity {
+            float x{};
+            float y{};
+            bool operator==(const Velocity&) const = default;
+        };
+    }
+}
+
+namespace cgems::ecs::registry {
+    template<>
+    struct ComponentTraits<Position> {
+        static constexpr ComponentGUID ID = 1001;
+        static constexpr ComponentVersion VERSION = 1;
+        static constexpr ComponentFlags FLAGS{};
+    };
+
+    template<>
+    struct ComponentTraits<Velocity> {
+        static constexpr ComponentGUID ID = 1002;
+        static constexpr ComponentVersion VERSION = 1;
+        static constexpr ComponentFlags FLAGS{};
+    };
+}
+
 namespace cgems::ecs::world {
 
     class ECSWorldExceptionTests : public testing::Test {
@@ -282,9 +316,7 @@ namespace cgems::ecs::world {
         std::vector<entity::EntityID> entities;
         entities.reserve(ENTITY_COUNT);
         for (std::size_t i = 0; i < ENTITY_COUNT; ++i) {
-            ASSERT_NO_THROW({
-                entities.emplace_back(world->createEntity());
-            });
+            ASSERT_NO_THROW({entities.emplace_back(world->createEntity());});
         }
         EXPECT_EQ(entityLocationCount(), ENTITY_COUNT);
         EXPECT_EQ(activeEntityCount(), ENTITY_COUNT);
@@ -297,5 +329,90 @@ namespace cgems::ecs::world {
             EXPECT_TRUE(world->destroyEntity(entityID));
         }
         expectWorldIsEmpty();
+    }
+
+    TEST_F(ECSWorldExceptionTests, AddComponentRollsBackAfterDestinationValidationFailure) {
+        world->registerComponent<Position>();
+        world->registerComponent<Velocity>();
+        const auto entityID = world->createEntity();
+        world->addComponent<Position>(entityID) = {10.0f, 20.0f};
+        world->_failurePoint = failure_point::AFTER_DESTINATION_VALIDATION;
+        EXPECT_THROW(world->addComponent<Velocity>(entityID), std::exception);
+        ASSERT_NE(world->getComponent<Position>(entityID), nullptr);
+        EXPECT_EQ(*world->getComponent<Position>(entityID), (Position{10.0f, 20.0f}));
+        EXPECT_EQ(world->getComponent<Velocity>(entityID), nullptr);
+        expectWorldIsConsistent();
+    }
+
+    TEST_F(ECSWorldExceptionTests, RemoveComponentRollsBackAfterDestinationValidationFailure) {
+        world->registerComponent<Position>();
+        world->registerComponent<Velocity>();
+        const auto entityID = world->createEntity();
+        world->addComponent<Position>(entityID) = {10.0f, 20.0f};
+        world->addComponent<Velocity>(entityID) = {3.0f, 4.0f};
+        world->_failurePoint = failure_point::AFTER_DESTINATION_VALIDATION;
+        EXPECT_THROW(world->removeComponent<Velocity>(entityID), std::exception);
+        ASSERT_NE(world->getComponent<Position>(entityID), nullptr);
+        ASSERT_NE(world->getComponent<Velocity>(entityID), nullptr);
+        EXPECT_EQ(*world->getComponent<Position>(entityID), (Position{10.0f, 20.0f}));
+        EXPECT_EQ(*world->getComponent<Velocity>(entityID), (Velocity{3.0f, 4.0f}));
+        expectWorldIsConsistent();
+    }
+
+    TEST_F(ECSWorldExceptionTests, AddComponentRollsBackAfterComponentMigrationFailure) {
+        world->registerComponent<Position>();
+        world->registerComponent<Velocity>();
+        const auto entityID = world->createEntity();
+        world->addComponent<Position>(entityID) = {10.0f, 20.0f};
+        world->_failurePoint = failure_point::AFTER_COMPONENT_MIGRATION;
+        EXPECT_THROW(world->addComponent<Velocity>(entityID), std::exception);
+        ASSERT_NE(world->getComponent<Position>(entityID), nullptr);
+        EXPECT_EQ(*world->getComponent<Position>(entityID), (Position{10.0f, 20.0f}));
+        EXPECT_EQ(world->getComponent<Velocity>(entityID), nullptr);
+        expectWorldIsConsistent();
+    }
+
+    TEST_F(ECSWorldExceptionTests, RemoveComponentRollsBackAfterComponentMigrationFailure) {
+        world->registerComponent<Position>();
+        world->registerComponent<Velocity>();
+        const auto entityID = world->createEntity();
+        world->addComponent<Position>(entityID) = {10.0f, 20.0f};
+        world->addComponent<Velocity>(entityID) = {3.0f, 4.0f};
+        world->_failurePoint = failure_point::AFTER_COMPONENT_MIGRATION;
+        EXPECT_THROW(world->removeComponent<Velocity>(entityID), std::exception);
+        ASSERT_NE(world->getComponent<Position>(entityID), nullptr);
+        ASSERT_NE(world->getComponent<Velocity>(entityID), nullptr);
+        EXPECT_EQ(*world->getComponent<Position>(entityID), (Position{10.0f, 20.0f}));
+        EXPECT_EQ(*world->getComponent<Velocity>(entityID), (Velocity{3.0f, 4.0f}));
+        expectWorldIsConsistent();
+    }
+
+    TEST_F(ECSWorldExceptionTests, AddComponentRollsBackAfterDestinationAddFailure) {
+        world->registerComponent<Position>();
+        world->registerComponent<Velocity>();
+        const auto entityID = world->createEntity();
+        auto& position = world->addComponent<Position>(entityID);
+        position = {.x = 10.0f, .y = 20.0f};
+        world->_failurePoint = failure_point::AFTER_DESTINATION_ADD;
+        EXPECT_THROW(world->addComponent<Velocity>(entityID), std::exception);
+        ASSERT_NE(world->getComponent<Position>(entityID), nullptr);
+        EXPECT_EQ(*world->getComponent<Position>(entityID), (Position{10.0f, 20.0f}));
+        EXPECT_EQ(world->getComponent<Velocity>(entityID), nullptr);
+        expectWorldIsConsistent();
+    }
+
+    TEST_F(ECSWorldExceptionTests, RemoveComponentRollsBackAfterDestinationAddFailure) {
+        world->registerComponent<Position>();
+        world->registerComponent<Velocity>();
+        const auto entityID = world->createEntity();
+        world->addComponent<Position>(entityID) = {10.0f, 20.0f};
+        world->addComponent<Velocity>(entityID) = {3.0f, 4.0f};
+        world->_failurePoint = failure_point::AFTER_DESTINATION_ADD;
+        EXPECT_THROW(world->removeComponent<Velocity>(entityID), std::exception);
+        ASSERT_NE(world->getComponent<Position>(entityID), nullptr);
+        ASSERT_NE(world->getComponent<Velocity>(entityID), nullptr);
+        EXPECT_EQ(*world->getComponent<Position>(entityID), (Position{10.0f, 20.0f}));
+        EXPECT_EQ(*world->getComponent<Velocity>(entityID), (Velocity{3.0f, 4.0f}));
+        expectWorldIsConsistent();
     }
 }

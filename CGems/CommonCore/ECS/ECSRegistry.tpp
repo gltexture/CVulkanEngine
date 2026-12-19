@@ -5,6 +5,7 @@
 #pragma once
 
 #include "ECSStorage.h"
+#include "ECSTestFailurePoints.h"
 #include "CommonCore/Utility/Exceptions.h"
 
 namespace cgems::ecs::registry {
@@ -43,7 +44,10 @@ namespace cgems::ecs::registry {
         });
 
         try {
-            this->_guidToID.emplace(guid, typeID);
+            this->checkFailurePoint(failure_point::AFTER_META_INSERT);
+            if (const auto [it, inserted] = this->_guidToID.emplace(guid, typeID); !inserted) {
+                throw exc::CGemsException("Component GUID is already registered!");
+            }
         } catch (...) {
             this->_components.pop_back();
             throw;
@@ -60,10 +64,13 @@ namespace cgems::ecs::registry {
         const ComponentTypeID id = this->_nextTypeID;
         this->registerComponentMeta<Component>(id);
         try {
+            this->checkFailurePoint(failure_point::AFTER_REGISTER_TYPE);
             if (const auto [it, inserted] = this->_typeToID.emplace(typeID, id); !inserted) {
                 throw exc::CGemsException("Component type is already registered!");
             }
+            this->checkFailurePoint(failure_point::AFTER_REG_ID);
         } catch (...) {
+            this->_typeToID.erase(typeID);
             this->_guidToID.erase(ComponentTraits<Component>::ID);
             this->_components.pop_back();
             throw;

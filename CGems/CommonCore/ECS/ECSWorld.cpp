@@ -141,16 +141,18 @@ namespace cgems::ecs::world {
 
         const archetype::ArchetypeEntityIndex destinationIndex = destination.addEntity(sourceEntityIndex);
         try {
+            this->checkFailurePoint(failure_point::AFTER_DESTINATION_ADD);
             for (const auto& [sourceStorage, destinationStorage] : sharedStorages) {
                 destinationStorage->validateReplacementFrom(*sourceStorage, sourceIndex);
             }
+            this->checkFailurePoint(failure_point::AFTER_DESTINATION_VALIDATION);
+            for (const auto& [sourceStorage, destinationStorage] : sharedStorages) {
+                destinationStorage->replaceBackFrom(*sourceStorage, sourceIndex);
+            }
+            this->checkFailurePoint(failure_point::AFTER_COMPONENT_MIGRATION);
         } catch (...) {
             destination.removeEntity(destinationIndex);
             throw;
-        }
-
-        for (const auto& [sourceStorage, destinationStorage] : sharedStorages) {
-            destinationStorage->replaceBackFrom(*sourceStorage, sourceIndex);
         }
         if (const archetype::MovedEntityData movedEntityData = source.removeEntity(sourceIndex); movedEntityData.has_value()) {
             movedIt->second._archetypeEntityIndex = movedEntityData->second;

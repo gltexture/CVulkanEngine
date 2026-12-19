@@ -7,6 +7,7 @@
 #include "ClientCore/Render/GLFW/GLFWWindow.h"
 #include "ClientAPI/Input/Input.h"
 #include "ClientCore/ClientAPIBridge.h"
+#include "CommonCore/Utility/Exceptions.h"
 
 namespace cgems::client::input {
     namespace {
@@ -136,11 +137,11 @@ namespace cgems::client::input {
 
     CGemsGlfwInputAdapter::CGemsGlfwInputAdapter(GLFWwindow* window, CGemsInput& input) : _window(window), _input(input) {
         if (_window == nullptr) {
-            throw std::invalid_argument("CGemsGlfwInputAdapter: GLFWwindow is null");
+            throw exc::CGemsException("CGemsGlfwInputAdapter: GLFWwindow is null");
         }
 
         if (InputAdapters.contains(_window)) {
-            throw std::runtime_error("CGemsGlfwInputAdapter: window already has an input adapter");
+            throw exc::CGemsException("CGemsGlfwInputAdapter: window already has an input adapter");
         }
 
         InputAdapters.emplace(_window, this);

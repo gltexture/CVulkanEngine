@@ -116,7 +116,7 @@ namespace cgems::physics {
     static CGemsPhysicsShape createShape(const T& settings) {
         auto result = settings.Create();
         if (result.HasError()) {
-            throw std::runtime_error(result.GetError().c_str());
+            throw exc::CGemsException(result.GetError().c_str());
         }
         return CGemsPhysicsShape(result.Get());
     }

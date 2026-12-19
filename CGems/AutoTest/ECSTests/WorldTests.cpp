@@ -218,7 +218,7 @@ TEST_F(ECSWorldTests, StressDestroyInReverseOrder) {
     for (std::size_t i = 0; i < ENTITY_COUNT; ++i) {
         entities.emplace_back(world->createEntity());
     }
-    for (auto & entitie : std::views::reverse(entities)) {
+    for (auto& entitie : std::views::reverse(entities)) {
         ASSERT_TRUE(world->destroyEntity(entitie));
     }
     for (const auto& entityID : entities) {

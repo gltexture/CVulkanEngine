@@ -14,6 +14,8 @@
 #include <unordered_map>
 
 #include "ECSComponent.h"
+#include "ECSTestFailurePoints.h"
+#include "CommonCore/Utility/Exceptions.h"
 #include "CommonCore/Utility/System.h"
 
 namespace cgems::ecs::storage {
@@ -52,7 +54,24 @@ namespace cgems::ecs::registry {
 
         [[nodiscard]] const ComponentMeta* getMetaGUID(ComponentGUID guid) const;
 
+#ifdef CGEMS_BUILD_TESTS
+        ECSAutoTestFailurePoint _failurePoint{0};
+#endif
+
+        void checkFailurePoint(const ECSAutoTestFailurePoint point) {
+#ifdef CGEMS_BUILD_TESTS
+            if (this->_failurePoint == point) {
+                this->_failurePoint = 0;
+                throw exc::CGemsException("Injected ECS failure");
+            }
+#endif
+        }
+
     private:
+#ifdef CGEMS_BUILD_TESTS
+        friend class ECSRegistryTests;
+#endif
+
         template<ECSComponent Component>
         ComponentMeta& registerComponentMeta(ComponentTypeID typeID);
 

@@ -84,7 +84,7 @@ namespace cgems::ecs::world {
 #ifdef CGEMS_BUILD_TESTS
             if (this->_failurePoint == point) {
                 this->_failurePoint = 0;
-                throw std::runtime_error("Injected ECS failure");
+                throw exc::CGemsException("Injected ECS failure");
             }
 #endif
         }

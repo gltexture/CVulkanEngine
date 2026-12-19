@@ -120,19 +120,44 @@ namespace cgems::ecs::archetype {
             archetype->addComponentStorage(typeID, std::move(componentStorage));
         }
         const auto& signatureRef = archetype->getSignature();
-        for (const registry::ComponentTypeID typeID : signatureRef) {
-            auto& archetypes = this->_componentArchetypes[typeID];
-            archetypes.reserve(archetypes.size() + 1);
-            this->_componentGenerations.try_emplace(typeID, 0);
+        std::vector<registry::ComponentTypeID> createdComponentLists;
+        std::vector<registry::ComponentTypeID> createdGenerations;
+        createdComponentLists.reserve(signatureRef.size());
+        createdGenerations.reserve(signatureRef.size());
+        decltype(this->_archetypes.begin()) archetypeIt;
+        try {
+            for (const registry::ComponentTypeID typeID : signatureRef) {
+                auto [componentIt, componentInserted] = this->_componentArchetypes.try_emplace(typeID);
+                if (componentInserted) {
+                    createdComponentLists.push_back(typeID);
+                }
+                componentIt->second.reserve(componentIt->second.size() + 1);
+                if (auto [generationIt, generationInserted] = this->_componentGenerations.try_emplace(typeID, 0); generationInserted) {
+                    createdGenerations.push_back(typeID);
+                }
+            }
+            auto [it, inserted] = this->_archetypes.try_emplace(signatureRef, std::move(archetype));
+            if (!inserted) {
+                for (const auto typeID : createdComponentLists) {
+                    this->_componentArchetypes.erase(typeID);
+                }
+                for (const auto typeID : createdGenerations) {
+                    this->_componentGenerations.erase(typeID);
+                }
+                return *it->second;
+            }
+            archetypeIt = it;
+        } catch (...) {
+            for (const auto typeID : createdComponentLists) {
+                this->_componentArchetypes.erase(typeID);
+            }
+            for (const auto typeID : createdGenerations) {
+                this->_componentGenerations.erase(typeID);
+            }
+            throw;
         }
-        auto [it, inserted] = this->_archetypes.try_emplace(
-            signatureRef,
-            std::move(archetype)
-        );
-        if (!inserted) {
-            return *it->second;
-        }
-        CGemsArchetype* const archetypePtr = it->second.get();
+
+        CGemsArchetype* const archetypePtr = archetypeIt->second.get();
         for (const registry::ComponentTypeID typeID : signatureRef) {
             this->_componentArchetypes.at(typeID).push_back(archetypePtr);
             ++this->_componentGenerations.at(typeID);
