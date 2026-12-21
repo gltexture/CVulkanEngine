@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include <atomic>
+#include <typeindex>
+
 #include "ECSArchetypes.h"
 #include "ECSComponent.h"
 
@@ -17,18 +20,18 @@ namespace cgems::ecs::registry {
 namespace cgems::ecs::query {
     class ECSOperationGuard {
     public:
-        explicit ECSOperationGuard(bool& blockOperation) : _blockOperation(blockOperation) {
-            if (this->_blockOperation) {
-                throw exc::CGemsException("ECS World is already locked");
-            }
-            this->_blockOperation = true;
+        explicit ECSOperationGuard(std::uint32_t& lockingCount) : _lockingCount(lockingCount) {
+            ++_lockingCount;
         }
+
         ~ECSOperationGuard() {
-            this->_blockOperation = false;
+            --_lockingCount;
         }
+
         CLASS_NO_COPY_NO_MOVE(ECSOperationGuard);
+
     private:
-        bool& _blockOperation;
+        std::uint32_t& _lockingCount;
     };
 
     template<registry::ECSComponent Component>
@@ -69,6 +72,13 @@ namespace cgems::ecs::query {
         bool operator==(const CGemsQueryDescriptor&) const = default;
     };
 
+    struct CGemsQueryCacheKey {
+        CGemsQueryDescriptor _descriptor;
+        std::type_index _queryType;
+
+        bool operator==(const CGemsQueryCacheKey&) const = default;
+    };
+
     struct QueryComponentAccessHash {
         std::size_t operator()(const QueryComponentAccess& access) const noexcept {
             std::size_t seed = std::hash<registry::ComponentTypeID>{}(access._typeID);
@@ -98,6 +108,15 @@ namespace cgems::ecs::query {
             for (const auto& t : descriptor._access) {
                 combine(QueryComponentAccessHash{}(t));
             }
+            return seed;
+        }
+    };
+
+    struct CGemsQueryCacheKeyHash {
+        std::size_t operator()(const CGemsQueryCacheKey& key) const noexcept {
+            std::size_t seed = CGemsQueryDescriptorHash{}(key._descriptor);
+            const auto hash = key._queryType.hash_code();
+            seed ^= hash + 0x9e3779b9 + (seed << 6) + (seed >> 2);
             return seed;
         }
     };
@@ -384,13 +403,24 @@ namespace cgems::ecs::query {
     public:
         virtual ~ICGemsQuery() = default;
         QueryGeneration _generation {};
+
+        [[nodiscard]] std::uint64_t getInstanceID() const noexcept {
+            return _instanceID;
+        }
+
+    private:
+        inline static std::atomic_uint64_t _nextInstanceID{0};
+
+        const std::uint64_t _instanceID {
+            _nextInstanceID.fetch_add(1, std::memory_order_relaxed)
+        };
     };
 
     template<ECSQueryFilter... Filters>
     class CGemsECSQuery : public ICGemsQuery {
     public:
-        CGemsECSQuery(std::vector<archetype::CGemsArchetype*>&& archetypes, const registry::CGemsComponentsRegistry& componentsRegistry, bool& blockOperationInWorld)
-            : _blockOperationInWorld(blockOperationInWorld), _componentsRegistry(componentsRegistry), _archetypes(std::move(archetypes)) {}
+        CGemsECSQuery(std::vector<archetype::CGemsArchetype*>&& archetypes, const registry::CGemsComponentsRegistry& componentsRegistry, std::uint32_t& lockingCount)
+            : _lockingCount(lockingCount), _componentsRegistry(componentsRegistry), _archetypes(std::move(archetypes)) {}
         ~CGemsECSQuery() override = default;
 
         CLASS_NO_COPY_NO_MOVEASSIGN(CGemsECSQuery);
@@ -399,7 +429,7 @@ namespace cgems::ecs::query {
         void forEach(Function&& function);
 
     private:
-         bool& _blockOperationInWorld;
+        std::uint32_t& _lockingCount;
         const registry::CGemsComponentsRegistry& _componentsRegistry;
         std::vector<archetype::CGemsArchetype*> _archetypes;
     };
@@ -412,7 +442,7 @@ namespace cgems::ecs::query {
         CLASS_NO_COPY_NO_MOVE(CGemsECSQueryManager);
 
         template<ECSQueryFilter... Filters>
-        CGemsECSQuery<Filters...>& query(bool& blockOperationInWorld);
+        CGemsECSQuery<Filters...>& query(uint32_t& lockingCount);
 
         template<typename... AccessTypes>
         std::vector<registry::ComponentTypeID> getComponentTypeIDs(const std::tuple<AccessTypes...>&) const;
@@ -423,7 +453,7 @@ namespace cgems::ecs::query {
 
         const archetype::CGemsArchetypesManager& _archetypesManager;
         const registry::CGemsComponentsRegistry& _componentsRegistry;
-        std::unordered_map<CGemsQueryDescriptor, std::unique_ptr<ICGemsQuery>, CGemsQueryDescriptorHash> _cache;
+        std::unordered_map<CGemsQueryCacheKey, std::unique_ptr<ICGemsQuery>, CGemsQueryCacheKeyHash> _cache;
     };
 }
 

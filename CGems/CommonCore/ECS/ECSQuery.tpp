@@ -4,8 +4,6 @@
 
 #pragma once
 
-#include "ECSRegistry.h"
-
 #include <algorithm>
 
 #include "ECSRegistry.h"
@@ -26,6 +24,7 @@ namespace cgems::ecs::query {
         if (!typeID.has_value()) {
             throw exc::CGemsException("Component type is not registered: {}", typeid(Component).name() );
         }
+
         return *typeID;
     }
 
@@ -96,7 +95,7 @@ namespace cgems::ecs::query {
     template<ECSQueryFilter... Filters>
     template<typename Function>
     void CGemsECSQuery<Filters...>::forEach(Function&& function) {
-        ECSOperationGuard guard(this->_blockOperationInWorld);
+        ECSOperationGuard guard(this->_lockingCount);
         using ReadTypes = typename QueryAccessTypes<QueryAccessKind::Read, Filters...>::Type;
         using WriteTypes = typename QueryAccessTypes<QueryAccessKind::Write, Filters...>::Type;
         using Context = CGemsECSQueryContext<ReadTypes, WriteTypes>;
@@ -109,7 +108,7 @@ namespace cgems::ecs::query {
     }
 
     template<ECSQueryFilter... Filters>
-    CGemsECSQuery<Filters...>& CGemsECSQueryManager::query(bool& blockOperationInWorld) {
+    CGemsECSQuery<Filters...>& CGemsECSQueryManager::query(uint32_t& lockingCount) {
         static auto hasIntersection = [](const auto& lhs, const auto& rhs) {
             auto itL = lhs.begin();
             auto itR = rhs.begin();
@@ -134,10 +133,14 @@ namespace cgems::ecs::query {
         };
 
         auto descriptor = CGemsQueryDescriptorBuilder(this->_componentsRegistry).build<Filters...>();
-        auto existingQueryIt = this->_cache.find(descriptor);
-        if (existingQueryIt != this->_cache.end()) {
-            if (auto& query = existingQueryIt->second; !this->shouldBeInvalidated<Filters...>(query)) {
-                return query;
+        const CGemsQueryCacheKey key{descriptor,typeid(CGemsECSQuery<Filters...>)};
+        if (const auto existingQueryIt = this->_cache.find(key); existingQueryIt != this->_cache.end()) {
+            if (const auto& query = existingQueryIt->second; !this->shouldBeInvalidated<Filters...>(*query)) {
+                auto* result = dynamic_cast<CGemsECSQuery<Filters...>*>(query.get());
+                if (result == nullptr) {
+                    throw exc::CGemsException("Incompatible query type");
+                }
+                return *result;
             }
         }
         using GeneratedTypes = QueryGetTypesForGenerationCheck<Filters...>;
@@ -177,16 +180,11 @@ namespace cgems::ecs::query {
                 result.emplace_back(snd.get());
             }
         }
-        auto cgemsQuery = std::make_unique<CGemsECSQuery<Filters...>>(
-            std::move(result),
-            this->_componentsRegistry,
-            blockOperationInWorld
-        );
+        auto cgemsQuery = std::make_unique<CGemsECSQuery<Filters...>>(std::move(result), this->_componentsRegistry, lockingCount);
         generation._archetypesGeneration = this->_archetypesManager.generation();
         cgemsQuery->_generation = std::move(generation);
-        auto& cachedQuery = this->_cache[descriptor];
-        cachedQuery = std::move(cgemsQuery);
-        return *cachedQuery;
+        auto& cachedQuery = this->_cache.insert_or_assign(key, std::move(cgemsQuery)).first->second;
+        return *static_cast<CGemsECSQuery<Filters...>*>(cachedQuery.get());
     }
 
     template<typename... AccessTypes>

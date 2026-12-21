@@ -4,10 +4,19 @@
 
 #pragma once
 
+#include <variant>
+
 #include "ECSComponent.h"
 #include "ECSEntity.h"
+#include "CommonCore/Utility/Exceptions.h"
 
 namespace cgems::ecs::world {
+#ifdef CGEMS_BUILD_TESTS
+    namespace command_buffer_tests {
+        class ECSCommandBufferTests;
+    }
+#endif
+
     class CGemsECSWorld;
 }
 
@@ -103,6 +112,9 @@ namespace cgems::ecs::buffer {
                     if constexpr (std::is_same_v<T, entity::EntityID>) {
                         return value;
                     } else {
+                        if (value._index >= this->_deferredEntities.size()) {
+                            throw exc::CGemsException("Tried to resolve EntityID, but command buffer doesn't contain passed EntityReference");
+                        }
                         return this->_deferredEntities.at(value._index).value();
                     }
                 }, reference
@@ -136,7 +148,7 @@ namespace cgems::ecs::buffer {
                 throw;
             }
             this->_commands.clear();
-            this->_deferredEntities.clear();
+            //this->_deferredEntities.clear();
         }
 
         void clear() noexcept {
@@ -155,6 +167,10 @@ namespace cgems::ecs::buffer {
         }
 
     private:
+#ifdef CGEMS_BUILD_TESTS
+        friend class world::command_buffer_tests::ECSCommandBufferTests;
+#endif
+
         friend CreateEntityCommand;
 
         world::CGemsECSWorld& _world;
@@ -162,3 +178,5 @@ namespace cgems::ecs::buffer {
         std::vector<std::optional<entity::EntityID>> _deferredEntities;
     };
 }
+
+#include "ECSBuffer.tpp"

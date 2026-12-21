@@ -9,6 +9,7 @@
 #include "ECSComponent.h"
 #include "ECSEntity.h"
 #include "ECSStorage.h"
+#include "ECSTestFailurePoints.h"
 
 namespace cgems::ecs::registry {
     class CGemsComponentsRegistry;
@@ -69,11 +70,25 @@ namespace cgems::ecs::archetype {
             return _signature;
         }
 
+#ifdef CGEMS_BUILD_TESTS
+        ECSAutoTestFailurePoint _failurePoint{0};
+#endif
+
+        void checkFailurePoint(const ECSAutoTestFailurePoint point) {
+#ifdef CGEMS_BUILD_TESTS
+            if (this->_failurePoint == point) {
+                this->_failurePoint = 0;
+                throw exc::CGemsException("Injected ECS failure");
+            }
+#endif
+        }
+
     private:
 #ifdef CGEMS_BUILD_TESTS
-        friend class world::ECSWorldExceptionTests;
+        friend class ECSArchetypeExceptionTests;
+        friend class world::ECSWorldExceptionTest;
 #endif
-        
+
         template<typename ReadTypes, typename WriteTypes>
         friend class query::CGemsECSQueryContext;
 
@@ -119,7 +134,7 @@ namespace cgems::ecs::archetype {
 
     private:
 #ifdef CGEMS_BUILD_TESTS
-        friend class world::ECSWorldExceptionTests;
+        friend class world::ECSWorldExceptionTest;
 #endif
 
         const registry::CGemsComponentsRegistry& _componentsRegistry;

@@ -3,14 +3,19 @@
 //
 #pragma once
 
+#include <mutex>
+
 #include "ECSArchetypes.h"
-#include "ECSBuffer.h"
 #include "ECSComponent.h"
 #include "ECSQuery.h"
 #include "ECSTestFailurePoints.h"
 
 namespace cgems::ecs::entity {
     struct EntityID;
+}
+
+namespace cgems::ecs::buffer {
+    class CGemsECSCommandBuffer;
 }
 
 namespace cgems::ecs::world {
@@ -69,9 +74,7 @@ namespace cgems::ecs::world {
         requires registry::ECSUniqueObjects<Components...>::value
         [[nodiscard]] archetype::ArchetypeSignature getNewArchetypeSignatureWithoutComponents(archetype::ArchetypeSignature signature);
 
-        buffer::CGemsECSCommandBuffer createCommandBuffer() {
-            return buffer::CGemsECSCommandBuffer {*this};
-        }
+        buffer::CGemsECSCommandBuffer createCommandBuffer();
 
         void serialize(registry::BinaryWriter& writer) const;
         void deserialize(registry::BinaryReader& reader);
@@ -91,7 +94,7 @@ namespace cgems::ecs::world {
 
     private :
 #ifdef CGEMS_BUILD_TESTS
-        friend class ECSWorldExceptionTests;
+        friend class ECSWorldExceptionTest;
 #endif
         friend class CGemsECSWorldsFactory;
 
@@ -104,7 +107,7 @@ namespace cgems::ecs::world {
         };
 
         void checkStructuralOperation() const {
-            if (this->_blockOperation) {
+            if (this->_lockingCount > 0) {
                 throw exc::CGemsException("Tried to execute world operations in forEach! Use command buffer instead!");
             }
         }
@@ -112,7 +115,7 @@ namespace cgems::ecs::world {
         archetype::ArchetypeEntityIndex migrateEntity(archetype::CGemsArchetype& source, archetype::CGemsArchetype& destination, archetype::ArchetypeEntityIndex sourceIndex);
 
         WorldID _worldID{};
-        bool _blockOperation {false};
+        std::uint32_t _lockingCount {0};
         registry::CGemsComponentsRegistry _componentsRegistry {};
         entity::CGemsEntityManager _entityManager {};
         archetype::CGemsArchetypesManager _archetypesManager {_componentsRegistry};

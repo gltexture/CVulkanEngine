@@ -10,7 +10,7 @@
 
 #ifdef CGEMS_BUILD_TESTS
 namespace cgems::ecs::world {
-    class ECSWorldExceptionTests;
+    class ECSWorldExceptionTest;
 }
 #endif
 
@@ -47,7 +47,7 @@ namespace cgems::ecs::entity {
 
     private:
 #ifdef CGEMS_BUILD_TESTS
-        friend class world::ECSWorldExceptionTests;
+        friend class world::ECSWorldExceptionTest;
 #endif
 
         struct EntityRecord {

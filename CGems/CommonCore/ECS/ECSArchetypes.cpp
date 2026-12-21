@@ -34,6 +34,7 @@ namespace cgems::ecs::archetype {
                 componentStorage->emplaceDefault();
                 addedStorages.emplace_back(componentStorage.get());
             }
+            this->checkFailurePoint(failure_point::BEFORE_ENTITY_INSERT);
             this->_entities.push_back(entity);
         }
         catch (...) {

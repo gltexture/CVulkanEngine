@@ -155,18 +155,18 @@ namespace cgems::client::input {
     }
 
     CGemsGlfwInputAdapter::~CGemsGlfwInputAdapter() {
-        if (_window == nullptr) {
+        if (this->_window == nullptr) {
             return;
         }
 
-        glfwSetCharCallback(_window, this->_previousCharCallback);
-        glfwSetKeyCallback(_window, this->_previousKeyCallback);
-        glfwSetMouseButtonCallback(_window, this->_previousMouseButtonCallback);
-        glfwSetScrollCallback(_window, this->_previousScrollCallback);
-        glfwSetCursorPosCallback(_window, this->_previousCursorPosCallback);
-        glfwSetCursorEnterCallback(_window, this->_previousCursorEnterCallback);
+        glfwSetCharCallback(this->_window, this->_previousCharCallback);
+        glfwSetKeyCallback(this->_window, this->_previousKeyCallback);
+        glfwSetMouseButtonCallback(this->_window, this->_previousMouseButtonCallback);
+        glfwSetScrollCallback(this->_window, this->_previousScrollCallback);
+        glfwSetCursorPosCallback(this->_window, this->_previousCursorPosCallback);
+        glfwSetCursorEnterCallback(this->_window, this->_previousCursorEnterCallback);
 
-        if (const auto it = InputAdapters.find(_window); it != InputAdapters.end() && it->second == this) {
+        if (const auto it = InputAdapters.find(this->_window); it != InputAdapters.end() && it->second == this) {
             InputAdapters.erase(it);
         }
     }

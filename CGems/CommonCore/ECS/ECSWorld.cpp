@@ -3,8 +3,8 @@
 //
 
 #include "ECSWorld.h"
-#include "ECSBuffer.tpp"
 
+#include "ECSBuffer.h"
 #include "CommonCore/Utility/Exceptions.h"
 
 namespace cgems::ecs::world {
@@ -87,6 +87,10 @@ namespace cgems::ecs::world {
             return false;
         }
         return this->_entityManager.hasEntity(entityID);
+    }
+
+    buffer::CGemsECSCommandBuffer CGemsECSWorld::createCommandBuffer() {
+        return buffer::CGemsECSCommandBuffer {*this};
     }
 
     void CGemsECSWorld::serialize(registry::BinaryWriter& writer) const {

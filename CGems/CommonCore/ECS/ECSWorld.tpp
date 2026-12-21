@@ -149,7 +149,7 @@ namespace cgems::ecs::world {
 
     template<typename... Filters>
     query::CGemsECSQuery<Filters...>& CGemsECSWorld::query() {
-        return this->_queryManager.query<Filters...>(this->_blockOperation);
+        return this->_queryManager.query<Filters...>(this->_lockingCount);
     }
 
     template<registry::ECSComponent... Components>

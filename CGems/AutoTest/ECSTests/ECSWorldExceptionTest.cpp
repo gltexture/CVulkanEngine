@@ -51,7 +51,7 @@ namespace cgems::ecs::registry {
 
 namespace cgems::ecs::world {
 
-    class ECSWorldExceptionTests : public testing::Test {
+    class ECSWorldExceptionTest : public testing::Test {
     protected:
         std::unique_ptr<CGemsECSWorld> world =
             CGemsECSWorldsFactory::createWorld();
@@ -202,7 +202,7 @@ namespace cgems::ecs::world {
         }
     };
 
-    TEST_F(ECSWorldExceptionTests, DestroyInvalidEntityReturnsFalse) {
+    TEST_F(ECSWorldExceptionTest, DestroyInvalidEntityReturnsFalse) {
         constexpr entity::EntityID invalidEntity{};
         EXPECT_FALSE(world->destroyEntity(invalidEntity));
         expectWorldIsEmpty();
@@ -210,7 +210,7 @@ namespace cgems::ecs::world {
         EXPECT_TRUE(expectWorldIsUsable());
     }
 
-    TEST_F(ECSWorldExceptionTests, DestroyEntityFromAnotherWorldReturnsFalse) {
+    TEST_F(ECSWorldExceptionTest, DestroyEntityFromAnotherWorldReturnsFalse) {
         const auto otherWorld = CGemsECSWorldsFactory::createWorld();
         ASSERT_NE(otherWorld, nullptr);
         const auto entityID = otherWorld->createEntity();
@@ -221,7 +221,7 @@ namespace cgems::ecs::world {
         EXPECT_TRUE(otherWorld->destroyEntity(entityID));
     }
 
-    TEST_F(ECSWorldExceptionTests, InvalidDestroyDoesNotCorruptWorld) {
+    TEST_F(ECSWorldExceptionTest, InvalidDestroyDoesNotCorruptWorld) {
         const auto firstEntity = world->createEntity();
         const auto secondEntity = world->createEntity();
         constexpr entity::EntityID invalidEntity{};
@@ -241,7 +241,7 @@ namespace cgems::ecs::world {
         expectWorldIsConsistent();
     }
 
-    TEST_F(ECSWorldExceptionTests, DestroyStaleEntityDoesNotAffectNewEntity) {
+    TEST_F(ECSWorldExceptionTest, DestroyStaleEntityDoesNotAffectNewEntity) {
         const auto oldEntity = world->createEntity();
         ASSERT_TRUE(world->destroyEntity(oldEntity));
         const auto newEntity = world->createEntity();
@@ -254,7 +254,7 @@ namespace cgems::ecs::world {
         expectWorldIsConsistent();
     }
 
-    TEST_F(ECSWorldExceptionTests, WorldRemainsUsableAfterInvalidOperations) {
+    TEST_F(ECSWorldExceptionTest, WorldRemainsUsableAfterInvalidOperations) {
         constexpr entity::EntityID invalidEntity{};
         for (std::size_t i = 0; i < 100; ++i) {
             EXPECT_FALSE(world->destroyEntity(invalidEntity));
@@ -265,7 +265,7 @@ namespace cgems::ecs::world {
         expectWorldIsConsistent();
     }
 
-    TEST_F(ECSWorldExceptionTests, CreateEntityRollsBackAfterEntityManagerCreateFailure) {
+    TEST_F(ECSWorldExceptionTest, CreateEntityRollsBackAfterEntityManagerCreateFailure) {
         setFailurePoint(failure_point::AFTER_ENTITY_MANAGER_CREATE);
         EXPECT_THROW(world->createEntity(), std::runtime_error);
         expectWorldIsEmpty();
@@ -274,7 +274,7 @@ namespace cgems::ecs::world {
         expectWorldIsConsistent();
     }
 
-    TEST_F(ECSWorldExceptionTests, CreateEntityRollsBackAfterArchetypeAddFailure) {
+    TEST_F(ECSWorldExceptionTest, CreateEntityRollsBackAfterArchetypeAddFailure) {
         setFailurePoint(failure_point::AFTER_ARCHETYPE_ADD);
         EXPECT_THROW(world->createEntity(), std::runtime_error);
         expectWorldIsEmpty();
@@ -283,7 +283,7 @@ namespace cgems::ecs::world {
         expectWorldIsConsistent();
     }
 
-    TEST_F(ECSWorldExceptionTests, CreateEntityRollsBackAfterEntityLocationInsertFailure) {
+    TEST_F(ECSWorldExceptionTest, CreateEntityRollsBackAfterEntityLocationInsertFailure) {
         setFailurePoint(failure_point::AFTER_ENTITY_LOCATION_INSERT);
         EXPECT_THROW(world->createEntity(), std::runtime_error);
         expectWorldIsEmpty();
@@ -292,7 +292,7 @@ namespace cgems::ecs::world {
         expectWorldIsConsistent();
     }
 
-    TEST_F(ECSWorldExceptionTests, CreateEntityWorldRecoversAfterMultipleFailures) {
+    TEST_F(ECSWorldExceptionTest, CreateEntityWorldRecoversAfterMultipleFailures) {
         const std::array failurePoints {
             failure_point::AFTER_ENTITY_MANAGER_CREATE,
             failure_point::AFTER_ARCHETYPE_ADD,
@@ -308,7 +308,7 @@ namespace cgems::ecs::world {
         }
     }
 
-    TEST_F(ECSWorldExceptionTests, CreateEntityWorksAfterRollbackStressTest) {
+    TEST_F(ECSWorldExceptionTest, CreateEntityWorksAfterRollbackStressTest) {
         setFailurePoint(failure_point::AFTER_ENTITY_LOCATION_INSERT);
         EXPECT_THROW(world->createEntity(), std::runtime_error);
         expectWorldIsEmpty();
@@ -331,7 +331,7 @@ namespace cgems::ecs::world {
         expectWorldIsEmpty();
     }
 
-    TEST_F(ECSWorldExceptionTests, AddComponentRollsBackAfterDestinationValidationFailure) {
+    TEST_F(ECSWorldExceptionTest, AddComponentRollsBackAfterDestinationValidationFailure) {
         world->registerComponent<Position>();
         world->registerComponent<Velocity>();
         const auto entityID = world->createEntity();
@@ -344,7 +344,7 @@ namespace cgems::ecs::world {
         expectWorldIsConsistent();
     }
 
-    TEST_F(ECSWorldExceptionTests, RemoveComponentRollsBackAfterDestinationValidationFailure) {
+    TEST_F(ECSWorldExceptionTest, RemoveComponentRollsBackAfterDestinationValidationFailure) {
         world->registerComponent<Position>();
         world->registerComponent<Velocity>();
         const auto entityID = world->createEntity();
@@ -359,7 +359,7 @@ namespace cgems::ecs::world {
         expectWorldIsConsistent();
     }
 
-    TEST_F(ECSWorldExceptionTests, AddComponentRollsBackAfterComponentMigrationFailure) {
+    TEST_F(ECSWorldExceptionTest, AddComponentRollsBackAfterComponentMigrationFailure) {
         world->registerComponent<Position>();
         world->registerComponent<Velocity>();
         const auto entityID = world->createEntity();
@@ -372,7 +372,7 @@ namespace cgems::ecs::world {
         expectWorldIsConsistent();
     }
 
-    TEST_F(ECSWorldExceptionTests, RemoveComponentRollsBackAfterComponentMigrationFailure) {
+    TEST_F(ECSWorldExceptionTest, RemoveComponentRollsBackAfterComponentMigrationFailure) {
         world->registerComponent<Position>();
         world->registerComponent<Velocity>();
         const auto entityID = world->createEntity();
@@ -387,7 +387,7 @@ namespace cgems::ecs::world {
         expectWorldIsConsistent();
     }
 
-    TEST_F(ECSWorldExceptionTests, AddComponentRollsBackAfterDestinationAddFailure) {
+    TEST_F(ECSWorldExceptionTest, AddComponentRollsBackAfterDestinationAddFailure) {
         world->registerComponent<Position>();
         world->registerComponent<Velocity>();
         const auto entityID = world->createEntity();
@@ -401,7 +401,7 @@ namespace cgems::ecs::world {
         expectWorldIsConsistent();
     }
 
-    TEST_F(ECSWorldExceptionTests, RemoveComponentRollsBackAfterDestinationAddFailure) {
+    TEST_F(ECSWorldExceptionTest, RemoveComponentRollsBackAfterDestinationAddFailure) {
         world->registerComponent<Position>();
         world->registerComponent<Velocity>();
         const auto entityID = world->createEntity();

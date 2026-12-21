@@ -525,10 +525,17 @@ if(CGEMS_BUILD_TESTS)
     enable_testing()
 
     add_executable(cgems_common_auto_test
-            CGems/AutoTest/ECSTests/WorldTests.cpp
-            CGems/AutoTest/ECSTests/WorldExceptionTests.cpp
-            CGems/AutoTest/ECSTests/EntityComponentsTest.cpp
-            CGems/AutoTest/ECSTests/ComponentsRegistryTest.cpp
+            CGems/AutoTest/ECSTests/ECSWorldSimpleTest.cpp
+            CGems/AutoTest/ECSTests/ECSWorldExceptionTest.cpp
+            CGems/AutoTest/ECSTests/ECSEntityComponentsTest.cpp
+            CGems/AutoTest/ECSTests/ECSComponentsRegistryTest.cpp
+            CGems/AutoTest/ECSTests/ECSArchetypeExceptionTest.cpp
+            CGems/AutoTest/ECSTests/ECSQueryTest.cpp
+            CGems/AutoTest/ECSTests/ECSQueryFilterTest.cpp
+            CGems/AutoTest/ECSTests/ECSQueryAccessTests.cpp
+            CGems/AutoTest/ECSTests/ECSQueryCacheTests.cpp
+            CGems/AutoTest/ECSTests/ECSQueryNestedTests.cpp
+            CGems/AutoTest/ECSTests/ECSCommandBuffer.cpp
     )
 
     target_link_libraries(cgems_common_auto_test
