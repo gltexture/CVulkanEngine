@@ -73,7 +73,7 @@ namespace cgems::ecs::world {
             world->registerComponent<Health>();
         }
 
-        template<registry::ECSComponent... Components>
+        template<registry::CGemsECSComponent... Components>
         entity::EntityID createEntityWith() {
             const auto entityID = world->createEntity();
             (world->addComponent<Components>(entityID), ...);
@@ -324,4 +324,31 @@ namespace cgems::ecs::world {
         auto& velocityQuery = world->query<query::With<Velocity>>();
         EXPECT_NE(positionQuery.getInstanceID(), velocityQuery.getInstanceID());
     }
+
+    TEST_F(ECSQueryCacheTests, CachedFilterTracksRowsAcrossRepeatedMigrations) {
+        const auto first = createPositionEntity(11);
+        const auto second = createPositionEntity(22);
+        const auto third = createPositionEntity(33);
+        const auto values = [&] {
+            std::vector<int> result;
+            world->query<query::Read<Position>, query::Without<Health>>().forEach([&](auto& ctx) {
+                result.push_back(ctx.template read<Position>().x);
+            });
+            std::ranges::sort(result);
+            return result;
+        };
+        ASSERT_EQ(values(), (std::vector<int>{11, 22, 33}));
+        world->addComponent<Health>(second);
+        EXPECT_EQ(values(), (std::vector<int>{11, 33}));
+        world->addComponent<Health>(first);
+        world->addComponent<Health>(third);
+        EXPECT_TRUE(values().empty());
+        ASSERT_TRUE(world->removeComponent<Health>(second));
+        EXPECT_EQ(values(), (std::vector<int>{22}));
+        ASSERT_TRUE(world->destroyEntity(second));
+        EXPECT_TRUE(values().empty());
+        createPositionEntity(44);
+        EXPECT_EQ(values(), (std::vector<int>{44}));
+    }
+
 }

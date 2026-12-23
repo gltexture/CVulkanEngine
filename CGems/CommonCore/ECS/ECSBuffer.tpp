@@ -7,7 +7,7 @@
 #include "ECSWorld.h"
 
 namespace cgems::ecs::buffer {
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     void AddComponentCommand<Component>::execute(world::CGemsECSWorld& world, CGemsECSCommandBuffer& commandBuffer) {
         const auto entityID = commandBuffer.resolveEntity(this->_entity);
         if (!world.hasEntity(entityID)) {
@@ -16,7 +16,7 @@ namespace cgems::ecs::buffer {
         world.addComponent<Component>(entityID) = std::move(this->_component);
     }
 
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     void RemoveComponentCommand<Component>::execute(world::CGemsECSWorld& world, CGemsECSCommandBuffer& commandBuffer) {
         const auto entityID = commandBuffer.resolveEntity(this->_entity);
         if (!world.hasEntity(entityID)) {

@@ -72,7 +72,7 @@ namespace cgems::ecs::world {
             world->registerComponent<Health>();
         }
 
-        template<registry::ECSComponent... Components>
+        template<registry::CGemsECSComponent... Components>
         entity::EntityID createEntityWith() {
             const auto entityID = world->createEntity();
             (world->addComponent<Components>(entityID), ...);
@@ -319,4 +319,21 @@ namespace cgems::ecs::world {
         EXPECT_EQ(secondLevelCount, 6);
         EXPECT_EQ(thirdLevelCount, 12);
     }
+
+    TEST_F(ECSQueryNestedTests, InnerExceptionReleasesOnlyTheInnerIteration) {
+        const auto id = createPositionEntity(18);
+        createHealthEntity(21);
+        struct StopIteration {};
+        int visits = 0;
+        world->query<query::Read<Position>>().forEach([&](auto&) {
+            ++visits;
+            EXPECT_THROW(world->query<query::Read<Health>>().forEach([](auto&) { throw StopIteration{}; }), StopIteration);
+            EXPECT_THROW(world->addComponent<Velocity>(id), exc::CGemsException);
+        });
+        ASSERT_EQ(visits, 1);
+        ASSERT_EQ(world->getComponent<Velocity>(id), nullptr);
+        ASSERT_NO_THROW(world->addComponent<Velocity>(id));
+        EXPECT_TRUE(world->destroyEntity(id));
+    }
+
 }

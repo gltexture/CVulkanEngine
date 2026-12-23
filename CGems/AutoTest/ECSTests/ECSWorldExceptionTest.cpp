@@ -11,7 +11,7 @@
 #include <random>
 #include <gtest/gtest.h>
 
-#include "CommonCore/ECS/ECSworld.h"
+#include "CommonCore/ECS/ECSWorld.h"
 
 using namespace cgems::ecs;
 
@@ -33,7 +33,20 @@ namespace {
     }
 }
 
+namespace {
+    struct OwnedPayload {
+        std::unique_ptr<int> value;
+    };
+}
+
 namespace cgems::ecs::registry {
+    template<>
+    struct ComponentTraits<OwnedPayload> {
+        static constexpr ComponentGUID ID = 0xC001000000000311ULL;
+        static constexpr ComponentVersion VERSION = 1;
+        static constexpr ComponentFlags FLAGS{};
+    };
+
     template<>
     struct ComponentTraits<Position> {
         static constexpr ComponentGUID ID = 1001;
@@ -359,34 +372,6 @@ namespace cgems::ecs::world {
         expectWorldIsConsistent();
     }
 
-    TEST_F(ECSWorldExceptionTest, AddComponentRollsBackAfterComponentMigrationFailure) {
-        world->registerComponent<Position>();
-        world->registerComponent<Velocity>();
-        const auto entityID = world->createEntity();
-        world->addComponent<Position>(entityID) = {10.0f, 20.0f};
-        world->_failurePoint = failure_point::AFTER_COMPONENT_MIGRATION;
-        EXPECT_THROW(world->addComponent<Velocity>(entityID), std::exception);
-        ASSERT_NE(world->getComponent<Position>(entityID), nullptr);
-        EXPECT_EQ(*world->getComponent<Position>(entityID), (Position{10.0f, 20.0f}));
-        EXPECT_EQ(world->getComponent<Velocity>(entityID), nullptr);
-        expectWorldIsConsistent();
-    }
-
-    TEST_F(ECSWorldExceptionTest, RemoveComponentRollsBackAfterComponentMigrationFailure) {
-        world->registerComponent<Position>();
-        world->registerComponent<Velocity>();
-        const auto entityID = world->createEntity();
-        world->addComponent<Position>(entityID) = {10.0f, 20.0f};
-        world->addComponent<Velocity>(entityID) = {3.0f, 4.0f};
-        world->_failurePoint = failure_point::AFTER_COMPONENT_MIGRATION;
-        EXPECT_THROW(world->removeComponent<Velocity>(entityID), std::exception);
-        ASSERT_NE(world->getComponent<Position>(entityID), nullptr);
-        ASSERT_NE(world->getComponent<Velocity>(entityID), nullptr);
-        EXPECT_EQ(*world->getComponent<Position>(entityID), (Position{10.0f, 20.0f}));
-        EXPECT_EQ(*world->getComponent<Velocity>(entityID), (Velocity{3.0f, 4.0f}));
-        expectWorldIsConsistent();
-    }
-
     TEST_F(ECSWorldExceptionTest, AddComponentRollsBackAfterDestinationAddFailure) {
         world->registerComponent<Position>();
         world->registerComponent<Velocity>();
@@ -414,5 +399,49 @@ namespace cgems::ecs::world {
         EXPECT_EQ(*world->getComponent<Position>(entityID), (Position{10.0f, 20.0f}));
         EXPECT_EQ(*world->getComponent<Velocity>(entityID), (Velocity{3.0f, 4.0f}));
         expectWorldIsConsistent();
+    }
+
+    TEST_F(ECSWorldExceptionTest, FailedMigrationPreservesNeighboursAndCanBeRetried) {
+        world->registerComponent<Position>();
+        world->registerComponent<Velocity>();
+        const auto first = world->createEntity();
+        const auto middle = world->createEntity();
+        const auto last = world->createEntity();
+        world->addComponent<Position>(first).x = 10;
+        world->addComponent<Position>(middle).x = 20;
+        world->addComponent<Position>(last).x = 30;
+        for (const auto point : {failure_point::AFTER_DESTINATION_VALIDATION, failure_point::AFTER_DESTINATION_ADD}) {
+            SCOPED_TRACE(static_cast<int>(point));
+            setFailurePoint(point);
+            ASSERT_THROW(world->addComponent<Velocity>(middle), exc::CGemsException);
+            expectWorldIsConsistent();
+            for (const auto id : {first, middle, last}) {
+                ASSERT_NE(world->getComponent<Position>(id), nullptr);
+                EXPECT_EQ(world->getComponent<Velocity>(id), nullptr);
+            }
+            EXPECT_EQ(world->getComponent<Position>(first)->x, 10);
+            EXPECT_EQ(world->getComponent<Position>(middle)->x, 20);
+            EXPECT_EQ(world->getComponent<Position>(last)->x, 30);
+        }
+        world->addComponent<Velocity>(middle).x = 42;
+        ASSERT_TRUE(world->destroyEntity(first));
+        expectWorldIsConsistent();
+        ASSERT_NE(world->getComponent<Velocity>(middle), nullptr);
+        EXPECT_EQ(world->getComponent<Velocity>(middle)->x, 42);
+    }
+
+    TEST_F(ECSWorldExceptionTest, RollbackPreservesMoveOnlyPayload) {
+        world->registerComponent<OwnedPayload>();
+        world->registerComponent<Velocity>();
+        const auto id = world->createEntity();
+        world->addComponent<OwnedPayload>(id).value = std::make_unique<int>(314);
+        setFailurePoint(failure_point::AFTER_DESTINATION_VALIDATION);
+        ASSERT_THROW(world->addComponent<Velocity>(id), exc::CGemsException);
+        expectWorldIsConsistent();
+        EXPECT_EQ(world->getComponent<Velocity>(id), nullptr);
+        const auto* payload = world->getComponent<OwnedPayload>(id);
+        ASSERT_NE(payload, nullptr);
+        ASSERT_NE(payload->value, nullptr);
+        EXPECT_EQ(*payload->value, 314);
     }
 }

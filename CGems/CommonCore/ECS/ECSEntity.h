@@ -25,12 +25,12 @@ namespace cgems::ecs::entity {
         auto operator<=>(const EntityID&) const = default;
     };
 
-    class CGemsEntityManager {
+    class CGemsECSEntityManager {
     public:
-        CGemsEntityManager() = default;
-        ~CGemsEntityManager() = default;
+        CGemsECSEntityManager() = default;
+        ~CGemsECSEntityManager() = default;
 
-        CLASS_NO_COPY_NO_MOVE(CGemsEntityManager);
+        CLASS_NO_COPY_NO_MOVE(CGemsECSEntityManager);
 
         void reserveFreeIndex() {
             this->_freeIndices.reserve(this->_freeIndices.size() + 1);

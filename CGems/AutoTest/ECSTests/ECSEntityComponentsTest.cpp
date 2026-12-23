@@ -4,6 +4,10 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <optional>
+#include <random>
+#include <vector>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -344,14 +348,14 @@ namespace cgems::ecs::world {
         EXPECT_EQ(*health, (Health{100}));
     }
 
-    TEST_F(ECSEntityComponentsTests, GetComponentFromDestroyedEntityReturnsNullptr) {
+    TEST_F(ECSEntityComponentsTests, GetComponentFromDestroyedEntityThrows) {
         const auto entityID = world->createEntity();
         world->addComponent<Position>(entityID);
         ASSERT_TRUE(world->destroyEntity(entityID));
         EXPECT_THROW(world->getComponent<Position>(entityID), std::runtime_error);
     }
 
-    TEST_F(ECSEntityComponentsTests, RemoveComponentFromDestroyedEntityReturnsFalse) {
+    TEST_F(ECSEntityComponentsTests, RemoveComponentFromDestroyedEntityThrows) {
         const auto entityID = world->createEntity();
         world->addComponent<Position>(entityID);
         ASSERT_TRUE(world->destroyEntity(entityID));
@@ -467,8 +471,130 @@ namespace cgems::ecs::world {
                     }(), ...
                 );
             }(sequence);
-            expectStressComponentsAfterRemoval(entityID, std::make_index_sequence<0>{});
+            [&]<std::size_t... Indices>(std::index_sequence<Indices...>) {
+                ([&] { EXPECT_EQ(world->getComponent<StressComponent<Indices>>(entityID), nullptr) << Indices; }(), ...);
+            }(sequence);
             EXPECT_TRUE(world->hasEntity(entityID));
+        }
+    }
+
+    TEST_F(ECSEntityComponentsTests, MigrationAndSwapRemovalPreserveStringOwnership) {
+        std::vector<entity::EntityID> ids;
+        for (int i = 0; i < 40; ++i) {
+            const auto id = world->createEntity();
+            ids.push_back(id);
+            world->addComponent<Name>(id).value = std::string(200, 'a') + std::to_string(i);
+            world->addComponent<Health>(id).value = 100 + i;
+        }
+        for (int i = 0; i < 40; ++i) {
+            if (i % 3 == 0) {
+                ASSERT_TRUE(world->destroyEntity(ids[i]));
+            } else if (i % 3 == 1) {
+                ASSERT_TRUE(world->removeComponent<Health>(ids[i]));
+                world->addComponent<Velocity>(ids[i]);
+            }
+        }
+        for (int i = 0; i < 40; ++i) {
+            SCOPED_TRACE(i);
+            const auto id = ids[i];
+            ASSERT_EQ(world->hasEntity(id), i % 3 != 0);
+            if (i % 3 == 0) continue;
+            const auto* name = world->getComponent<Name>(id);
+            ASSERT_NE(name, nullptr);
+            EXPECT_EQ(name->value, std::string(200, 'a') + std::to_string(i));
+            const auto* health = world->getComponent<Health>(id);
+            ASSERT_EQ(health != nullptr, i % 3 == 2);
+            if (health) EXPECT_EQ(health->value, 100 + i);
+            EXPECT_EQ(world->getComponent<Velocity>(id) != nullptr, i % 3 == 1);
+        }
+    }
+
+    TEST_F(ECSEntityComponentsTests, StaleAndForeignHandlesCannotMutateReplacement) {
+        const auto stale = world->createEntity();
+        ASSERT_TRUE(world->destroyEntity(stale));
+        const auto current = world->createEntity();
+        auto other = CGemsECSWorldsFactory::createWorld();
+        const auto foreign = other->createEntity();
+        world->addComponent<Health>(current).value = 123;
+        for (const auto invalid : {stale, foreign}) {
+            EXPECT_THROW(world->getComponent<Health>(invalid), exc::CGemsException);
+            EXPECT_THROW(world->removeComponent<Health>(invalid), exc::CGemsException);
+            EXPECT_THROW(world->addComponent<Velocity>(invalid), exc::CGemsException);
+            EXPECT_FALSE(world->destroyEntity(invalid));
+            ASSERT_NE(world->getComponent<Health>(current), nullptr);
+            EXPECT_EQ(world->getComponent<Health>(current)->value, 123);
+            EXPECT_EQ(world->getComponent<Velocity>(current), nullptr);
+        }
+    }
+
+    TEST_F(ECSEntityComponentsTests, SeededOperationsMatchIndependentWorldModel) {
+        struct Row {
+            entity::EntityID id;
+            std::optional<int> health;
+            bool moving{};
+        };
+        std::vector<Row> rows;
+        std::mt19937 random(0x5EED);
+        for (int step = 0; step < 1500; ++step) {
+            SCOPED_TRACE(step);
+            if (rows.empty() || (rows.size() < 48 && random() % 5 == 0)) {
+                rows.push_back({world->createEntity(), std::nullopt, false});
+            } else {
+                const auto index = random() % rows.size();
+                auto& row = rows[index];
+                switch (random() % 5) {
+                case 0:
+                    ASSERT_TRUE(world->destroyEntity(row.id));
+                    rows.erase(rows.begin() + index);
+                    break;
+                case 1:
+                    world->addComponent<Health>(row.id).value = step;
+                    row.health = step;
+                    break;
+                case 2:
+                    ASSERT_EQ(world->removeComponent<Health>(row.id), row.health.has_value());
+                    row.health.reset();
+                    break;
+                case 3:
+                    if (row.moving) {
+                        ASSERT_TRUE(world->removeComponent<Velocity>(row.id));
+                    } else {
+                        world->addComponent<Velocity>(row.id);
+                    }
+                    row.moving = !row.moving;
+                    break;
+                case 4:
+                    world->query<query::With<Velocity>, query::Write<Health>>().forEach([](auto& ctx) {
+                        ++ctx.template write<Health>().value;
+                    });
+                    for (auto& expected : rows) {
+                        if (expected.health && expected.moving) ++*expected.health;
+                    }
+                    break;
+                }
+            }
+            const auto& view = *world;
+            std::size_t total = 0;
+            world->query<>().forEach([&](auto&) { ++total; });
+            ASSERT_EQ(total, rows.size());
+            std::vector<int> expected;
+            for (const auto& row : rows) {
+                ASSERT_TRUE(view.hasEntity(row.id));
+                const auto* hp = view.getComponent<Health>(row.id);
+                ASSERT_EQ(hp != nullptr, row.health.has_value());
+                ASSERT_EQ(view.getComponent<Velocity>(row.id) != nullptr, row.moving);
+                if (hp) {
+                    ASSERT_EQ(hp->value, *row.health);
+                    if (!row.moving) expected.push_back(*row.health);
+                }
+            }
+            std::vector<int> actual;
+            world->query<query::Without<Velocity>, query::Read<Health>>().forEach([&](auto& ctx) {
+                actual.push_back(ctx.template read<Health>().value);
+            });
+            std::ranges::sort(expected);
+            std::ranges::sort(actual);
+            ASSERT_EQ(actual, expected);
         }
     }
 }

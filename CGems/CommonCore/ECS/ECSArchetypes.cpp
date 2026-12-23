@@ -14,15 +14,15 @@
 #include "CommonCore/Utility/Logging.inl"
 
 namespace cgems::ecs::archetype {
-    std::size_t CGemsArchetype::getEntityCount() const noexcept {
+    std::size_t CGemsECSArchetype::getEntityCount() const noexcept {
         return this->_entities.size();
     }
 
-    bool CGemsArchetype::isEmpty() const noexcept {
+    bool CGemsECSArchetype::isEmpty() const noexcept {
         return this->_entities.empty();
     }
 
-    ArchetypeEntityIndex CGemsArchetype::addEntity(const entity::EntityIndex entity) {
+    ArchetypeEntityIndex CGemsECSArchetype::addEntity(const entity::EntityIndex entity) {
         const ArchetypeEntityIndex index = this->_entities.size();
         std::vector<storage::IComponentStorage*> addedStorages;
         addedStorages.reserve(this->_storages.size());
@@ -38,7 +38,7 @@ namespace cgems::ecs::archetype {
             this->_entities.push_back(entity);
         }
         catch (...) {
-            for (const auto & addedStorage : std::views::reverse(addedStorages)) {
+            for (const auto& addedStorage : std::views::reverse(addedStorages)) {
                 addedStorage->eraseSwap(index);
             }
             throw;
@@ -46,7 +46,7 @@ namespace cgems::ecs::archetype {
         return index;
     }
 
-    MovedEntityData CGemsArchetype::removeEntity(const ArchetypeEntityIndex index) noexcept {
+    MovedEntityData CGemsECSArchetype::removeEntity(const ArchetypeEntityIndex index) noexcept {
         if (index >= this->_entities.size()) {
             return std::nullopt;
         }
@@ -65,7 +65,7 @@ namespace cgems::ecs::archetype {
         return movedEntityData;
     }
 
-    void CGemsArchetype::addComponentStorage(const registry::ComponentTypeID typeID, std::unique_ptr<storage::IComponentStorage> componentStorage) {
+    void CGemsECSArchetype::addComponentStorage(const registry::ComponentTypeID typeID, std::unique_ptr<storage::IComponentStorage> componentStorage) {
         if (componentStorage == nullptr) {
             throw exc::CGemsException("Component storage cannot be null");
         }
@@ -79,23 +79,23 @@ namespace cgems::ecs::archetype {
         this->_storages[typeID] = std::move(componentStorage);
     }
 
-    entity::EntityIndex CGemsArchetype::getEntity(const ArchetypeEntityIndex index) const {
+    entity::EntityIndex CGemsECSArchetype::getEntity(const ArchetypeEntityIndex index) const {
         return this->_entities.at(index);
     }
 
-    bool CGemsArchetype::containsComponent(const registry::ComponentTypeID typeID) const noexcept {
+    bool CGemsECSArchetype::containsComponent(const registry::ComponentTypeID typeID) const noexcept {
         return typeID < this->_storages.size() && this->_storages[typeID] != nullptr;
     }
 
-    storage::IComponentStorage* CGemsArchetype::getComponentStorage(const registry::ComponentTypeID typeID) noexcept {
+    storage::IComponentStorage* CGemsECSArchetype::getComponentStorage(const registry::ComponentTypeID typeID) noexcept {
         return typeID < this->_storages.size() ? this->_storages[typeID].get() : nullptr;
     }
 
-    const storage::IComponentStorage* CGemsArchetype::getComponentStorage(const registry::ComponentTypeID typeID) const noexcept {
+    const storage::IComponentStorage* CGemsECSArchetype::getComponentStorage(const registry::ComponentTypeID typeID) const noexcept {
         return typeID < this->_storages.size() ? this->_storages[typeID].get() : nullptr;
     }
 
-    void CGemsArchetype::reserve(const std::size_t capacity) {
+    void CGemsECSArchetype::reserve(const std::size_t capacity) {
         this->_entities.reserve(capacity);
         for (auto& componentStorage : this->_storages) {
             if (componentStorage) {
@@ -104,13 +104,13 @@ namespace cgems::ecs::archetype {
         }
     }
 
-    CGemsArchetype& CGemsArchetypesManager::getOrCreate(ArchetypeSignature signature) {
+    CGemsECSArchetype& CGemsECSArchetypesManager::getOrCreate(ArchetypeSignature signature) {
         if (const auto it = this->_archetypes.find(signature); it != this->_archetypes.end()) {
             return *it->second;
         }
-        auto archetype = std::make_unique<CGemsArchetype>(std::move(signature));
+        auto archetype = std::make_unique<CGemsECSArchetype>(std::move(signature));
         for (const registry::ComponentTypeID typeID : archetype->getSignature()) {
-            const registry::ComponentMeta* componentMeta = this->_componentsRegistry.getMetaID(typeID);
+            const registry::ComponentMeta* componentMeta = this->_componentsRegistry.getMetaByID(typeID);
             if (componentMeta == nullptr) {
                 throw exc::CGemsException("ComponentMeta is not registered. TypeID: {}", typeID);
             }
@@ -158,7 +158,7 @@ namespace cgems::ecs::archetype {
             throw;
         }
 
-        CGemsArchetype* const archetypePtr = archetypeIt->second.get();
+        CGemsECSArchetype* const archetypePtr = archetypeIt->second.get();
         for (const registry::ComponentTypeID typeID : signatureRef) {
             this->_componentArchetypes.at(typeID).push_back(archetypePtr);
             ++this->_componentGenerations.at(typeID);
@@ -167,7 +167,7 @@ namespace cgems::ecs::archetype {
         return *archetypePtr;
     }
 
-    CGemsArchetype* CGemsArchetypesManager::find(const ArchetypeSignature& signature) noexcept {
+    CGemsECSArchetype* CGemsECSArchetypesManager::find(const ArchetypeSignature& signature) noexcept {
         const auto it = this->_archetypes.find(signature);
         if (it == this->_archetypes.end()) {
             return nullptr;
@@ -175,7 +175,7 @@ namespace cgems::ecs::archetype {
         return it->second.get();
     }
 
-    std::size_t CGemsArchetypesManager::getArchetypeCount() const noexcept {
+    std::size_t CGemsECSArchetypesManager::getArchetypeCount() const noexcept {
         return this->_archetypes.size();
     }
 }

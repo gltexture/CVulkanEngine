@@ -12,12 +12,16 @@
 #include "ECSTestFailurePoints.h"
 
 namespace cgems::ecs::registry {
-    class CGemsComponentsRegistry;
+    class CGemsECSComponentsRegistry;
 }
 
 namespace cgems::ecs::query {
     template<typename ReadTypes, typename WriteTypes>
     class CGemsECSQueryContext;
+}
+
+namespace cgems::ecs::registry {
+    class CGemsECSWorldSerializer;
 }
 
 namespace cgems::ecs::world {
@@ -40,13 +44,13 @@ namespace cgems::ecs::archetype {
         }
     };
 
-    class CGemsArchetype {
+    class CGemsECSArchetype {
     public:
-        explicit CGemsArchetype(ArchetypeSignature signature)
+        explicit CGemsECSArchetype(ArchetypeSignature signature)
             : _signature(std::move(signature)) {}
-        ~CGemsArchetype() = default;
+        ~CGemsECSArchetype() = default;
 
-        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsArchetype);
+        CLASS_NO_COPY_NO_MOVEASSIGN(CGemsECSArchetype);
 
         [[nodiscard]] std::size_t getEntityCount() const noexcept;
         [[nodiscard]] bool isEmpty() const noexcept;
@@ -88,6 +92,7 @@ namespace cgems::ecs::archetype {
         friend class ECSArchetypeExceptionTests;
         friend class world::ECSWorldExceptionTest;
 #endif
+        friend class registry::CGemsECSWorldSerializer;
 
         template<typename ReadTypes, typename WriteTypes>
         friend class query::CGemsECSQueryContext;
@@ -97,21 +102,21 @@ namespace cgems::ecs::archetype {
         std::vector<entity::EntityIndex> _entities;
     };
 
-    class CGemsArchetypesManager {
+    class CGemsECSArchetypesManager {
     public:
-        explicit CGemsArchetypesManager(const registry::CGemsComponentsRegistry& componentsRegistry)
+        explicit CGemsECSArchetypesManager(const registry::CGemsECSComponentsRegistry& componentsRegistry)
             : _componentsRegistry(componentsRegistry) {};
-        ~CGemsArchetypesManager() = default;
+        ~CGemsECSArchetypesManager() = default;
 
-        CLASS_NO_COPY_NO_MOVE(CGemsArchetypesManager);
+        CLASS_NO_COPY_NO_MOVE(CGemsECSArchetypesManager);
 
-        CGemsArchetype& getOrCreate(ArchetypeSignature signature);
+        CGemsECSArchetype& getOrCreate(ArchetypeSignature signature);
 
-        [[nodiscard]] CGemsArchetype* find(const ArchetypeSignature& signature) noexcept;
+        [[nodiscard]] CGemsECSArchetype* find(const ArchetypeSignature& signature) noexcept;
 
         [[nodiscard]] std::size_t getArchetypeCount() const noexcept;
 
-        [[nodiscard]] const std::unordered_map<registry::ComponentTypeID, std::vector<CGemsArchetype*>>& componentArchetypes() const {
+        [[nodiscard]] const std::unordered_map<registry::ComponentTypeID, std::vector<CGemsECSArchetype*>>& componentArchetypes() const {
             return _componentArchetypes;
         }
 
@@ -119,7 +124,7 @@ namespace cgems::ecs::archetype {
             return _componentGenerations;
         }
 
-        [[nodiscard]] const std::unordered_map<ArchetypeSignature, std::unique_ptr<CGemsArchetype>, ArchetypeSignatureHash>& archetypes() const {
+        [[nodiscard]] const std::unordered_map<ArchetypeSignature, std::unique_ptr<CGemsECSArchetype>, ArchetypeSignatureHash>& archetypes() const {
             return _archetypes;
         }
 
@@ -136,11 +141,12 @@ namespace cgems::ecs::archetype {
 #ifdef CGEMS_BUILD_TESTS
         friend class world::ECSWorldExceptionTest;
 #endif
+        friend class registry::CGemsECSWorldSerializer;
 
-        const registry::CGemsComponentsRegistry& _componentsRegistry;
-        std::unordered_map<ArchetypeSignature, std::unique_ptr<CGemsArchetype>, ArchetypeSignatureHash> _archetypes;
+        const registry::CGemsECSComponentsRegistry& _componentsRegistry;
+        std::unordered_map<ArchetypeSignature, std::unique_ptr<CGemsECSArchetype>, ArchetypeSignatureHash> _archetypes;
 
-        std::unordered_map<registry::ComponentTypeID, std::vector<CGemsArchetype*>> _componentArchetypes;
+        std::unordered_map<registry::ComponentTypeID, std::vector<CGemsECSArchetype*>> _componentArchetypes;
         std::unordered_map<registry::ComponentTypeID, uint64_t> _componentGenerations;
         uint64_t _generation {0};
     };

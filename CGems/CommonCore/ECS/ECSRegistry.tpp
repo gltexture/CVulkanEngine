@@ -9,8 +9,8 @@
 #include "CommonCore/Utility/Exceptions.h"
 
 namespace cgems::ecs::registry {
-    template<ECSComponent Component>
-    ComponentMeta& CGemsComponentsRegistry::registerComponentMeta(ComponentTypeID typeID) {
+    template<CGemsECSComponent Component>
+    ComponentMeta& CGemsECSComponentsRegistry::registerComponentMeta(ComponentTypeID typeID) {
         constexpr ComponentFlags flags = ComponentTraits<Component>::FLAGS;
         constexpr bool needsSerialization = hasAnyFlag(flags, ComponentFlags::Saveable | ComponentFlags::Replicated);
         constexpr ComponentGUID guid = ComponentTraits<Component>::ID;
@@ -28,17 +28,18 @@ namespace cgems::ecs::registry {
             ._guid = guid,
             ._version = ComponentTraits<Component>::VERSION,
             ._componentFlags = flags,
+            ._dataSize = sizeof(Component),
             ._createStorage = [] {
                 return std::make_unique<storage::CGemsComponentStorage<Component>>();
             },
-            ._serialize = [](const void* component, BinaryWriter& writer) {
+            ._serialize = [](const void* component, binary::BinaryWriter& writer) {
                 if constexpr (needsSerialization) {
                     ComponentSerializer<Component>::serialize(*static_cast<const Component*>(component), writer);
                 }
             },
-            ._deserialize = [](void* component, BinaryReader& reader) {
+            ._deserialize = [](void* component, binary::BinaryReader& reader, ComponentVersion version) {
                 if constexpr (needsSerialization) {
-                    ComponentSerializer<Component>::deserialize(*static_cast<Component*>(component), reader);
+                    ComponentSerializer<Component>::deserialize(*static_cast<Component*>(component), reader, version);
                 }
             }
         });
@@ -55,8 +56,8 @@ namespace cgems::ecs::registry {
         return this->_components.back();
     }
 
-    template<ECSComponent Component>
-    ComponentTypeID CGemsComponentsRegistry::registerComponent() {
+    template<CGemsECSComponent Component>
+    ComponentTypeID CGemsECSComponentsRegistry::registerComponent() {
         const std::type_index typeID = typeid(Component);
         if (const auto it = this->_typeToID.find(typeID); it != this->_typeToID.end()) {
             return it->second;
@@ -79,8 +80,8 @@ namespace cgems::ecs::registry {
         return id;
     }
 
-    template<ECSComponent Component>
-    std::optional<ComponentTypeID> CGemsComponentsRegistry::getTypeID() const {
+    template<CGemsECSComponent Component>
+    std::optional<ComponentTypeID> CGemsECSComponentsRegistry::getTypeID() const {
         const std::type_index typeID = typeid(Component);
         if (const auto it = this->_typeToID.find(typeID); it != this->_typeToID.end()) {
             return it->second;

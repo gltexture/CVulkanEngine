@@ -8,7 +8,7 @@
 
 #include <ranges>
 #include <vector>
-#include "CommonCore/ECS/ECSworld.h"
+#include "CommonCore/ECS/ECSWorld.h"
 
 using namespace cgems::ecs;
 
@@ -261,5 +261,20 @@ TEST_F(ECSWorldTests, StressMultipleCreateDestroyBatches) {
         for (const auto& entityID : entities) {
             EXPECT_FALSE(world->hasEntity(entityID));
         }
+    }
+}
+
+TEST_F(ECSWorldTests, RecycledHandlesNeverRegainAccess) {
+    std::vector<entity::EntityID> previous;
+    for (int generation = 0; generation < 128; ++generation) {
+        SCOPED_TRACE(generation);
+        const auto current = world->createEntity();
+        for (const auto old : previous) {
+            ASSERT_FALSE(world->hasEntity(old));
+            ASSERT_FALSE(world->destroyEntity(old));
+        }
+        ASSERT_TRUE(world->hasEntity(current));
+        ASSERT_TRUE(world->destroyEntity(current));
+        previous.push_back(current);
     }
 }

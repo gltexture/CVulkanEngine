@@ -28,31 +28,36 @@ namespace cgems::ecs::registry {
         ComponentGUID _guid{};
         ComponentVersion _version{};
         ComponentFlags _componentFlags{};
+        std::size_t _dataSize{};
 
         std::function<std::unique_ptr<storage::IComponentStorage>()> _createStorage;
 
-        std::function<void(const void*, BinaryWriter&)> _serialize;
-        std::function<void(void*, BinaryReader&)> _deserialize;
+        std::function<void(const void*, binary::BinaryWriter&)> _serialize;
+        std::function<void(void*, binary::BinaryReader&, ComponentVersion)> _deserialize;
+
+        [[nodiscard]] bool needsSerialization() const;
     };
 
-    class CGemsComponentsRegistry {
+    class CGemsECSComponentsRegistry {
     public:
-        CGemsComponentsRegistry() = default;
-        ~CGemsComponentsRegistry() = default;
+        CGemsECSComponentsRegistry() = default;
+        ~CGemsECSComponentsRegistry() = default;
 
-        CLASS_NO_COPY_NO_MOVE(CGemsComponentsRegistry);
+        CLASS_NO_COPY_NO_MOVE(CGemsECSComponentsRegistry);
 
-        template<ECSComponent Component>
+        template<CGemsECSComponent Component>
         ComponentTypeID registerComponent();
 
-        template<ECSComponent Component>
+        template<CGemsECSComponent Component>
         [[nodiscard]] std::optional<ComponentTypeID> getTypeID() const;
+
+        [[nodiscard]] std::optional<ComponentGUID> getTypeGUID(ComponentTypeID id) const;
 
         [[nodiscard]] std::optional<ComponentTypeID> getTypeID(ComponentGUID guid) const;
 
-        [[nodiscard]] const ComponentMeta* getMetaID(ComponentTypeID id) const;
+        [[nodiscard]] const ComponentMeta* getMetaByID(ComponentTypeID id) const;
 
-        [[nodiscard]] const ComponentMeta* getMetaGUID(ComponentGUID guid) const;
+        [[nodiscard]] const ComponentMeta* getMetaByGUID(ComponentGUID guid) const;
 
 #ifdef CGEMS_BUILD_TESTS
         ECSAutoTestFailurePoint _failurePoint{0};
@@ -72,7 +77,7 @@ namespace cgems::ecs::registry {
         friend class ECSRegistryTests;
 #endif
 
-        template<ECSComponent Component>
+        template<CGemsECSComponent Component>
         ComponentMeta& registerComponentMeta(ComponentTypeID typeID);
 
         ComponentTypeID _nextTypeID{};

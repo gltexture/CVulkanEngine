@@ -88,7 +88,7 @@ namespace cgems::ecs::world {
             this->world->registerComponent<Mana>();
         }
 
-        template<registry::ECSComponent... Components>
+        template<registry::CGemsECSComponent... Components>
         entity::EntityID createEntityWith() {
             const auto entityID = this->world->createEntity();
             (this->world->addComponent<Components>(entityID), ...);
@@ -238,7 +238,8 @@ namespace cgems::ecs::world {
         const auto entityID = createPositionVelocityEntity(10, 20, 30, 40);
         auto& query = world->query<query::Read<Position>, query::Write<Velocity>>();
         std::size_t entityCount = 0;
-        query.forEach([](auto& context) {
+        query.forEach([&](auto& context) {
+            ++entityCount;
             const auto& position = context.template read<Position>();
             auto& velocity = context.template write<Velocity>();
             velocity.x += position.x;
@@ -250,7 +251,7 @@ namespace cgems::ecs::world {
         ASSERT_NE(velocity, nullptr);
         EXPECT_EQ(*position, (Position{10, 20}));
         EXPECT_EQ(*velocity, (Velocity{40, 60}));
-        EXPECT_EQ(entityCount, 0);
+        EXPECT_EQ(entityCount, 1);
     }
 
     TEST_F(ECSQueryAccessTests, WriteOnlyChangesTargetEntity) {
@@ -335,5 +336,25 @@ namespace cgems::ecs::world {
             EXPECT_EQ(actualVelocity, (Velocity{20, 21}));
         });
         EXPECT_EQ(entityCount, 1);
+    }
+
+    TEST_F(ECSQueryAccessTests, WriteUpdatesOnlyRowsWithBothComponents) {
+        const auto excluded = createPositionEntity(5, 6);
+        const auto first = createPositionEntity(5, 6);
+        const auto second = createPositionEntity(7, 8);
+        world->addComponent<Velocity>(first) = {3, 4};
+        world->addComponent<Velocity>(second) = {-2, -3};
+        world->query<query::Read<Velocity>, query::Write<Position>>().forEach([](auto& ctx) {
+            const auto& velocity = ctx.template read<Velocity>();
+            auto& position = ctx.template write<Position>();
+            position.x += velocity.x;
+            position.y += velocity.y;
+        });
+        for (const auto id : {excluded, first, second}) {
+            ASSERT_NE(world->getComponent<Position>(id), nullptr);
+        }
+        EXPECT_EQ(*world->getComponent<Position>(excluded), (Position{5, 6}));
+        EXPECT_EQ(*world->getComponent<Position>(first), (Position{8, 10}));
+        EXPECT_EQ(*world->getComponent<Position>(second), (Position{5, 5}));
     }
 }

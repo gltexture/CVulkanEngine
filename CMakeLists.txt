@@ -280,6 +280,9 @@ add_library(cgems_common_core STATIC
         CGems/CommonCore/ECS/ECSBuffer.h
         CGems/CommonCore/ECS/ECSComponent.h
         CGems/CommonCore/ECS/ECSTestFailurePoints.h
+        CGems/CommonCore/Binary/BInaryOperations.cpp
+        CGems/CommonCore/Binary/BInaryOperations.h
+        CGems/CommonCore/ECS/ECSSerialization.cpp
 )
 
 add_library(CGems::CommonCore ALIAS cgems_common_core)
@@ -536,6 +539,7 @@ if(CGEMS_BUILD_TESTS)
             CGems/AutoTest/ECSTests/ECSQueryCacheTests.cpp
             CGems/AutoTest/ECSTests/ECSQueryNestedTests.cpp
             CGems/AutoTest/ECSTests/ECSCommandBuffer.cpp
+            CGems/AutoTest/ECSTests/ECSSerializationTest.cpp
     )
 
     target_link_libraries(cgems_common_auto_test

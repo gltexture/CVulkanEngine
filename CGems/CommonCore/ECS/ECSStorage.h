@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include "ECSComponent.h"
 #include "CommonCore/Utility/Exceptions.h"
 
 namespace cgems::ecs::storage {
@@ -20,9 +21,11 @@ namespace cgems::ecs::storage {
         virtual void validateReplacementFrom(IComponentStorage& source, std::size_t sourceIndex) = 0;
         virtual void replaceBackFrom(IComponentStorage& source, std::size_t sourceIndex) noexcept = 0;
         virtual void emplaceDefault() = 0;
+        virtual void* emplaceDefaultAndGet() = 0;
         virtual void reserve(std::size_t capacity) = 0;
         virtual void moveAppendTo(IComponentStorage& destination, std::size_t index) = 0;
         virtual void eraseSwap(std::size_t index) noexcept = 0;
+        [[nodiscard]] virtual std::size_t dataSize() const noexcept = 0;
 
         [[nodiscard]] virtual void* dataAt(std::size_t index) noexcept = 0;
         [[nodiscard]] virtual const void* dataAt(std::size_t index) const noexcept = 0;
@@ -31,7 +34,7 @@ namespace cgems::ecs::storage {
         [[nodiscard]] virtual const void* data() const noexcept = 0;
     };
 
-    template<registry::ECSComponent T>
+    template<registry::CGemsECSComponent T>
     class CGemsComponentStorage : public IComponentStorage {
     public:
         CGemsComponentStorage() = default;
@@ -88,6 +91,11 @@ namespace cgems::ecs::storage {
             this->_data.emplace_back();
         }
 
+        void* emplaceDefaultAndGet() override {
+            this->_data.emplace_back();
+            return &this->_data.back();
+        }
+
         void reserve(std::size_t capacity) override {
             this->_data.reserve(capacity);
         }
@@ -95,6 +103,10 @@ namespace cgems::ecs::storage {
         void moveAppendTo(IComponentStorage& destination, std::size_t index) override;
 
         void eraseSwap(std::size_t index) noexcept override;
+
+        [[nodiscard]] std::size_t dataSize() const noexcept override {
+            return sizeof(T);
+        }
 
         [[nodiscard]] void* data() noexcept override {
             return this->_data.data();

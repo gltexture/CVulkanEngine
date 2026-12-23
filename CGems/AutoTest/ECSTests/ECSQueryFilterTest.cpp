@@ -105,7 +105,7 @@ namespace cgems::ecs::world {
             this->world->registerComponent<Mana>();
         }
 
-        template<registry::ECSComponent... Components>
+        template<registry::CGemsECSComponent... Components>
         entity::EntityID createEntityWith() {
             const auto entityID = this->world->createEntity();
             (this->world->addComponent<Components>(entityID), ...);
@@ -342,5 +342,32 @@ namespace cgems::ecs::world {
         createEntityWith<Health>();
         const auto entityCount = countEntities<query::AnyOf<Position, Velocity>, query::AnyOf<Position, Velocity>>();
         EXPECT_EQ(entityCount, 3);
+    }
+
+    TEST_F(ECSQueryFilterTests, CombinedFiltersWriteExactlyTheMatchingRows) {
+        for (int mask = 0; mask < 32; ++mask) {
+            const auto id = createEntityWith<Mana>();
+            world->getComponent<Mana>(id)->value = mask;
+            if (mask & 1) world->addComponent<Position>(id);
+            if (mask & 2) world->addComponent<Velocity>(id);
+            if (mask & 4) world->addComponent<Health>(id);
+            if (mask & 8) world->addComponent<Name>(id);
+            if (mask & 16) world->addComponent<Armor>(id);
+        }
+        world->query<query::With<Position>, query::Without<Velocity>, query::AnyOf<Health, Name>, query::With<Armor>, query::Write<Mana>>().forEach([](auto& ctx) {
+            ctx.template write<Mana>().value += 100;
+        });
+        std::vector<int> actual;
+        std::vector<int> expected;
+        world->query<query::Read<Mana>>().forEach([&](auto& ctx) {
+            actual.push_back(ctx.template read<Mana>().value);
+        });
+        for (int mask = 0; mask < 32; ++mask) {
+            const bool matches = mask == 21 || mask == 25 || mask == 29;
+            expected.push_back(matches ? mask + 100 : mask);
+        }
+        std::ranges::sort(actual);
+        std::ranges::sort(expected);
+        EXPECT_EQ(actual, expected);
     }
 }

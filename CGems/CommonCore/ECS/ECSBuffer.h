@@ -59,7 +59,7 @@ namespace cgems::ecs::buffer {
         EntityReference _entity;
     };
 
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     class AddComponentCommand final : public ICommand {
     public:
         AddComponentCommand(const EntityReference& entity, Component component)
@@ -72,7 +72,7 @@ namespace cgems::ecs::buffer {
         Component _component;
     };
 
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     class RemoveComponentCommand final : public ICommand {
     public:
         explicit RemoveComponentCommand(const EntityReference& entity)
@@ -121,14 +121,14 @@ namespace cgems::ecs::buffer {
             );
         }
 
-        template<registry::ECSComponent Component, typename... Args>
+        template<registry::CGemsECSComponent Component, typename... Args>
         void addComponent(EntityReference entity, Args&&... args) {
             this->_commands.push_back(
                 std::make_unique<AddComponentCommand<Component>>(std::move(entity), Component{std::forward<Args>(args)...})
             );
         }
 
-        template<registry::ECSComponent Component>
+        template<registry::CGemsECSComponent Component>
         void removeComponent(EntityReference entity) {
             this->_commands.push_back(std::make_unique<RemoveComponentCommand<Component>>(std::move(entity)));
         }

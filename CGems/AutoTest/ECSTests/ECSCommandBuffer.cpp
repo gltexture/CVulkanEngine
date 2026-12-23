@@ -128,7 +128,7 @@ namespace cgems::ecs::world::command_buffer_tests {
 
     TEST_F(ECSCommandBufferTests, CreateEntityAddsOneCommand) {
         const auto deferred = buffer->createEntity();
-        EXPECT_TRUE(buffer->empty() == false);
+        EXPECT_FALSE(buffer->empty());
         EXPECT_EQ(buffer->size(), 1);
         EXPECT_EQ(deferred._index, 0);
     }
@@ -285,7 +285,9 @@ namespace cgems::ecs::world::command_buffer_tests {
         const auto entity = createPositionEntity(10, 20);
         buffer->addComponent<Velocity>(entity, 3, 4);
         buffer->execute();
+        ASSERT_NE(world->getComponent<Position>(entity), nullptr);
         EXPECT_EQ(*world->getComponent<Position>(entity), (Position{10, 20}));
+        ASSERT_NE(world->getComponent<Velocity>(entity), nullptr);
         EXPECT_EQ(*world->getComponent<Velocity>(entity), (Velocity{3, 4}));
     }
 
@@ -324,6 +326,7 @@ namespace cgems::ecs::world::command_buffer_tests {
         buffer->removeComponent<Position>(entity);
         buffer->execute();
         EXPECT_EQ(world->getComponent<Position>(entity), nullptr);
+        ASSERT_NE(world->getComponent<Velocity>(entity), nullptr);
         EXPECT_EQ(*world->getComponent<Velocity>(entity), (Velocity{3, 4}));
     }
 
@@ -358,6 +361,7 @@ namespace cgems::ecs::world::command_buffer_tests {
         buffer->execute();
         const auto entity = resolve(deferred);
         EXPECT_EQ(world->getComponent<Position>(entity), nullptr);
+        ASSERT_NE(world->getComponent<Velocity>(entity), nullptr);
         EXPECT_EQ(*world->getComponent<Velocity>(entity), (Velocity{3, 4}));
     }
 
@@ -429,7 +433,7 @@ namespace cgems::ecs::world::command_buffer_tests {
         EXPECT_TRUE(world->hasEntity(resolve(deferred)));
     }
 
-    TEST_F(ECSCommandBufferTests, FailedExecuteCanBeRetriedAfterFixingWorld) {
+    TEST_F(ECSCommandBufferTests, ClearAfterFailurePreservesCommittedCommands) {
         const auto entity = world->createEntity();
         buffer->addComponent<Position>(entity, 10, 20);
         const entity::EntityID invalidEntity{999999};
@@ -440,14 +444,17 @@ namespace cgems::ecs::world::command_buffer_tests {
         EXPECT_NO_THROW(buffer->execute());
         EXPECT_EQ(buffer->size(), 0);
         EXPECT_TRUE(world->hasEntity(entity));
+        ASSERT_NE(world->getComponent<Position>(entity), nullptr);
         EXPECT_EQ(*world->getComponent<Position>(entity), (Position{10, 20}));
     }
 
     TEST_F(ECSCommandBufferTests, ExecuteDuringForEachThrows) {
+        int visits = 0;
         const auto entity = createPositionEntity(10, 20);
         buffer->addComponent<Velocity>(entity, 1, 2);
         world->query<query::With<Position>>().forEach(
             [&](auto&) {
+                ++visits;
                 EXPECT_THROW(buffer->execute(), exc::CGemsException);
             }
         );
@@ -455,22 +462,29 @@ namespace cgems::ecs::world::command_buffer_tests {
         EXPECT_EQ(world->getComponent<Velocity>(entity), nullptr);
         EXPECT_NO_THROW(buffer->execute());
         EXPECT_EQ(buffer->size(), 0);
+        ASSERT_NE(world->getComponent<Velocity>(entity), nullptr);
         EXPECT_EQ(*world->getComponent<Velocity>(entity), (Velocity{1, 2}));
+        EXPECT_EQ(visits, 1);
     }
 
     TEST_F(ECSCommandBufferTests, CreateEntityDuringForEachThrows) {
+        int visits = 0;
         world->createEntity();
         world->query<>().forEach(
             [&](auto&) {
+                ++visits;
                 EXPECT_THROW(world->createEntity(), exc::CGemsException);
             }
         );
+        EXPECT_EQ(visits, 1);
     }
 
     TEST_F(ECSCommandBufferTests, AddComponentDuringForEachThrows) {
+        int visits = 0;
         const auto entity = createPositionEntity();
         world->query<query::With<Position>>().forEach(
             [&](auto&) {
+                ++visits;
                 EXPECT_THROW(
                     world->addComponent<Velocity>(entity),
                     exc::CGemsException
@@ -478,12 +492,15 @@ namespace cgems::ecs::world::command_buffer_tests {
             }
         );
         EXPECT_EQ(world->getComponent<Velocity>(entity), nullptr);
+        EXPECT_EQ(visits, 1);
     }
 
     TEST_F(ECSCommandBufferTests, RemoveComponentDuringForEachThrows) {
+        int visits = 0;
         const auto entity = createPositionEntity();
         world->query<query::With<Position>>().forEach(
             [&](auto&) {
+                ++visits;
                 EXPECT_THROW(
                     world->removeComponent<Position>(entity),
                     exc::CGemsException
@@ -491,12 +508,15 @@ namespace cgems::ecs::world::command_buffer_tests {
             }
         );
         EXPECT_NE(world->getComponent<Position>(entity), nullptr);
+        EXPECT_EQ(visits, 1);
     }
 
     TEST_F(ECSCommandBufferTests, DestroyEntityDuringForEachThrows) {
+        int visits = 0;
         const auto entity = createPositionEntity();
         world->query<query::With<Position>>().forEach(
             [&](auto&) {
+                ++visits;
                 EXPECT_THROW(
                     world->destroyEntity(entity),
                     exc::CGemsException
@@ -504,17 +524,43 @@ namespace cgems::ecs::world::command_buffer_tests {
             }
         );
         EXPECT_TRUE(world->hasEntity(entity));
+        EXPECT_EQ(visits, 1);
     }
 
     TEST_F(ECSCommandBufferTests, ClearDuringForEachDoesNotModifyWorld) {
+        int visits = 0;
         const auto entity = createPositionEntity();
         buffer->addComponent<Velocity>(entity, 1, 2);
         world->query<query::With<Position>>().forEach(
             [&](auto&) {
+                ++visits;
                 buffer->clear();
             }
         );
         EXPECT_TRUE(buffer->empty());
         EXPECT_EQ(world->getComponent<Velocity>(entity), nullptr);
+        EXPECT_EQ(visits, 1);
+    }
+
+    TEST_F(ECSCommandBufferTests, RetryAfterRegistrationKeepsPayloadAndExecutesTailOnce) {
+        const auto first = buffer->createEntity();
+        buffer->addComponent<UnregisteredComponent>(first, 74);
+        const auto last = buffer->createEntity();
+        buffer->addComponent<Health>(last, 35);
+        ASSERT_THROW(buffer->execute(), exc::CGemsException);
+        ASSERT_EQ(countEntities<>(), 1);
+        ASSERT_EQ(buffer->size(), 3);
+        const auto original = resolve(first);
+        EXPECT_THROW(resolve(last), std::bad_optional_access);
+        world->registerComponent<UnregisteredComponent>();
+        ASSERT_NO_THROW(buffer->execute());
+        EXPECT_EQ(resolve(first), original);
+        ASSERT_NE(world->getComponent<UnregisteredComponent>(original), nullptr);
+        EXPECT_EQ(world->getComponent<UnregisteredComponent>(original)->value, 74);
+        ASSERT_NE(world->getComponent<Health>(resolve(last)), nullptr);
+        EXPECT_EQ(world->getComponent<Health>(resolve(last))->value, 35);
+        EXPECT_TRUE(buffer->empty());
+        buffer->execute();
+        EXPECT_EQ(countEntities<>(), 2);
     }
 }

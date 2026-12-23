@@ -14,7 +14,7 @@
 #include "CommonCore/Utility/System.h"
 
 namespace cgems::ecs::registry {
-    class CGemsComponentsRegistry;
+    class CGemsECSComponentsRegistry;
 }
 
 namespace cgems::ecs::query {
@@ -34,19 +34,19 @@ namespace cgems::ecs::query {
         std::uint32_t& _lockingCount;
     };
 
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     struct With {};
 
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     struct Without {};
 
-    template<registry::ECSComponent... Components>
+    template<registry::CGemsECSComponent... Components>
     struct AnyOf {};
 
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     struct Read {};
 
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     struct Write {};
 
     enum class QueryAccessMode {
@@ -132,7 +132,7 @@ namespace cgems::ecs::query {
     template<typename T>
     struct QueryFilterTraits;
 
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     struct QueryFilterTraits<With<Component>> {
         static constexpr bool IsValid = true;
         static constexpr auto Kind = QueryFilterKind::Required;
@@ -141,7 +141,7 @@ namespace cgems::ecs::query {
         using AccessType = void;
     };
 
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     struct QueryFilterTraits<Without<Component>> {
         static constexpr bool IsValid = true;
         static constexpr auto Kind = QueryFilterKind::Excluded;
@@ -150,7 +150,7 @@ namespace cgems::ecs::query {
         using AccessType = void;
     };
 
-    template<registry::ECSComponent... Components>
+    template<registry::CGemsECSComponent... Components>
     struct QueryFilterTraits<AnyOf<Components...>> {
         static_assert(sizeof...(Components) > 0);
 
@@ -161,7 +161,7 @@ namespace cgems::ecs::query {
         using AccessType = void;
     };
 
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     struct QueryFilterTraits<Read<Component>> {
         static constexpr bool IsValid = true;
         static constexpr auto Kind = QueryFilterKind::Read;
@@ -170,7 +170,7 @@ namespace cgems::ecs::query {
         using AccessType = const Component&;
     };
 
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     struct QueryFilterTraits<Write<Component>> {
         static constexpr bool IsValid = true;
         static constexpr auto Kind = QueryFilterKind::Write;
@@ -347,7 +347,7 @@ namespace cgems::ecs::query {
 
     class CGemsQueryDescriptorBuilder {
     public:
-        explicit CGemsQueryDescriptorBuilder(const registry::CGemsComponentsRegistry& componentsRegistry)
+        explicit CGemsQueryDescriptorBuilder(const registry::CGemsECSComponentsRegistry& componentsRegistry)
             : _componentsRegistry(componentsRegistry) {}
 
         CLASS_NO_COPY_NO_MOVEASSIGN(CGemsQueryDescriptorBuilder);
@@ -356,9 +356,9 @@ namespace cgems::ecs::query {
         CGemsQueryDescriptor build();
 
     private:
-        const registry::CGemsComponentsRegistry& _componentsRegistry;
+        const registry::CGemsECSComponentsRegistry& _componentsRegistry;
 
-        template<registry::ECSComponent Component>
+        template<registry::CGemsECSComponent Component>
         [[nodiscard]] registry::ComponentTypeID getTypeID() const;
 
         template<typename... Components>
@@ -374,23 +374,23 @@ namespace cgems::ecs::query {
     template<typename ReadTypes, typename WriteTypes>
     class CGemsECSQueryContext {
     public:
-        CGemsECSQueryContext(const registry::CGemsComponentsRegistry& componentsRegistry, archetype::CGemsArchetype* archetype, const archetype::ArchetypeEntityIndex entityIndex)
+        CGemsECSQueryContext(const registry::CGemsECSComponentsRegistry& componentsRegistry, archetype::CGemsECSArchetype* archetype, const archetype::ArchetypeEntityIndex entityIndex)
             : _componentsRegistry(componentsRegistry), _archetype(archetype), _entityIndex(entityIndex) {}
         ~CGemsECSQueryContext() = default;
 
         CLASS_NO_COPY_NO_MOVEASSIGN(CGemsECSQueryContext);
 
-        template<registry::ECSComponent Component>
+        template<registry::CGemsECSComponent Component>
         requires ECSComponentContainsInCheck<Component, ReadTypes>::value
         const Component& read();
 
-        template<registry::ECSComponent Component>
+        template<registry::CGemsECSComponent Component>
         requires ECSComponentContainsInCheck<Component, WriteTypes>::value
         Component& write();
 
     private:
-        const registry::CGemsComponentsRegistry& _componentsRegistry;
-        archetype::CGemsArchetype* _archetype;
+        const registry::CGemsECSComponentsRegistry& _componentsRegistry;
+        archetype::CGemsECSArchetype* _archetype;
         archetype::ArchetypeEntityIndex _entityIndex;
     };
 
@@ -419,7 +419,7 @@ namespace cgems::ecs::query {
     template<ECSQueryFilter... Filters>
     class CGemsECSQuery : public ICGemsQuery {
     public:
-        CGemsECSQuery(std::vector<archetype::CGemsArchetype*>&& archetypes, const registry::CGemsComponentsRegistry& componentsRegistry, std::uint32_t& lockingCount)
+        CGemsECSQuery(std::vector<archetype::CGemsECSArchetype*>&& archetypes, const registry::CGemsECSComponentsRegistry& componentsRegistry, std::uint32_t& lockingCount)
             : _lockingCount(lockingCount), _componentsRegistry(componentsRegistry), _archetypes(std::move(archetypes)) {}
         ~CGemsECSQuery() override = default;
 
@@ -430,13 +430,13 @@ namespace cgems::ecs::query {
 
     private:
         std::uint32_t& _lockingCount;
-        const registry::CGemsComponentsRegistry& _componentsRegistry;
-        std::vector<archetype::CGemsArchetype*> _archetypes;
+        const registry::CGemsECSComponentsRegistry& _componentsRegistry;
+        std::vector<archetype::CGemsECSArchetype*> _archetypes;
     };
 
     class CGemsECSQueryManager {
     public:
-        explicit CGemsECSQueryManager(const archetype::CGemsArchetypesManager& archetypesManager, const registry::CGemsComponentsRegistry& componentsRegistry)
+        explicit CGemsECSQueryManager(const archetype::CGemsECSArchetypesManager& archetypesManager, const registry::CGemsECSComponentsRegistry& componentsRegistry)
             : _archetypesManager(archetypesManager), _componentsRegistry(componentsRegistry) {}
 
         CLASS_NO_COPY_NO_MOVE(CGemsECSQueryManager);
@@ -451,8 +451,8 @@ namespace cgems::ecs::query {
         template<ECSQueryFilter... Filters>
         bool shouldBeInvalidated(ICGemsQuery& query);
 
-        const archetype::CGemsArchetypesManager& _archetypesManager;
-        const registry::CGemsComponentsRegistry& _componentsRegistry;
+        const archetype::CGemsECSArchetypesManager& _archetypesManager;
+        const registry::CGemsECSComponentsRegistry& _componentsRegistry;
         std::unordered_map<CGemsQueryCacheKey, std::unique_ptr<ICGemsQuery>, CGemsQueryCacheKeyHash> _cache;
     };
 }

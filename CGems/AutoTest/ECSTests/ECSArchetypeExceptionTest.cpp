@@ -8,7 +8,7 @@
 
 namespace cgems::ecs::archetype {
     TEST(ECSArchetypeExceptionTests, AddEntityRollsBackAfterEntityInsertFailure) {
-        CGemsArchetype archetype({});
+        CGemsECSArchetype archetype({});
         EXPECT_EQ(archetype.addEntity(10), 0);
         EXPECT_EQ(archetype.addEntity(20), 1);
         ASSERT_EQ(archetype.getEntityCount(), 2);
@@ -55,7 +55,7 @@ namespace cgems::ecs::archetype {
     }
 
     TEST(ECSArchetypeTests, AddEntitiesMaintainsConsistency) {
-        CGemsArchetype archetype({});
+        CGemsECSArchetype archetype({});
         const entity::EntityIndex entity1 = 10;
         const entity::EntityIndex entity2 = 20;
         const entity::EntityIndex entity3 = 30;
@@ -73,7 +73,7 @@ namespace cgems::ecs::archetype {
     }
 
     TEST(ECSArchetypeTests, RemoveEntitiesMaintainsConsistency) {
-        CGemsArchetype archetype({});
+        CGemsECSArchetype archetype({});
         archetype.addEntity(10);
         archetype.addEntity(20);
         archetype.addEntity(30);
@@ -95,7 +95,7 @@ namespace cgems::ecs::archetype {
     }
 
     TEST(ECSArchetypeTests, AddAndRemoveEntitiesMaintainsConsistency) {
-        CGemsArchetype archetype({});
+        CGemsECSArchetype archetype({});
         archetype.addEntity(10);
         archetype.addEntity(20);
         archetype.removeEntity(0);
@@ -111,5 +111,28 @@ namespace cgems::ecs::archetype {
         ASSERT_EQ(archetype.getEntityCount(), 2);
         EXPECT_EQ(archetype.getEntity(0), 20);
         EXPECT_EQ(archetype.getEntity(1), 40);
+    }
+
+    TEST(ECSArchetypeExceptionTests, SwapRemovalReportsEveryMovedRow) {
+        CGemsECSArchetype archetype({});
+        std::vector<entity::EntityIndex> expected{31, 57, 91, 4, 33, 19, 105};
+        for (const auto id : expected) {
+            archetype.addEntity(id);
+        }
+        while (!expected.empty()) {
+            const auto row = expected.size() / 2;
+            const auto moved = archetype.removeEntity(row);
+            ASSERT_EQ(moved.has_value(), row != expected.size() - 1);
+            if (moved) {
+                EXPECT_EQ(moved->first, expected.back());
+                EXPECT_EQ(moved->second, row);
+            }
+            expected[row] = expected.back();
+            expected.pop_back();
+            ASSERT_EQ(archetype.getEntityCount(), expected.size());
+            for (std::size_t i = 0; i < expected.size(); ++i) {
+                EXPECT_EQ(archetype.getEntity(i), expected[i]);
+            }
+        }
     }
 }

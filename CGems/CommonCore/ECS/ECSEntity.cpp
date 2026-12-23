@@ -7,7 +7,7 @@
 #include "CommonCore/Utility/Exceptions.h"
 
 namespace cgems::ecs::entity {
-    EntityID CGemsEntityManager::createEntity(const std::size_t worldId) {
+    EntityID CGemsECSEntityManager::createEntity(const std::size_t worldId) {
         if (!this->_freeIndices.empty()) {
             const auto freeId = this->_freeIndices.back();
             this->_freeIndices.pop_back();
@@ -34,7 +34,7 @@ namespace cgems::ecs::entity {
         };
     }
 
-    bool CGemsEntityManager::removeEntity(const EntityID& entityId) {
+    bool CGemsECSEntityManager::removeEntity(const EntityID& entityId) {
         if (!this->hasEntity(entityId)) {
             return false;
         }
@@ -47,7 +47,7 @@ namespace cgems::ecs::entity {
         return true;
     }
 
-    bool CGemsEntityManager::hasEntity(const EntityID& entityId) const noexcept {
+    bool CGemsECSEntityManager::hasEntity(const EntityID& entityId) const noexcept {
         if (entityId._index >= this->_entities.size()) {
             return false;
         }

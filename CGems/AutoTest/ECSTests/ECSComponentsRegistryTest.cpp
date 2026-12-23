@@ -114,7 +114,7 @@ namespace cgems::ecs::registry {
 
     class ECSRegistryTests : public testing::Test {
     protected:
-        CGemsComponentsRegistry registry {};
+        CGemsECSComponentsRegistry registry {};
     };
 }
 
@@ -177,7 +177,7 @@ TEST_F(ECSRegistryTests, GetTypeIDForUnknownGUIDReturnsNullopt) {
 
 TEST_F(ECSRegistryTests, GetMetaByID) {
     const auto id = registry.registerComponent<Position>();
-    const auto* meta = registry.getMetaID(id);
+    const auto* meta = registry.getMetaByID(id);
     ASSERT_NE(meta, nullptr);
     EXPECT_EQ(meta->_typeID, id);
     EXPECT_EQ(meta->_guid, ComponentTraits<Position>::ID);
@@ -187,25 +187,25 @@ TEST_F(ECSRegistryTests, GetMetaByID) {
 
 TEST_F(ECSRegistryTests, GetMetaByGUID) {
     const auto id = registry.registerComponent<Position>();
-    const auto* meta = registry.getMetaGUID(ComponentTraits<Position>::ID);
+    const auto* meta = registry.getMetaByGUID(ComponentTraits<Position>::ID);
     ASSERT_NE(meta, nullptr);
     EXPECT_EQ(meta->_typeID, id);
 }
 
 TEST_F(ECSRegistryTests, GetMetaByUnknownIDReturnsNullptr) {
-    EXPECT_EQ(registry.getMetaID(999999), nullptr);
+    EXPECT_EQ(registry.getMetaByID(999999), nullptr);
 }
 
 TEST_F(ECSRegistryTests, GetMetaByUnknownGUIDReturnsNullptr) {
-    EXPECT_EQ(registry.getMetaGUID(999999), nullptr);
+    EXPECT_EQ(registry.getMetaByGUID(999999), nullptr);
 }
 
 TEST_F(ECSRegistryTests, GetMetaByIDAndGUIDReturnsSameMeta) {
     const auto id = registry.registerComponent<Position>();
-    EXPECT_EQ(registry.getMetaID(id), registry.getMetaGUID(ComponentTraits<Position>::ID));
+    EXPECT_EQ(registry.getMetaByID(id), registry.getMetaByGUID(ComponentTraits<Position>::ID));
 }
 
-TEST_F(ECSRegistryTests, RegisterThousandsOfComponents) {
+TEST_F(ECSRegistryTests, Register500Components) {
     constexpr std::size_t COMPONENT_COUNT = 500;
     const auto registerAll = [&]<std::size_t... Indices>(std::index_sequence<Indices...>) {
         return std::array<ComponentTypeID, COMPONENT_COUNT>{
@@ -262,7 +262,7 @@ TEST_F(ECSRegistryTests, MetaPointersRemainStableAfterRegistration) {
             [&] {
                 using Component = StressComponent<Indices>;
                 const auto id = registry.registerComponent<Component>();
-                metas[Indices] = registry.getMetaID(id);
+                metas[Indices] = registry.getMetaByID(id);
                 ASSERT_NE(metas[Indices], nullptr);
             }(), ...
         );
@@ -276,7 +276,7 @@ TEST_F(ECSRegistryTests, MetaPointersRemainStableAfterRegistration) {
     registerAdditional(std::make_index_sequence<ADDITIONAL_COUNT>{});
     for (std::size_t i = 0; i < COMPONENT_COUNT; ++i) {
         ASSERT_NE(metas[i], nullptr);
-        EXPECT_EQ(registry.getMetaID(static_cast<ComponentTypeID>(i)), metas[i]);
+        EXPECT_EQ(registry.getMetaByID(static_cast<ComponentTypeID>(i)), metas[i]);
     }
 }
 
@@ -284,12 +284,17 @@ TEST_F(ECSRegistryTests, RegisterComponentWithDuplicateGUIDThrows) {
     registry.registerComponent<Position>();
     EXPECT_THROW(registry.registerComponent<CollisionComponent>(), std::exception);
     EXPECT_FALSE(registry.getTypeID<CollisionComponent>().has_value());
-    EXPECT_FALSE(registry.getTypeID(1001).has_value() == false);
+    const auto original = registry.getTypeID<Position>();
+    ASSERT_TRUE(original.has_value());
+    EXPECT_EQ(registry.getTypeID(ComponentTraits<Position>::ID), original);
+    EXPECT_EQ(registry.getMetaByGUID(ComponentTraits<Position>::ID), registry.getMetaByID(*original));
+    EXPECT_EQ(registry.registerComponent<Position>(), *original);
+    EXPECT_NE(registry.registerComponent<Velocity>(), *original);
 }
 
 TEST_F(ECSRegistryTests, RegisteredComponentMetadataIsCorrect) {
     const auto typeID = registry.registerComponent<Position>();
-    const auto* meta = registry.getMetaID(typeID);
+    const auto* meta = registry.getMetaByID(typeID);
     ASSERT_NE(meta, nullptr);
     EXPECT_EQ(meta->_typeID, typeID);
     EXPECT_EQ(meta->_guid, ComponentTraits<Position>::ID);
@@ -302,8 +307,8 @@ TEST_F(ECSRegistryTests, RegisterComponentRollsBackAfterMetaCreationFailure) {
     EXPECT_THROW(registry.registerComponent<Position>(),std::exception);
     EXPECT_FALSE(registry.getTypeID<Position>().has_value());
     EXPECT_FALSE(registry.getTypeID(ComponentTraits<Position>::ID).has_value());
-    EXPECT_EQ(registry.getMetaGUID(ComponentTraits<Position>::ID), nullptr);
-    EXPECT_EQ(registry.getMetaID(0), nullptr);
+    EXPECT_EQ(registry.getMetaByGUID(ComponentTraits<Position>::ID), nullptr);
+    EXPECT_EQ(registry.getMetaByID(0), nullptr);
     const auto id = registry.registerComponent<Position>();
     EXPECT_EQ(id, 0);
     EXPECT_TRUE(registry.getTypeID<Position>().has_value());
@@ -314,8 +319,8 @@ TEST_F(ECSRegistryTests, RegisterComponentRollsBackAfterTypeIDInsertionFailure) 
     EXPECT_THROW(registry.registerComponent<Position>(),std::exception);
     EXPECT_FALSE(registry.getTypeID<Position>().has_value());
     EXPECT_FALSE(registry.getTypeID(ComponentTraits<Position>::ID).has_value());
-    EXPECT_EQ(registry.getMetaGUID(ComponentTraits<Position>::ID), nullptr);
-    EXPECT_EQ(registry.getMetaID(0), nullptr);
+    EXPECT_EQ(registry.getMetaByGUID(ComponentTraits<Position>::ID), nullptr);
+    EXPECT_EQ(registry.getMetaByID(0), nullptr);
     const auto id = registry.registerComponent<tests::Position>();
     EXPECT_EQ(id, 0);
     EXPECT_TRUE(registry.getTypeID<Position>().has_value());
@@ -324,8 +329,8 @@ TEST_F(ECSRegistryTests, RegisterComponentRollsBackAfterTypeIDInsertionFailure) 
 TEST_F(ECSRegistryTests, RegisterComponentRollsBackAfterMetaInsertionFailure) {
     registry._failurePoint = failure_point::AFTER_META_INSERT;
     EXPECT_THROW(registry.registerComponent<Position>(), std::exception);
-    EXPECT_EQ(registry.getMetaID(0), nullptr);
-    EXPECT_EQ(registry.getMetaGUID(ComponentTraits<Position>::ID), nullptr);
+    EXPECT_EQ(registry.getMetaByID(0), nullptr);
+    EXPECT_EQ(registry.getMetaByGUID(ComponentTraits<Position>::ID), nullptr);
     EXPECT_FALSE(registry.getTypeID<Position>().has_value());
     const auto id = registry.registerComponent<Position>();
     EXPECT_EQ(id, 0);

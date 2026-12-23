@@ -207,4 +207,19 @@ namespace cgems::ecs::world {
             EXPECT_EQ(processedValues[i], static_cast<int>(i));
         }
     }
+
+    TEST_F(ECSQueryTests, ExceptionLeavesQueryAndWorldUsable) {
+        const auto first = createPositionEntity(10);
+        createPositionEntity(20);
+        struct StopIteration {};
+        auto& current = world->query<query::Read<query_tests::Position>>();
+        ASSERT_THROW(current.forEach([](auto&) { throw StopIteration{}; }), StopIteration);
+        std::vector<int> values;
+        current.forEach([&](auto& ctx) { values.push_back(ctx.template read<query_tests::Position>().x); });
+        std::ranges::sort(values);
+        EXPECT_EQ(values, (std::vector<int>{10, 20}));
+        ASSERT_TRUE(world->destroyEntity(first));
+        EXPECT_NO_THROW(world->createEntity());
+    }
+
 }

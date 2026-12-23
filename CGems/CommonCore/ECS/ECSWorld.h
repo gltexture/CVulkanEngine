@@ -18,6 +18,11 @@ namespace cgems::ecs::buffer {
     class CGemsECSCommandBuffer;
 }
 
+namespace cgems::ecs::registry {
+    enum class ExceptionStrategy : std::uint8_t;
+    class CGemsECSWorldSerializer;
+}
+
 namespace cgems::ecs::world {
     using WorldID = std::uint64_t;
 
@@ -42,7 +47,7 @@ namespace cgems::ecs::world {
             return this->_worldID;
         }
 
-        template<registry::ECSComponent>
+        template<registry::CGemsECSComponent>
         registry::ComponentTypeID registerComponent();
 
         [[nodiscard]] entity::EntityID createEntity();
@@ -51,33 +56,35 @@ namespace cgems::ecs::world {
 
         [[nodiscard]] bool hasEntity(const entity::EntityID& entityID) const noexcept;
 
-        template<registry::ECSComponent Component>
+        template<registry::CGemsECSComponent Component>
         Component& addComponent(const entity::EntityID& entityID);
 
-        template<registry::ECSComponent Component>
+        void* addComponentByTypeID(const entity::EntityID& entityID, registry::ComponentTypeID typeID);
+
+        template<registry::CGemsECSComponent Component>
         bool removeComponent(const entity::EntityID& entityID);
 
-        template<registry::ECSComponent Component>
+        template<registry::CGemsECSComponent Component>
         [[nodiscard]] Component* getComponent(const entity::EntityID& entityID);
 
-        template<registry::ECSComponent Component>
+        template<registry::CGemsECSComponent Component>
         [[nodiscard]] const Component* getComponent(const entity::EntityID& entityID) const;
 
         template<typename... Filters>
         [[nodiscard]] query::CGemsECSQuery<Filters...>& query();
 
-        template<registry::ECSComponent... Components>
-        requires registry::ECSUniqueObjects<Components...>::value
+        template<registry::CGemsECSComponent... Components>
+        requires registry::CGemsECSUniqueObjects<Components...>::value
         [[nodiscard]] archetype::ArchetypeSignature getArchetypeSignatureBasedOn(archetype::ArchetypeSignature signature = {});
 
-        template<registry::ECSComponent... Components>
-        requires registry::ECSUniqueObjects<Components...>::value
+        template<registry::CGemsECSComponent... Components>
+        requires registry::CGemsECSUniqueObjects<Components...>::value
         [[nodiscard]] archetype::ArchetypeSignature getNewArchetypeSignatureWithoutComponents(archetype::ArchetypeSignature signature);
 
         buffer::CGemsECSCommandBuffer createCommandBuffer();
 
-        void serialize(registry::BinaryWriter& writer) const;
-        void deserialize(registry::BinaryReader& reader);
+        void serialize(binary::BinaryWriter& writer, registry::ExceptionStrategy exceptionStrategy) const;
+        void deserialize(binary::BinaryReader& reader, registry::ExceptionStrategy exceptionStrategy);
 
 #ifdef CGEMS_BUILD_TESTS
         ECSAutoTestFailurePoint _failurePoint{0};
@@ -97,12 +104,13 @@ namespace cgems::ecs::world {
         friend class ECSWorldExceptionTest;
 #endif
         friend class CGemsECSWorldsFactory;
+        friend class registry::CGemsECSWorldSerializer;
 
         explicit CGemsECSWorld(const WorldID worldID)
             : _worldID(worldID) {}
 
-        struct EntityLocation {
-            archetype::CGemsArchetype* _archetype;
+        struct ECSEntityLocation {
+            archetype::CGemsECSArchetype* _archetype;
             archetype::ArchetypeEntityIndex _archetypeEntityIndex;
         };
 
@@ -112,15 +120,15 @@ namespace cgems::ecs::world {
             }
         }
 
-        archetype::ArchetypeEntityIndex migrateEntity(archetype::CGemsArchetype& source, archetype::CGemsArchetype& destination, archetype::ArchetypeEntityIndex sourceIndex);
+        archetype::ArchetypeEntityIndex migrateEntity(archetype::CGemsECSArchetype& source, archetype::CGemsECSArchetype& destination, archetype::ArchetypeEntityIndex sourceIndex);
 
         WorldID _worldID{};
         std::uint32_t _lockingCount {0};
-        registry::CGemsComponentsRegistry _componentsRegistry {};
-        entity::CGemsEntityManager _entityManager {};
-        archetype::CGemsArchetypesManager _archetypesManager {_componentsRegistry};
+        registry::CGemsECSComponentsRegistry _componentsRegistry {};
+        entity::CGemsECSEntityManager _entityManager {};
+        archetype::CGemsECSArchetypesManager _archetypesManager {_componentsRegistry};
         query::CGemsECSQueryManager _queryManager {_archetypesManager, _componentsRegistry};
-        std::unordered_map<entity::EntityIndex, EntityLocation> _entityLocations;
+        std::unordered_map<entity::EntityIndex, ECSEntityLocation> _entityLocations;
     };
 
     class CGemsECSWorldsFactory {

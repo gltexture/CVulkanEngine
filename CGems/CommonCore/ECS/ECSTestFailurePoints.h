@@ -18,7 +18,6 @@ namespace failure_point {
 
     constexpr ECSAutoTestFailurePoint AFTER_DESTINATION_ADD = 4;
     constexpr ECSAutoTestFailurePoint AFTER_DESTINATION_VALIDATION = 5;
-    constexpr ECSAutoTestFailurePoint AFTER_COMPONENT_MIGRATION = 6;
 
     constexpr ECSAutoTestFailurePoint BEFORE_ENTITY_INSERT = 7;
 #endif

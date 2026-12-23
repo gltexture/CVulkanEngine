@@ -5,7 +5,7 @@
 #pragma once
 
 namespace cgems::ecs::storage {
-    template<registry::ECSComponent T>
+    template<registry::CGemsECSComponent T>
     void CGemsComponentStorage<T>::validateReplacementFrom(IComponentStorage& source, std::size_t sourceIndex) {
         auto* moveFrom = dynamic_cast<CGemsComponentStorage*>(&source);
         if (moveFrom == nullptr) {
@@ -19,7 +19,7 @@ namespace cgems::ecs::storage {
         }
     }
 
-    template<registry::ECSComponent T>
+    template<registry::CGemsECSComponent T>
     void CGemsComponentStorage<T>::replaceBackFrom(IComponentStorage& source, std::size_t sourceIndex) noexcept {
         auto* moveFrom = dynamic_cast<CGemsComponentStorage*>(&source);
         if (moveFrom == nullptr) {
@@ -34,7 +34,7 @@ namespace cgems::ecs::storage {
         this->_data.back() = std::move(moveFrom->_data[sourceIndex]);
     }
 
-    template<registry::ECSComponent T>
+    template<registry::CGemsECSComponent T>
     void CGemsComponentStorage<T>::moveAppendTo(IComponentStorage& destination, const std::size_t index) {
         if (index >= this->_data.size()) {
             return;
@@ -47,7 +47,7 @@ namespace cgems::ecs::storage {
         this->eraseSwap(index);
     }
 
-    template<registry::ECSComponent T>
+    template<registry::CGemsECSComponent T>
     void CGemsComponentStorage<T>::eraseSwap(std::size_t index) noexcept {
         if (index >= this->_data.size()) {
             return;

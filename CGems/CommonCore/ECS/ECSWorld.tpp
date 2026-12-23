@@ -7,12 +7,12 @@
 #include "CommonCore/Utility/Exceptions.h"
 
 namespace cgems::ecs::world {
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     registry::ComponentTypeID CGemsECSWorld::registerComponent() {
         return this->_componentsRegistry.registerComponent<Component>();
     }
 
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     Component& CGemsECSWorld::addComponent(const entity::EntityID& entityID) {
         this->checkStructuralOperation();
         const auto typeIdOpt = this->_componentsRegistry.getTypeID<Component>();
@@ -26,7 +26,7 @@ namespace cgems::ecs::world {
         if (entityIt == this->_entityLocations.end()) {
             throw exc::CGemsException("Entity location doesn't exist in world {}, entityId: {}", this->_worldID, entityID._index );
         }
-        archetype::CGemsArchetype* currentArchetype = entityIt->second._archetype;
+        archetype::CGemsECSArchetype* currentArchetype = entityIt->second._archetype;
         if (currentArchetype == nullptr) {
             throw exc::CGemsException("Entity doesn't have an archetype");
         }
@@ -43,7 +43,7 @@ namespace cgems::ecs::world {
             return componentStorage->at(currentIndex);
         }
         auto signature = this->getArchetypeSignatureBasedOn<Component>(currentArchetype->getSignature());
-        archetype::CGemsArchetype& newArchetype = this->_archetypesManager.getOrCreate(std::move(signature));
+        archetype::CGemsECSArchetype& newArchetype = this->_archetypesManager.getOrCreate(std::move(signature));
         auto* componentStorage = dynamic_cast<storage::CGemsComponentStorage<Component>*>(newArchetype.getComponentStorage(typeID));
         if (componentStorage == nullptr) {
             throw exc::CGemsException("Incompatible component storage type");
@@ -52,7 +52,7 @@ namespace cgems::ecs::world {
         return componentStorage->at(newIndex);
     }
 
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     bool CGemsECSWorld::removeComponent(const entity::EntityID& entityID) {
         this->checkStructuralOperation();
         const auto typeIdOpt = this->_componentsRegistry.getTypeID<Component>();
@@ -66,7 +66,7 @@ namespace cgems::ecs::world {
         if (entityIt == this->_entityLocations.end()) {
             throw exc::CGemsException("Entity location doesn't exist in world {}, entityId: {}", this->_worldID, entityID._index );
         }
-        archetype::CGemsArchetype* currentArchetype = entityIt->second._archetype;
+        archetype::CGemsECSArchetype* currentArchetype = entityIt->second._archetype;
         if (currentArchetype == nullptr) {
             throw exc::CGemsException("Entity doesn't have an archetype");
         }
@@ -78,12 +78,12 @@ namespace cgems::ecs::world {
             return false;
         }
         auto signature = this->getNewArchetypeSignatureWithoutComponents<Component>(currentArchetype->getSignature());
-        archetype::CGemsArchetype& newArchetype = this->_archetypesManager.getOrCreate(std::move(signature));
+        archetype::CGemsECSArchetype& newArchetype = this->_archetypesManager.getOrCreate(std::move(signature));
         this->migrateEntity(*currentArchetype, newArchetype, currentIndex);
         return true;
     }
 
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     Component* CGemsECSWorld::getComponent(const entity::EntityID& entityID) {
         const auto typeIdOpt = this->_componentsRegistry.getTypeID<Component>();
         if (!typeIdOpt.has_value()) {
@@ -96,7 +96,7 @@ namespace cgems::ecs::world {
         if (entityIt == this->_entityLocations.end()) {
             throw exc::CGemsException("Entity location doesn't exist in world {}, entityId: {}", this->_worldID, entityID._index );
         }
-        archetype::CGemsArchetype* currentArchetype = entityIt->second._archetype;
+        archetype::CGemsECSArchetype* currentArchetype = entityIt->second._archetype;
         if (currentArchetype == nullptr) {
             throw exc::CGemsException("Entity doesn't have an archetype");
         }
@@ -115,7 +115,7 @@ namespace cgems::ecs::world {
         return &componentStorage->at(currentIndex);
     }
 
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     const Component* CGemsECSWorld::getComponent(const entity::EntityID& entityID) const {
         const auto typeIdOpt = this->_componentsRegistry.getTypeID<Component>();
         if (!typeIdOpt.has_value()) {
@@ -128,7 +128,7 @@ namespace cgems::ecs::world {
         if (entityIt == this->_entityLocations.end()) {
             throw exc::CGemsException("Entity location doesn't exist in world {}, entityId: {}", this->_worldID, entityID._index );
         }
-        const archetype::CGemsArchetype* currentArchetype = entityIt->second._archetype;
+        const archetype::CGemsECSArchetype* currentArchetype = entityIt->second._archetype;
         if (currentArchetype == nullptr) {
             throw exc::CGemsException("Entity doesn't have an archetype");
         }
@@ -152,8 +152,8 @@ namespace cgems::ecs::world {
         return this->_queryManager.query<Filters...>(this->_lockingCount);
     }
 
-    template<registry::ECSComponent... Components>
-    requires registry::ECSUniqueObjects<Components...>::value
+    template<registry::CGemsECSComponent... Components>
+    requires registry::CGemsECSUniqueObjects<Components...>::value
     archetype::ArchetypeSignature CGemsECSWorld::getArchetypeSignatureBasedOn(archetype::ArchetypeSignature signature) {
         signature.reserve(sizeof...(Components));
         ([&] {
@@ -168,8 +168,8 @@ namespace cgems::ecs::world {
         return signature;
     }
 
-    template<registry::ECSComponent... Components>
-    requires registry::ECSUniqueObjects<Components...>::value
+    template<registry::CGemsECSComponent... Components>
+    requires registry::CGemsECSUniqueObjects<Components...>::value
     archetype::ArchetypeSignature CGemsECSWorld::getNewArchetypeSignatureWithoutComponents(archetype::ArchetypeSignature signature) {
         archetype::ArchetypeSignature signatureExcluded {};
         signatureExcluded.reserve(sizeof...(Components));

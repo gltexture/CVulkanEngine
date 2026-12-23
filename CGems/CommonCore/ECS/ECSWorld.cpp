@@ -5,13 +5,14 @@
 #include "ECSWorld.h"
 
 #include "ECSBuffer.h"
+#include "ECSSerialization.h"
 #include "CommonCore/Utility/Exceptions.h"
 
 namespace cgems::ecs::world {
     entity::EntityID CGemsECSWorld::createEntity() {
         this->checkStructuralOperation();
         const entity::EntityID entityId = this->_entityManager.createEntity(this->_worldID);
-        archetype::CGemsArchetype* archetype = nullptr;
+        archetype::CGemsECSArchetype* archetype = nullptr;
         std::optional<archetype::ArchetypeEntityIndex> archetypeEntityIndex {};
         try {
             {
@@ -23,10 +24,10 @@ namespace cgems::ecs::world {
                 this->checkFailurePoint(failure_point::AFTER_ARCHETYPE_ADD);
             }
             const auto [it, inserted] = this->_entityLocations.emplace(entityId._index,
-                EntityLocation {
-                    ._archetype = archetype,
-                    ._archetypeEntityIndex = *archetypeEntityIndex
-                }
+                                                                       ECSEntityLocation {
+                                                                           ._archetype = archetype,
+                                                                           ._archetypeEntityIndex = *archetypeEntityIndex
+                                                                       }
             );
             {
                 this->checkFailurePoint(failure_point::AFTER_ENTITY_LOCATION_INSERT);
@@ -55,7 +56,7 @@ namespace cgems::ecs::world {
         if (entityIt == this->_entityLocations.end()) {
             throw exc::CGemsException("Entity location doesn't exist in world {}, entityId: {}", this->_worldID, entityID._index );
         }
-        archetype::CGemsArchetype* archetype = entityIt->second._archetype;
+        archetype::CGemsECSArchetype* archetype = entityIt->second._archetype;
         const archetype::ArchetypeEntityIndex archetypeEntityIndex = entityIt->second._archetypeEntityIndex;
         if (archetype == nullptr || archetypeEntityIndex >= archetype->getEntityCount() || archetype->getEntity(archetypeEntityIndex) != entityID._index) {
             throw exc::CGemsException("Entity location is inconsistent");
@@ -89,19 +90,59 @@ namespace cgems::ecs::world {
         return this->_entityManager.hasEntity(entityID);
     }
 
+    void* CGemsECSWorld::addComponentByTypeID(const entity::EntityID& entityID, const registry::ComponentTypeID typeID) {
+        this->checkStructuralOperation();
+        if (const auto* meta = this->_componentsRegistry.getMetaByID(typeID); meta == nullptr) {
+            throw exc::CGemsException("TypeId is not registered: {}", typeID);
+        }
+        if (!this->hasEntity(entityID)) {
+            throw exc::CGemsException("Entity doesn't exist in world {}, entityId: {}", this->_worldID, entityID._index);
+        }
+        const auto entityIt = this->_entityLocations.find(entityID._index);
+        if (entityIt == this->_entityLocations.end()) {
+            throw exc::CGemsException("Entity location doesn't exist in world {}, entityId: {}", this->_worldID, entityID._index);
+        }
+        archetype::CGemsECSArchetype* currentArchetype = entityIt->second._archetype;
+        if (currentArchetype == nullptr) {
+            throw exc::CGemsException("Entity doesn't have an archetype");
+        }
+        const archetype::ArchetypeEntityIndex currentIndex = entityIt->second._archetypeEntityIndex;
+        if (currentIndex >= currentArchetype->getEntityCount() || currentArchetype->getEntity(currentIndex) != entityID._index) {
+            throw exc::CGemsException("Entity location is inconsistent");
+        }
+        const auto& currentSignature = currentArchetype->getSignature();
+        if (std::ranges::binary_search(currentSignature, typeID)) {
+            auto* componentStorage = currentArchetype->getComponentStorage(typeID);
+            if (componentStorage == nullptr) {
+                throw exc::CGemsException("Component storage doesn't exist, ComponentTypeID: {}", typeID);
+            }
+            return componentStorage->dataAt(currentIndex);
+        }
+        auto signature = currentSignature;
+        const auto insertPosition = std::ranges::lower_bound(signature, typeID);
+        signature.insert(insertPosition, typeID);
+        archetype::CGemsECSArchetype& newArchetype = this->_archetypesManager.getOrCreate(std::move(signature));
+        auto* componentStorage = newArchetype.getComponentStorage(typeID);
+        if (componentStorage == nullptr) {
+            throw exc::CGemsException("Component storage doesn't exist in destination archetype, ComponentTypeID: {}", typeID);
+        }
+        const auto newIndex = this->migrateEntity(*currentArchetype, newArchetype, currentIndex);
+        return componentStorage->dataAt(newIndex);
+    }
+
     buffer::CGemsECSCommandBuffer CGemsECSWorld::createCommandBuffer() {
         return buffer::CGemsECSCommandBuffer {*this};
     }
 
-    void CGemsECSWorld::serialize(registry::BinaryWriter& writer) const {
-
+    void CGemsECSWorld::serialize(binary::BinaryWriter& writer, const registry::ExceptionStrategy exceptionStrategy) const {
+        registry::CGemsECSWorldSerializer::serialize(*this, writer, exceptionStrategy);
     }
 
-    void CGemsECSWorld::deserialize(registry::BinaryReader& reader) {
-
+    void CGemsECSWorld::deserialize(binary::BinaryReader& reader, const registry::ExceptionStrategy exceptionStrategy) {
+        registry::CGemsECSWorldSerializer::deserialize(*this, reader, exceptionStrategy);
     }
 
-    archetype::ArchetypeEntityIndex CGemsECSWorld::migrateEntity(archetype::CGemsArchetype& source, archetype::CGemsArchetype& destination, const archetype::ArchetypeEntityIndex sourceIndex) {
+    archetype::ArchetypeEntityIndex CGemsECSWorld::migrateEntity(archetype::CGemsECSArchetype& source, archetype::CGemsECSArchetype& destination, const archetype::ArchetypeEntityIndex sourceIndex) {
         using ComponentStoragePair = std::pair<storage::IComponentStorage*, storage::IComponentStorage*>; //src + dst
         if (&source == &destination) {
             throw exc::CGemsException("Cannot migrate entity to the same archetype");
@@ -153,7 +194,6 @@ namespace cgems::ecs::world {
             for (const auto& [sourceStorage, destinationStorage] : sharedStorages) {
                 destinationStorage->replaceBackFrom(*sourceStorage, sourceIndex);
             }
-            this->checkFailurePoint(failure_point::AFTER_COMPONENT_MIGRATION);
         } catch (...) {
             destination.removeEntity(destinationIndex);
             throw;

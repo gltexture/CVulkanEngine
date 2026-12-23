@@ -18,7 +18,7 @@ namespace cgems::ecs::query {
         return descriptor;
     }
 
-    template<registry::ECSComponent Component>
+    template<registry::CGemsECSComponent Component>
     registry::ComponentTypeID CGemsQueryDescriptorBuilder::getTypeID() const {
         const auto typeID = this->_componentsRegistry.getTypeID<Component>();
         if (!typeID.has_value()) {
@@ -63,7 +63,7 @@ namespace cgems::ecs::query {
     }
 
     template<typename ReadTypes, typename WriteTypes>
-    template<registry::ECSComponent Component> requires ECSComponentContainsInCheck<Component, ReadTypes>::value
+    template<registry::CGemsECSComponent Component> requires ECSComponentContainsInCheck<Component, ReadTypes>::value
     const Component& CGemsECSQueryContext<ReadTypes, WriteTypes>::read() {
         auto typeId = this->_componentsRegistry.getTypeID<Component>();
         if (typeId == std::nullopt) {
@@ -78,7 +78,7 @@ namespace cgems::ecs::query {
     }
 
     template<typename ReadTypes, typename WriteTypes>
-    template<registry::ECSComponent Component> requires ECSComponentContainsInCheck<Component, WriteTypes>::value
+    template<registry::CGemsECSComponent Component> requires ECSComponentContainsInCheck<Component, WriteTypes>::value
     Component& CGemsECSQueryContext<ReadTypes, WriteTypes>::write() {
         auto typeId = this->_componentsRegistry.getTypeID<Component>();
         if (typeId == std::nullopt) {
@@ -153,7 +153,7 @@ namespace cgems::ecs::query {
         registerGeneration(requiredComponentTypes);
         registerGeneration(excludedComponentTypes);
 
-        std::vector<archetype::CGemsArchetype*> result {};
+        std::vector<archetype::CGemsECSArchetype*> result {};
         std::vector<std::vector<registry::ComponentTypeID>> anyOfComponentTypes;
         std::apply([&]<typename... Groups>(const Groups&... groups) {
             ([&] {
@@ -195,7 +195,7 @@ namespace cgems::ecs::query {
         ([&]<typename T>() {
                 const auto typeID = this->_componentsRegistry.getTypeID<QueryComponentType<T>>();
                 if (!typeID.has_value()) {
-                    throw exc::CGemsException(std::format("Component type '{}' is not registered.",typeid(QueryComponentType<T>).name()));
+                    throw exc::CGemsException("Component type '{}' is not registered.", typeid(QueryComponentType<T>).name());
                 }
                 result.push_back(*typeID);
             }. template operator()<AccessTypes>(), ...);
